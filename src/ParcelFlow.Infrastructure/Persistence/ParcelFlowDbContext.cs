@@ -1,0 +1,34 @@
+using Microsoft.EntityFrameworkCore;
+using ParcelFlow.Application.Abstractions;
+using ParcelFlow.Domain.Entities;
+
+namespace ParcelFlow.Infrastructure.Persistence;
+
+public sealed class ParcelFlowDbContext(DbContextOptions<ParcelFlowDbContext> options)
+    : DbContext(options), IParcelFlowDbContext
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<Carrier> Carriers => Set<Carrier>();
+    public DbSet<PackageType> PackageTypes => Set<PackageType>();
+    public DbSet<ConveyorLine> ConveyorLines => Set<ConveyorLine>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<PackingStation> PackingStations => Set<PackingStation>();
+    public DbSet<Package> Packages => Set<Package>();
+    public DbSet<PackageItem> PackageItems => Set<PackageItem>();
+    public DbSet<SortingZone> SortingZones => Set<SortingZone>();
+    public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<ShipmentEvent> ShipmentEvents => Set<ShipmentEvent>();
+    public DbSet<ExceptionCase> ExceptionCases => Set<ExceptionCase>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<DocumentNumberSeries> DocumentNumberSeries => Set<DocumentNumberSeries>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ParcelFlowDbContext).Assembly);
+        base.OnModelCreating(modelBuilder);
+    }
+}

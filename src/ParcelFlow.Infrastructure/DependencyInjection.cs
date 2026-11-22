@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using ParcelFlow.Application.Abstractions;
+using ParcelFlow.Application.Common.Numbering;
+using ParcelFlow.Infrastructure.Auditing;
+using ParcelFlow.Infrastructure.Documents;
+using ParcelFlow.Infrastructure.Numbering;
+using ParcelFlow.Infrastructure.Persistence;
+
+namespace ParcelFlow.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "ParcelFlow";
+
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                $"Connection string '{ConnectionStringName}' was not found. " +
+                "Provide it via Aspire, User Secrets, or environment variable ConnectionStrings__ParcelFlow.");
+        }
+
+        services.AddDbContext<ParcelFlowDbContext>(options =>
+            options.UseSqlServer(connectionString));
+        services.AddScoped<IParcelFlowDbContext>(sp => sp.GetRequiredService<ParcelFlowDbContext>());
+        services.AddScoped<IDocumentNumberGenerator, DocumentNumberGenerator>();
+        services.AddScoped<IAuditWriter, EfAuditWriter>();
+        services.AddSingleton<PackageLabelPdfGenerator>();
+
+        services.AddScoped<DemoDataSeeder>();
+
+        services.AddHealthChecks()
+            .AddCheck<ParcelFlowDbContextHealthCheck>("sqlserver", tags: ["ready", "db"]);
+
+        return services;
+    }
+}

@@ -1,0 +1,515 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { createColumnHelper, type SortingState } from '@tanstack/react-table'
+import { z } from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Boxes, MoreHorizontal, Plus, Tags } from 'lucide-react'
+import { toast } from 'sonner'
+import { CreateProductCategoryDialog } from '@/components/CreateProductCategoryDialog'
+import { EntityDataTable, PaginationBar } from '@/components/data-table/EntityDataTable'
+import { OperationalEmptyState } from '@/components/OperationalEmptyState'
+import { ListToolbar } from '@/components/ListToolbar'
+import { LookupCombobox } from '@/components/LookupCombobox'
+import { PageHeader } from '@/components/PageHeader'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
+import { Switch } from '@/components/ui/switch'
+import { createProduct, fetchProductCategoryLookups, fetchProducts } from '@/features/products/api'
+import type { ProductListItem } from '@/features/products/types'
+import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
+import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useFocusId } from '@/hooks/useFocusId'
+import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { formatMoney } from '@/lib/format'
+
+const createProductSchema = z.object({
+  sku: z
+    .string()
+    .trim()
+    .min(1, 'SKU jest wymagane.')
+    .max(64)
+    .regex(/^[A-Za-z0-9-]+$/, 'Dozwolone litery, cyfry i myślniki.'),
+  name: z.string().trim().min(1, 'Nazwa jest wymagana.').max(200),
+  productCategoryId: z.guid({ error: 'Wybierz kategorię.' }),
+  unitPrice: z
+    .number({ error: 'Cena musi być liczbą.' })
+    .min(0, 'Cena nie może być ujemna.')
+    .max(1_000_000),
+  weightKg: z
+    .number({ error: 'Waga musi być liczbą.' })
+    .gt(0, 'Waga musi być większa od zera.')
+    .max(1_000),
+  isActive: z.boolean(),
+})
+
+type CreateProductFormValues = z.infer<typeof createProductSchema>
+
+const activityChips = [
+  { id: 'all', label: 'Wszystkie' },
+  { id: 'active', label: 'Aktywne' },
+  { id: 'inactive', label: 'Nieaktywne' },
+]
+
+export function ProductsPage() {
+  const queryClient = useQueryClient()
+  const { openDiagnostics } = useErrorPresenter()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const [activityFilter, setActivityFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'sku', desc: false }])
+  const [bannerError, setBannerError] = useState<{ title: string; detail: string } | null>(null)
+  useFocusId(setSelectedId)
+
+  const sortBy = sorting[0]?.id ?? 'sku'
+  const sortDir = sorting[0]?.desc ? 'desc' : 'asc'
+  const listQuery = {
+    search: debouncedSearch.trim() || undefined,
+    isActive:
+      activityFilter === 'active' ? true : activityFilter === 'inactive' ? false : undefined,
+    page,
+    pageSize: 20,
+    sortBy,
+    sortDir: sortDir as 'asc' | 'desc',
+  }
+
+  const productsQuery = useQuery({
+    queryKey: ['products', listQuery],
+    queryFn: () => fetchProducts(listQuery),
+  })
+  const products = productsQuery.data?.items ?? []
+  const totalCount = productsQuery.data?.totalCount ?? 0
+
+  const categoriesQuery = useQuery({
+    queryKey: ['lookups', 'product-categories'],
+    queryFn: fetchProductCategoryLookups,
+  })
+
+  const form = useForm<CreateProductFormValues>({
+    resolver: zodResolver(createProductSchema),
+    reValidateMode: 'onChange',
+    defaultValues: {
+      sku: '',
+      name: '',
+      productCategoryId: '',
+      unitPrice: 0,
+      weightKg: 0.5,
+      isActive: true,
+    },
+  })
+
+  useEffect(() => {
+    setPage(1)
+  }, [debouncedSearch, activityFilter, sortBy, sortDir])
+
+  useEffect(() => {
+    if (!products.length || selectedId) return
+    setSelectedId(products[0]!.id)
+  }, [products, selectedId])
+
+  const createMutation = useMutation({
+    mutationFn: createProduct,
+    meta: { suppressGlobalError: true },
+    onSuccess: async (created) => {
+      setBannerError(null)
+      toast.success(`Dodano ${created.name}`, { description: created.sku })
+      await queryClient.invalidateQueries({ queryKey: ['products'] })
+      await queryClient.invalidateQueries({ queryKey: ['lookups', 'products'] })
+      setSelectedId(created.id)
+      setCreateOpen(false)
+      form.reset({
+        sku: '',
+        name: '',
+        productCategoryId: categoriesQuery.data?.[0]?.id ?? '',
+        unitPrice: 0,
+        weightKg: 0.5,
+        isActive: true,
+      })
+    },
+    onError: (error) => {
+      if (isValidationProblem(error)) {
+        applyProblemFieldErrors(form.setError, error.problem)
+        setBannerError({
+          title: 'Popraw formularz',
+          detail: error.problem.detail ?? 'Sprawdź wymagane pola.',
+        })
+        return
+      }
+      if (isApiProblemError(error)) {
+        setBannerError({
+          title: error.problem.title ?? 'Nie udało się zapisać',
+          detail: error.problem.detail ?? error.message,
+        })
+        if (error.status >= 500) openDiagnostics(error.problem)
+        return
+      }
+      setBannerError({
+        title: 'Błąd sieci',
+        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+      })
+    },
+  })
+
+  const productColumns = useMemo(() => {
+    const helper = createColumnHelper<ProductListItem>()
+    return [
+      helper.accessor('name', {
+        header: 'Produkt',
+        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+      }),
+      helper.accessor('sku', {
+        header: 'SKU',
+        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+      }),
+      helper.accessor('categoryName', {
+        header: 'Kategoria',
+        cell: (info) => (
+          <span className="text-muted-foreground">{info.getValue()}</span>
+        ),
+      }),
+      helper.accessor('unitPrice', {
+        header: 'Cena',
+        cell: (info) => (
+          <span className="block text-right tabular-nums">{formatMoney(info.getValue())}</span>
+        ),
+      }),
+      helper.accessor('isActive', {
+        header: 'Status',
+        enableSorting: false,
+        cell: (info) => (
+          <Badge variant={info.getValue() ? 'secondary' : 'outline'}>
+            {info.getValue() ? 'Aktywny' : 'Nieaktywny'}
+          </Badge>
+        ),
+      }),
+      helper.display({
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={(e) => e.stopPropagation()}
+                aria-label="Akcje wiersza"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuItem onClick={() => setSelectedId(row.original.id)}>
+                Otwórz szczegóły
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ),
+      }),
+    ]
+  }, [])
+
+  const selected = products.find((p) => p.id === selectedId) ?? null
+  const categoryOptions = (categoriesQuery.data ?? []).map((c) => ({
+    value: c.id,
+    label: `${c.name} (${c.code})`,
+  }))
+
+  function openCreate() {
+    if (categoriesQuery.data?.[0] && !form.getValues('productCategoryId')) {
+      form.setValue('productCategoryId', categoriesQuery.data[0].id)
+    }
+    setBannerError(null)
+    setCreateOpen(true)
+  }
+
+  return (
+    <div className="grid gap-5">
+      <PageHeader
+        title="Produkty"
+        description="Katalog SKU — cena, waga i kategoria do zamówień."
+        actions={
+          <Button type="button" size="sm" onClick={openCreate}>
+            <Plus className="size-4" />
+            Nowy produkt
+          </Button>
+        }
+      />
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]">
+        <Card className="overflow-hidden py-0">
+          <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
+            <ListToolbar
+              query={search}
+              onQueryChange={setSearch}
+              placeholder="SKU, nazwa, kategoria…"
+              chips={activityChips}
+              activeChipId={activityFilter}
+              onChipChange={setActivityFilter}
+              countLabel={`${totalCount}`}
+            />
+          </CardHeader>
+          <CardContent className="px-0 pt-0">
+            {productsQuery.isLoading ? <TableListSkeleton columns={6} rows={7} /> : null}
+            {productsQuery.isError ? (
+              <div className="p-4">
+                <Alert variant="destructive">
+                  <AlertTitle>Nie udało się pobrać produktów</AlertTitle>
+                  <AlertDescription>
+                    {productsQuery.error instanceof Error
+                      ? productsQuery.error.message
+                      : 'Nieznany błąd.'}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            ) : null}
+            {!productsQuery.isLoading && !productsQuery.isError ? (
+              <EntityDataTable
+                columns={productColumns}
+                data={products}
+                sorting={sorting}
+                onSortingChange={setSorting}
+                selectedId={selectedId}
+                getRowId={(row) => row.id}
+                onRowClick={(row) => setSelectedId(row.id)}
+                empty={
+                  <div className="p-4">
+                    <OperationalEmptyState
+                      icon={<Boxes />}
+                      title={
+                        search || activityFilter !== 'all'
+                          ? 'Brak wyników dla filtrów'
+                          : 'Brak produktów'
+                      }
+                      description={
+                        search || activityFilter !== 'all'
+                          ? 'Zmień filtr albo wyczyść wyszukiwanie.'
+                          : 'Dodaj SKU, żeby dało się składać zamówienia.'
+                      }
+                      action={
+                        <Button type="button" size="sm" onClick={openCreate}>
+                          Nowy produkt
+                        </Button>
+                      }
+                    />
+                  </div>
+                }
+              />
+            ) : null}
+            <PaginationBar
+              page={page}
+              pageSize={20}
+              total={totalCount}
+              onPageChange={setPage}
+              hasActiveFilters={!!search || activityFilter !== 'all'}
+              onClearFilters={() => {
+                setSearch('')
+                setActivityFilter('all')
+              }}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="border-b [.border-b]:pb-3">
+            <CardTitle>Szczegóły</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {!selectedId ? (
+              <OperationalEmptyState
+                icon={<Boxes />}
+                title="Wybierz produkt"
+                description="Kliknij wiersz na liście."
+              />
+            ) : productsQuery.isLoading ? (
+              <DetailPanelSkeleton />
+            ) : !selected ? (
+              <OperationalEmptyState
+                icon={<Boxes />}
+                title="Wybierz produkt"
+                description="Kliknij wiersz na liście."
+              />
+            ) : (
+              <div className="grid gap-3 text-sm">
+                <div>
+                  <p className="text-lg font-semibold">{selected.name}</p>
+                  <p className="text-muted-foreground text-xs tabular-nums">{selected.sku}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-muted-foreground text-xs">Kategoria</p>
+                    <p>{selected.categoryName}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs">Waga</p>
+                    <p className="tabular-nums">{selected.weightKg.toFixed(3)} kg</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs">Cena</p>
+                    <p className="tabular-nums">{formatMoney(selected.unitPrice)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs">Status</p>
+                    <Badge variant={selected.isActive ? 'secondary' : 'outline'}>
+                      {selected.isActive ? 'Aktywny' : 'Nieaktywny'}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog
+        open={createOpen}
+        onOpenChange={(next) => {
+          setCreateOpen(next)
+          if (!next) setBannerError(null)
+        }}
+      >
+        <DialogContent className="flex max-h-[min(92vh,40rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <DialogHeader className="border-border gap-1 border-b px-4 py-3 pr-12">
+            <DialogTitle>Nowy produkt</DialogTitle>
+            <DialogDescription>Podaj realny kod SKU z katalogu magazynowego.</DialogDescription>
+          </DialogHeader>
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
+          >
+            <div className="grid flex-1 gap-4 overflow-y-auto px-4 py-3">
+              {bannerError ? (
+                <Alert variant="destructive">
+                  <AlertTitle>{bannerError.title}</AlertTitle>
+                  <AlertDescription>{bannerError.detail}</AlertDescription>
+                </Alert>
+              ) : null}
+              <div className="grid gap-2">
+                <Label htmlFor="sku">SKU</Label>
+                <Input id="sku" placeholder="np. RTR-AX1800" {...form.register('sku')} />
+                {form.formState.errors.sku ? (
+                  <p className="text-destructive text-xs">{form.formState.errors.sku.message}</p>
+                ) : null}
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="name">Nazwa</Label>
+                <Input id="name" {...form.register('name')} />
+                {form.formState.errors.name ? (
+                  <p className="text-destructive text-xs">{form.formState.errors.name.message}</p>
+                ) : null}
+              </div>
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Kategoria</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 gap-1.5 px-2 text-xs"
+                    onClick={() => setCategoryDialogOpen(true)}
+                  >
+                    <Tags className="size-3.5" />
+                    Nowa kategoria
+                  </Button>
+                </div>
+                <Controller
+                  control={form.control}
+                  name="productCategoryId"
+                  render={({ field }) => (
+                    <LookupCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      options={categoryOptions}
+                      placeholder="Wybierz kategorię…"
+                      invalid={!!form.formState.errors.productCategoryId}
+                    />
+                  )}
+                />
+                {form.formState.errors.productCategoryId ? (
+                  <p className="text-destructive text-xs">
+                    {form.formState.errors.productCategoryId.message}
+                  </p>
+                ) : null}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="unitPrice">Cena (PLN)</Label>
+                  <Input
+                    id="unitPrice"
+                    type="number"
+                    step="0.01"
+                    {...form.register('unitPrice', { valueAsNumber: true })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="weightKg">Waga (kg)</Label>
+                  <Input
+                    id="weightKg"
+                    type="number"
+                    step="0.001"
+                    {...form.register('weightKg', { valueAsNumber: true })}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-between rounded-sm border px-3 py-2">
+                <Label htmlFor="isActive">Aktywny w katalogu</Label>
+                <Controller
+                  control={form.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <Switch id="isActive" checked={field.value} onCheckedChange={field.onChange} />
+                  )}
+                />
+              </div>
+            </div>
+            <DialogFooter className="mx-0 mb-0">
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                Anuluj
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? 'Zapisywanie…' : 'Zapisz produkt'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <CreateProductCategoryDialog
+        open={categoryDialogOpen}
+        onOpenChange={setCategoryDialogOpen}
+        onCreated={(category) => {
+          form.setValue('productCategoryId', category.id, {
+            shouldValidate: true,
+            shouldDirty: true,
+          })
+        }}
+      />
+    </div>
+  )
+}

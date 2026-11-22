@@ -1,0 +1,20 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+.vs/
+.idea/
+TestResults/
+artifacts/
+
+# Node and Vite
+node_modules/
+dist/
+.vite/
+
+# Local configuration and secrets
+.env
+.env.local
+appsettings.Development.local.json
+secrets.json

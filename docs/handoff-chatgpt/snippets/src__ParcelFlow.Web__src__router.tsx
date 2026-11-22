@@ -1,0 +1,230 @@
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
+import { AppShell } from '@/components/layout/AppShell'
+import type { Session } from '@/features/session/types'
+import { canAccessPath } from '@/features/session/workspace-config'
+import { AccessDeniedPage } from '@/routes/access-denied-page'
+import { CustomersPage } from '@/routes/customers-page'
+import { DashboardPage } from '@/routes/dashboard-page'
+import { ConveyorsPage } from '@/routes/conveyors-page'
+import { ExceptionsPage } from '@/routes/exceptions-page'
+import { OrdersPage } from '@/routes/orders-page'
+import { PackagesPage } from '@/routes/packages-page'
+import { PackingPage } from '@/routes/packing-page'
+import { PackingWorkstationPage } from '@/routes/packing-workstation-page'
+import { ProductsPage } from '@/routes/products-page'
+import { ReportsPage } from '@/routes/reports-page'
+import { SettingsPage } from '@/routes/settings-page'
+import { ShipmentsPage } from '@/routes/shipments-page'
+import { ShippingWorkstationPage } from '@/routes/shipping-workstation-page'
+import { SortingWorkstationPage } from '@/routes/sorting-workstation-page'
+import { SupervisorPage } from '@/routes/supervisor-page'
+import { SystemPage } from '@/routes/system-page'
+import { WorkPage } from '@/routes/work-page'
+
+export type RouterContext = {
+  session: Session | null
+  sessionLoading: boolean
+}
+
+function requirePermission(pathname: string, context: RouterContext) {
+  if (context.sessionLoading) return
+  const permissions = context.session?.permissions ?? []
+  if (!context.session?.isAuthenticated || !canAccessPath(pathname, permissions)) {
+    throw redirect({ to: '/access-denied' })
+  }
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: () => <Outlet />,
+})
+
+const appLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  component: AppShell,
+})
+
+const indexRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/',
+  beforeLoad: ({ context }) => requirePermission('/', context),
+  component: DashboardPage,
+})
+
+const workRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/work',
+  component: WorkPage,
+})
+
+const workSupervisorRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/work/supervisor',
+  beforeLoad: ({ context }) => requirePermission('/work/supervisor', context),
+  component: SupervisorPage,
+})
+
+const accessDeniedRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/access-denied',
+  component: AccessDeniedPage,
+})
+
+const customersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/customers',
+  beforeLoad: ({ context }) => requirePermission('/customers', context),
+  component: CustomersPage,
+})
+
+const productsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/products',
+  beforeLoad: ({ context }) => requirePermission('/products', context),
+  component: ProductsPage,
+})
+
+const ordersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/orders',
+  beforeLoad: ({ context }) => requirePermission('/orders', context),
+  component: OrdersPage,
+})
+
+const packagesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/packages',
+  beforeLoad: ({ context }) => requirePermission('/packages', context),
+  component: PackagesPage,
+})
+
+const packingRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/packing',
+  beforeLoad: ({ context }) => requirePermission('/packing', context),
+  component: PackingPage,
+})
+
+const workPackingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/work/packing',
+  beforeLoad: ({ context }) => requirePermission('/work/packing', context),
+  component: PackingWorkstationPage,
+})
+
+const workSortingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/work/sorting',
+  beforeLoad: ({ context }) => requirePermission('/work/sorting', context),
+  component: SortingWorkstationPage,
+})
+
+const workShippingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/work/shipping',
+  beforeLoad: ({ context }) => requirePermission('/work/shipping', context),
+  component: ShippingWorkstationPage,
+})
+
+const shipmentsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/shipments',
+  beforeLoad: ({ context }) => requirePermission('/shipments', context),
+  component: ShipmentsPage,
+})
+
+const exceptionsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/exceptions',
+  beforeLoad: ({ context }) => requirePermission('/exceptions', context),
+  component: ExceptionsPage,
+})
+
+const conveyorsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/conveyors',
+  beforeLoad: ({ context }) => requirePermission('/conveyors', context),
+  component: ConveyorsPage,
+})
+
+const reportsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/reports',
+  beforeLoad: ({ context }) => requirePermission('/reports', context),
+  component: ReportsPage,
+})
+
+const systemRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/system',
+  beforeLoad: ({ context }) => requirePermission('/system', context),
+  component: SystemPage,
+})
+
+const diagnosticsRedirect = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/diagnostics',
+  beforeLoad: () => {
+    throw redirect({ to: '/system' })
+  },
+})
+
+const settingsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/settings',
+  component: SettingsPage,
+})
+
+const catchAllRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/$',
+  beforeLoad: () => {
+    throw redirect({ to: '/work' })
+  },
+})
+
+const routeTree = rootRoute.addChildren([
+  appLayoutRoute.addChildren([
+    indexRoute,
+    workRoute,
+    workSupervisorRoute,
+    accessDeniedRoute,
+    customersRoute,
+    productsRoute,
+    ordersRoute,
+    packagesRoute,
+    packingRoute,
+    shipmentsRoute,
+    exceptionsRoute,
+    conveyorsRoute,
+    reportsRoute,
+    systemRoute,
+    diagnosticsRedirect,
+    settingsRoute,
+    catchAllRoute,
+  ]),
+  workPackingRoute,
+  workSortingRoute,
+  workShippingRoute,
+])
+
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+  context: {
+    session: null,
+    sessionLoading: true,
+  },
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
