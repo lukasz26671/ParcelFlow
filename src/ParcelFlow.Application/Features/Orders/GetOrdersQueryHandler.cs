@@ -4,6 +4,7 @@ using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Common.Paging;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Orders;
 
 namespace ParcelFlow.Application.Features.Orders;
 

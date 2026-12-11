@@ -1,4 +1,6 @@
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Orders;
+using ParcelFlow.Domain.Entities.Packages;
 
 namespace ParcelFlow.Domain.Fulfillment;
 

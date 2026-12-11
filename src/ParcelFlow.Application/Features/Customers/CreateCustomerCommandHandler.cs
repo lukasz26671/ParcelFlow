@@ -6,6 +6,7 @@ using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
 using ParcelFlow.Domain.Ids;
 using ParcelFlow.Application.Common.Auditing;
+using ParcelFlow.Domain.Entities.Customers;
 
 namespace ParcelFlow.Application.Features.Customers;
 

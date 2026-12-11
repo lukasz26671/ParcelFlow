@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Infrastructure.Persistence;

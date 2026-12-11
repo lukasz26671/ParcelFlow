@@ -3,6 +3,7 @@ using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Exceptions;
 
 namespace ParcelFlow.Application.Features.Reports;
 

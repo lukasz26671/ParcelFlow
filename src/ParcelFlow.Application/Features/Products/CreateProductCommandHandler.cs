@@ -4,6 +4,7 @@ using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
 using ParcelFlow.Application.Common.Auditing;
+using ParcelFlow.Domain.Entities.Catalog;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Application.Features.Products;

@@ -2,6 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParcelFlow.Application.Common.Numbering;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Catalog;
+using ParcelFlow.Domain.Entities.Customers;
+using ParcelFlow.Domain.Entities.Employees;
+using ParcelFlow.Domain.Entities.Exceptions;
+using ParcelFlow.Domain.Entities.Numbering;
+using ParcelFlow.Domain.Entities.Orders;
+using ParcelFlow.Domain.Entities.Packages;
+using ParcelFlow.Domain.Entities.Shipments;
+using ParcelFlow.Domain.Entities.Warehouse;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Infrastructure.Persistence;

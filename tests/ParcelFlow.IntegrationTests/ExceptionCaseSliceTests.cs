@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Ids;
 using ParcelFlow.Infrastructure.Persistence;
 
@@ -59,7 +60,7 @@ public sealed class ExceptionCaseSliceTests : IClassFixture<WebApplicationFactor
 
         await using var db = _sql.CreateContext();
         var entity = db.ExceptionCases.Single(c => c.CaseNumber == caseNumber);
-        Assert.Equal(ParcelFlow.Domain.Entities.ExceptionCaseStatus.Resolved, entity.Status);
+        Assert.Equal(ExceptionCaseStatus.Resolved, entity.Status);
         Assert.NotNull(entity.ResolvedAtUtc);
     }
 

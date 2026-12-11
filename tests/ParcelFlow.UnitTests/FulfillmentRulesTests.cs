@@ -1,4 +1,6 @@
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Orders;
+using ParcelFlow.Domain.Entities.Packages;
 using ParcelFlow.Domain.Fulfillment;
 
 namespace ParcelFlow.UnitTests;

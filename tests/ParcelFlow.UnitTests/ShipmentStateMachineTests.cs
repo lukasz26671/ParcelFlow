@@ -1,5 +1,6 @@
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Shipments;
 
 namespace ParcelFlow.UnitTests;
 

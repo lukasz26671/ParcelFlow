@@ -1,6 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Auditing;
+using ParcelFlow.Domain.Entities.Catalog;
+using ParcelFlow.Domain.Entities.Customers;
+using ParcelFlow.Domain.Entities.Employees;
+using ParcelFlow.Domain.Entities.Exceptions;
+using ParcelFlow.Domain.Entities.Numbering;
+using ParcelFlow.Domain.Entities.Orders;
+using ParcelFlow.Domain.Entities.Packages;
+using ParcelFlow.Domain.Entities.Shipments;
+using ParcelFlow.Domain.Entities.Shipments.Simulation;
+using ParcelFlow.Domain.Entities.Warehouse;
 
 namespace ParcelFlow.Application.Abstractions;
 

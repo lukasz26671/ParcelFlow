@@ -5,6 +5,7 @@ using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Common.Numbering;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Application.Features.Exceptions;

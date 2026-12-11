@@ -1,4 +1,5 @@
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Shipments.Simulation;
 
 namespace ParcelFlow.Application.Features.Shipments;
 

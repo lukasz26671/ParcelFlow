@@ -1,5 +1,6 @@
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Ids;
 using ParcelFlow.Infrastructure.Persistence;
 

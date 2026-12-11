@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Catalog;
 
 namespace ParcelFlow.Infrastructure.Persistence.Configurations;
 

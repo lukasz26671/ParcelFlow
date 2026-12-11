@@ -5,6 +5,7 @@ using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Shipments;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Shipments.Simulation;
 
 namespace ParcelFlow.Api.Endpoints;
 

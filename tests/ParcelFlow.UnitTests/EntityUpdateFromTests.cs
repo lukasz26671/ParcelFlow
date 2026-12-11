@@ -1,4 +1,9 @@
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Catalog;
+using ParcelFlow.Domain.Entities.Customers;
+using ParcelFlow.Domain.Entities.Exceptions;
+using ParcelFlow.Domain.Entities.Orders;
+using ParcelFlow.Domain.Entities.Shipments;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.UnitTests;
