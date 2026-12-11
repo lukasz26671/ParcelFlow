@@ -8,21 +8,25 @@ public record Error(
 {
     public static Error Validation(
         IReadOnlyDictionary<string, string[]> validationErrors,
-        string description = "One or more fields contain invalid values.") =>
-        new(ErrorCode.Validation, "validation.failed", description, validationErrors);
+        string description = "Co najmniej jedno pole zawiera nieprawidłową wartość.") =>
+        new(ErrorCode.Validation, ErrorCodes.ValidationFailed, description, validationErrors);
 
-    public static Error NotFound(string description, string code = "resource.not_found") =>
+    public static Error NotFound(string description, string code = ErrorCodes.ResourceNotFound) =>
         new(ErrorCode.NotFound, code, description);
 
-    public static Error Conflict(string description, string code = "resource.conflict") =>
+    public static Error Conflict(string description, string code = ErrorCodes.ResourceConflict) =>
         new(ErrorCode.Conflict, code, description);
 
-    public static Error BusinessRule(string description, string code = "business_rule.failed") =>
+    public static Error BusinessRule(string description, string code = ErrorCodes.BusinessRuleFailed) =>
         new(ErrorCode.BusinessRule, code, description);
 
-    public static Error Unauthorized(string description = "Authentication is required.", string code = "auth.unauthorized") =>
+    public static Error Unauthorized(
+        string description = "Wymagane jest uwierzytelnienie.",
+        string code = ErrorCodes.AuthUnauthorized) =>
         new(ErrorCode.Unauthorized, code, description);
 
-    public static Error Forbidden(string description = "You are not allowed to perform this operation.", string code = "auth.forbidden") =>
+    public static Error Forbidden(
+        string description = "Nie masz uprawnień do wykonania tej operacji.",
+        string code = ErrorCodes.AuthForbidden) =>
         new(ErrorCode.Forbidden, code, description);
 }

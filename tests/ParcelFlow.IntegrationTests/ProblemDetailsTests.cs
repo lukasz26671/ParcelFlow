@@ -24,7 +24,7 @@ public sealed class ProblemDetailsTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task Successful_result_uses_endpoint_selected_status_and_body()
     {
-        using var response = await _client.GetAsync("/api/smoke/world");
+        using var response = await _client.GetAsync("/api/v1/smoke/world");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("\"hello:world\"", await response.Content.ReadAsStringAsync());
@@ -33,7 +33,7 @@ public sealed class ProblemDetailsTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task Not_found_result_returns_problem_details_with_trace_id()
     {
-        using var response = await _client.GetAsync("/api/smoke/missing");
+        using var response = await _client.GetAsync("/api/v1/smoke/missing");
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -48,7 +48,7 @@ public sealed class ProblemDetailsTests : IClassFixture<WebApplicationFactory<Pr
     [InlineData("validation", HttpStatusCode.UnprocessableEntity, "validation.failed")]
     public async Task Expected_errors_map_to_problem_details(string kind, HttpStatusCode status, string code)
     {
-        using var response = await _client.GetAsync($"/api/diagnostics/problems/{kind}");
+        using var response = await _client.GetAsync($"/api/v1/diagnostics/problems/{kind}");
         var problem = await ReadProblem(response);
 
         Assert.Equal(status, response.StatusCode);
@@ -56,14 +56,14 @@ public sealed class ProblemDetailsTests : IClassFixture<WebApplicationFactory<Pr
         Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("traceId").GetString()));
         if (kind == "validation")
         {
-            Assert.Equal("Name is required.", problem.GetProperty("errors").GetProperty("name")[0].GetString());
+            Assert.Equal("Nazwa jest wymagana.", problem.GetProperty("errors").GetProperty("name")[0].GetString());
         }
     }
 
     [Fact]
     public async Task Unexpected_exception_returns_safe_problem_details()
     {
-        using var response = await _client.GetAsync("/api/diagnostics/problems/exception");
+        using var response = await _client.GetAsync("/api/v1/diagnostics/problems/exception");
         var raw = await response.Content.ReadAsStringAsync();
         var problem = JsonDocument.Parse(raw).RootElement;
 

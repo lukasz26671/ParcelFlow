@@ -10,10 +10,7 @@ namespace ParcelFlow.IntegrationTests;
 [Collection("sqlserver")]
 public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    
 
     private readonly HttpClient _client;
     private readonly SqlServerFixture _sql;
@@ -45,10 +42,10 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
             isActive = true,
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/products", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/products", payload, TestJson.Options);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var created = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Equal(sku, created.GetProperty("sku").GetString());
 
         await using var db = _sql.CreateContext();
@@ -68,7 +65,7 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
             isActive = true,
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/products", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/products", payload, TestJson.Options);
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -86,16 +83,16 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
             description = "Kable i uchwyty",
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/product-categories", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/product-categories", payload, TestJson.Options);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var created = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Equal(code, created.GetProperty("code").GetString());
         Assert.Equal("Akcesoria", created.GetProperty("name").GetString());
 
-        using var lookups = await _client.GetAsync("/api/lookups/product-categories");
+        using var lookups = await _client.GetAsync("/api/v1/lookups/product-categories");
         Assert.Equal(HttpStatusCode.OK, lookups.StatusCode);
-        var list = await lookups.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var list = await lookups.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Contains(
             list.EnumerateArray().Select(c => c.GetProperty("code").GetString()),
             c => c == code);

@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.Text;
+using Microsoft.Extensions.Options;
+using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
+using ParcelFlow.Application.Configuration;
 using ParcelFlow.Application.Features.Reports;
 using ParcelFlow.Domain.Common;
 
@@ -12,19 +15,19 @@ public sealed class ReportEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/reports").WithTags("Reports");
+        var group = endpoints.MapGroup("/reports").WithTags("Reports");
 
         group.MapGet("/fulfillment", async (
             DateOnly? from,
             DateOnly? to,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
             var (fromDate, toDate) = NormalizeRange(from, to);
             return ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetFulfillmentPerformanceQuery(fromDate, toDate), cancellationToken),
+                await queries.Query(new GetFulfillmentPerformanceQuery(fromDate, toDate), cancellationToken),
                 Results.Ok);
         })
             .RequireAuthorization(Permissions.ReportsRead);
@@ -32,14 +35,14 @@ public sealed class ReportEndpoints : IEndpointMapper
         group.MapGet("/packing-stations", async (
             DateOnly? from,
             DateOnly? to,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
             var (fromDate, toDate) = NormalizeRange(from, to);
             return ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetPackingStationAnalyticsQuery(fromDate, toDate), cancellationToken),
+                await queries.Query(new GetPackingStationAnalyticsQuery(fromDate, toDate), cancellationToken),
                 Results.Ok);
         })
             .RequireAuthorization(Permissions.ReportsRead);
@@ -47,14 +50,14 @@ public sealed class ReportEndpoints : IEndpointMapper
         group.MapGet("/conveyor-sorting", async (
             DateOnly? from,
             DateOnly? to,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
             var (fromDate, toDate) = NormalizeRange(from, to);
             return ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetConveyorSortingPerformanceQuery(fromDate, toDate), cancellationToken),
+                await queries.Query(new GetConveyorSortingPerformanceQuery(fromDate, toDate), cancellationToken),
                 Results.Ok);
         })
             .RequireAuthorization(Permissions.ReportsRead);
@@ -63,15 +66,19 @@ public sealed class ReportEndpoints : IEndpointMapper
             DateOnly? from,
             DateOnly? to,
             int? slaHours,
-            IMediator mediator,
+            IQueryDispatcher queries,
+            IOptions<ExceptionSlaOptions> slaOptions,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
             var (fromDate, toDate) = NormalizeRange(from, to);
             return ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(
-                    new GetExceptionSlaOverviewQuery(fromDate, toDate, slaHours ?? 24),
+                await queries.Query(
+                    new GetExceptionSlaOverviewQuery(
+                        fromDate,
+                        toDate,
+                        slaHours ?? slaOptions.Value.DefaultSlaHours),
                     cancellationToken),
                 Results.Ok);
         })
@@ -80,12 +87,12 @@ public sealed class ReportEndpoints : IEndpointMapper
         group.MapGet("/fulfillment/export.csv", async (
             DateOnly? from,
             DateOnly? to,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
             var (fromDate, toDate) = NormalizeRange(from, to);
-            var result = await mediator.Query(new GetFulfillmentPerformanceQuery(fromDate, toDate), cancellationToken);
+            var result = await queries.Query(new GetFulfillmentPerformanceQuery(fromDate, toDate), cancellationToken);
             return result switch
             {
                 FulfillmentPerformanceReportDto report => Results.File(
@@ -96,7 +103,8 @@ public sealed class ReportEndpoints : IEndpointMapper
                 _ => Results.Problem(statusCode: 500),
             };
         })
-            .RequireAuthorization(Permissions.ReportsRead);
+            .RequireAuthorization(Permissions.ReportsRead)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
     }
 
     private static string BuildFulfillmentCsv(FulfillmentPerformanceReportDto report)

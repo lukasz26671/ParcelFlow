@@ -52,7 +52,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   })
 
   const personasQuery = useQuery({
-    queryKey: ['session', 'demo-personas', personaKey, impersonationKey, authEpoch],
+    queryKey: ['session', 'personas', personaKey, impersonationKey, authEpoch],
     queryFn: fetchDemoPersonas,
     staleTime: 60_000,
     retry: false,

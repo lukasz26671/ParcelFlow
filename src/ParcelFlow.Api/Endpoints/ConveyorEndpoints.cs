@@ -1,9 +1,12 @@
+using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Conveyors;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Ids;
+using ParcelFlow.Api.Endpoints.Contracts;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -11,19 +14,22 @@ public sealed class ConveyorEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/conveyors").WithTags("Conveyors");
+        var group = endpoints.MapGroup("/conveyors").WithTags("Conveyors");
 
-        group.MapGet("/", async (IMediator mediator, HttpContext context, CancellationToken cancellationToken) =>
+        group.MapGet("/", async (
+            IQueryDispatcher queries,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetConveyorLinesQuery(), cancellationToken),
+                await queries.Query(new GetConveyorLinesQuery(), cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.SortationRead);
 
         group.MapPost("/{conveyorLineId:guid}/status", async (
-            Guid conveyorLineId,
+            ConveyorLineId conveyorLineId,
             SetConveyorStatusRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
@@ -33,34 +39,32 @@ public sealed class ConveyorEndpoints : IEndpointMapper
                     context,
                     Error.Validation(new Dictionary<string, string[]>
                     {
-                        ["status"] = ["Status must be Offline, Idle, Running, or Faulted."],
+                        ["status"] = ["Status musi być Offline, Idle, Running lub Faulted."],
                     }));
             }
 
             return ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new SetConveyorLineStatusCommand(conveyorLineId, status),
                     cancellationToken),
                 Results.Ok);
         })
-            .RequireAuthorization(Permissions.SortationAssign);
+            .RequireAuthorization(Permissions.SortationAssign)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
         group.MapPost("/simulate/sort", async (
             AssignPackageSortingRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new AssignPackageSortingCommand(body.PackageId, body.SortingZoneId),
                     cancellationToken),
                 Results.Ok))
-            .RequireAuthorization(Permissions.SortationAssign);
+            .RequireAuthorization(Permissions.SortationAssign)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
     }
 }
-
-public sealed record SetConveyorStatusRequest(string Status);
-
-public sealed record AssignPackageSortingRequest(Guid PackageId, Guid SortingZoneId);

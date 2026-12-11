@@ -79,6 +79,9 @@
 		<None Include="$(MauiWebProjectDir)\vite.config.ts" Link="WebTracked\vite.config.ts" Visible="false" />
 		<None Include="$(MauiWebProjectDir)\.env.maui" Link="WebTracked\.env.maui" Visible="false" Condition="Exists('$(MauiWebProjectDir)\.env.maui')" />
 	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
+	</ItemGroup>
 
 	<Target Name="BuildReactForMaui"
 	        BeforeTargets="PrepareForBuild;_ComputeAppxPackagePayload;GetPackagingOutputs"

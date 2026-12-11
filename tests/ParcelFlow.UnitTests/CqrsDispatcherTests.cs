@@ -12,9 +12,9 @@ public class CqrsDispatcherTests
     [Fact]
     public async Task Command_send_returns_success()
     {
-        var mediator = CreateMediator();
+        var commands = CreateCommandDispatcher();
 
-        var result = await mediator.Send(new PingCommand("hi"));
+        var result = await commands.Send(new PingCommand("hi"));
 
         result.Match(
             onSuccess: value => Assert.Equal("pong:hi", value),
@@ -24,9 +24,9 @@ public class CqrsDispatcherTests
     [Fact]
     public async Task Command_send_returns_validation_error()
     {
-        var mediator = CreateMediator();
+        var commands = CreateCommandDispatcher();
 
-        var result = await mediator.Send(new PingCommand(string.Empty));
+        var result = await commands.Send(new PingCommand(string.Empty));
 
         result.Match(
             onSuccess: _ => Assert.Fail("Expected validation error."),
@@ -41,9 +41,9 @@ public class CqrsDispatcherTests
     [Fact]
     public async Task Query_send_returns_not_found()
     {
-        var mediator = CreateMediator();
+        var queries = CreateQueryDispatcher();
 
-        var result = await mediator.Query(new GetPingQuery("missing"));
+        var result = await queries.Query(new GetPingQuery("missing"));
 
         result.Match(
             onSuccess: _ => Assert.Fail("Expected not found."),
@@ -53,23 +53,27 @@ public class CqrsDispatcherTests
     [Fact]
     public async Task Command_send_respects_cancellation()
     {
-        var mediator = CreateMediator();
+        var commands = CreateCommandDispatcher();
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            mediator.Send(new PingCommand("hi"), cts.Token));
+            commands.Send(new PingCommand("hi"), cts.Token));
     }
 
-    private static IMediator CreateMediator()
+    private static ICommandDispatcher CreateCommandDispatcher() =>
+        CreateProvider().GetRequiredService<ICommandDispatcher>();
+
+    private static IQueryDispatcher CreateQueryDispatcher() =>
+        CreateProvider().GetRequiredService<IQueryDispatcher>();
+
+    private static IServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
         services.AddApplication();
         return services
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = false })
             .CreateScope()
-            .ServiceProvider
-            .GetRequiredService<IMediator>();
+            .ServiceProvider;
     }
 }
-

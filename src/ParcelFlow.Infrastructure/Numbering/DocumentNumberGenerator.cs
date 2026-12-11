@@ -1,5 +1,4 @@
 using System.Data;
-using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ParcelFlow.Application.Abstractions;
@@ -17,36 +16,35 @@ public sealed class DocumentNumberGenerator(IParcelFlowDbContext db) : IDocument
     public async Task<string> NextOrderNumberAsync(CancellationToken cancellationToken = default)
     {
         var year = DateTime.UtcNow.Year;
-        var seq = await AllocateAsync("ZAM", year, cancellationToken);
-        return $"ZAM-{year}-{seq:D6}";
+        var seq = await AllocateAsync(DocumentNumberSeriesKeys.Order, year, cancellationToken);
+        return DocumentNumberFormats.Order(year, seq);
     }
 
     public async Task<string> NextPackageNumberAsync(CancellationToken cancellationToken = default)
     {
         var year = DateTime.UtcNow.Year;
-        var seq = await AllocateAsync("PAC", year, cancellationToken);
-        return $"PAC-{year}-{seq:D6}";
+        var seq = await AllocateAsync(DocumentNumberSeriesKeys.Package, year, cancellationToken);
+        return DocumentNumberFormats.Package(year, seq);
     }
 
     public async Task<string> NextExceptionCaseNumberAsync(CancellationToken cancellationToken = default)
     {
         var year = DateTime.UtcNow.Year;
-        var seq = await AllocateAsync("WYJ", year, cancellationToken);
-        return $"WYJ-{year}-{seq:D6}";
+        var seq = await AllocateAsync(DocumentNumberSeriesKeys.ExceptionCase, year, cancellationToken);
+        return DocumentNumberFormats.ExceptionCase(year, seq);
     }
 
     public async Task<string> NextTrackingNumberAsync(CancellationToken cancellationToken = default)
     {
         var year = DateTime.UtcNow.Year;
-        var yy = year % 100;
-        var seq = await AllocateAsync("TRK", year, cancellationToken);
-        return $"15{yy:D2}{seq:D8}";
+        var seq = await AllocateAsync(DocumentNumberSeriesKeys.Tracking, year, cancellationToken);
+        return DocumentNumberFormats.Tracking(year, seq);
     }
 
     public async Task<string> NextCustomerCodeAsync(CancellationToken cancellationToken = default)
     {
-        var seq = await AllocateAsync("CUST", 0, cancellationToken);
-        return $"K{seq:D5}";
+        var seq = await AllocateAsync(DocumentNumberSeriesKeys.Customer, 0, cancellationToken);
+        return DocumentNumberFormats.Customer(seq);
     }
 
     private async Task<long> AllocateAsync(string series, int periodYear, CancellationToken cancellationToken)

@@ -1,8 +1,10 @@
+using ParcelFlow.Domain.Ids;
+
 namespace ParcelFlow.Domain.Entities;
 
 public sealed class Customer
 {
-    public Guid Id { get; set; }
+    public CustomerId Id { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
     public string? Email { get; set; }

@@ -1,3 +1,4 @@
+import { resolveApiPath } from '@/lib/api/client'
 import { ApiNetworkError, ApiProblemError } from '@/lib/api/errors'
 import { parseProblemDetails, readErrorPayload } from '@/lib/api/parseProblemDetails'
 import { packageLabelUrl } from './api'
@@ -12,7 +13,7 @@ function apiBase(): string {
 
 /** ParcelFlow package label PDF (not a carrier shipping label). */
 export async function fetchPackageLabelBlob(packageId: string): Promise<Blob> {
-  const url = `${apiBase()}${packageLabelUrl(packageId)}`
+  const url = `${apiBase()}${resolveApiPath(packageLabelUrl(packageId))}`
   let response: Response
   try {
     response = await fetch(url, { headers: { Accept: 'application/pdf' } })

@@ -12,7 +12,7 @@ Projekt jest **obronialny** na laboratoriach (MAUI HybridWebView, Aspire+SQL, EF
 |---|---|
 | MAUI | Windows host; React w `HybridWebView`; API osobnym procesem Aspire — nie „strona w Chrome zamiast MAUI”. |
 | Auth | **Tylko Development** — demo persony + permission claims. Produkcja = JWT/OIDC z tym samym modelem `permission`. |
-| MediatR | **Nie używamy pakietu MediatR** — cienki własny `IMediator` / handlery + FluentValidation. |
+| MediatR | **Nie używamy pakietu MediatR** — własne `ICommandDispatcher` / `IQueryDispatcher` + FluentValidation. |
 | Domain | Encje + reguły w `FulfillmentRules` / handlerach (transaction script) — celowo proste pod lab. |
 | Workflow | **Pack → Sort → ReadyForHandover → Ship** — bez skrótu pack→ship. |
 

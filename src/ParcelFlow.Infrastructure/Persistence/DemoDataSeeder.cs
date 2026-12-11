@@ -1,36 +1,38 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using ParcelFlow.Application.Common.Numbering;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Infrastructure.Persistence;
 
 public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDataSeeder> logger)
 {
-    public static readonly Guid CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111101");
+    public static readonly CustomerId CustomerId = CustomerId.From(Guid.Parse("11111111-1111-1111-1111-111111111101"));
     /// <summary>Packer — Anna Kowalska.</summary>
-    public static readonly Guid EmployeeId = Guid.Parse("11111111-1111-1111-1111-111111111102");
-    public static readonly Guid CategoryId = Guid.Parse("11111111-1111-1111-1111-111111111103");
-    public static readonly Guid CategoryAccessoriesId = Guid.Parse("11111111-1111-1111-1111-111111111121");
-    public static readonly Guid CategoryOfficeId = Guid.Parse("11111111-1111-1111-1111-111111111122");
-    public static readonly Guid CategoryHomeId = Guid.Parse("11111111-1111-1111-1111-111111111123");
-    public static readonly Guid CategorySportsId = Guid.Parse("11111111-1111-1111-1111-111111111124");
-    public static readonly Guid CarrierId = Guid.Parse("11111111-1111-1111-1111-111111111104");
-    public static readonly Guid PackageTypeId = Guid.Parse("11111111-1111-1111-1111-111111111105");
-    public static readonly Guid ConveyorLineId = Guid.Parse("11111111-1111-1111-1111-111111111106");
-    public static readonly Guid ProductId = Guid.Parse("11111111-1111-1111-1111-111111111107");
-    public static readonly Guid OrderId = Guid.Parse("11111111-1111-1111-1111-111111111108");
-    public static readonly Guid OrderItemId = Guid.Parse("11111111-1111-1111-1111-111111111109");
-    public static readonly Guid PackingStationId = Guid.Parse("11111111-1111-1111-1111-111111111110");
-    public static readonly Guid PackageId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    public static readonly Guid PackageItemId = Guid.Parse("11111111-1111-1111-1111-111111111112");
-    public static readonly Guid SortingZoneId = Guid.Parse("11111111-1111-1111-1111-111111111113");
-    public static readonly Guid ShipmentId = Guid.Parse("11111111-1111-1111-1111-111111111114");
-    public static readonly Guid ShipmentEventId = Guid.Parse("11111111-1111-1111-1111-111111111115");
-    public static readonly Guid ExceptionCaseId = Guid.Parse("11111111-1111-1111-1111-111111111116");
-    public static readonly Guid EmployeeSorterId = Guid.Parse("11111111-1111-1111-1111-111111111117");
-    public static readonly Guid EmployeeShippingId = Guid.Parse("11111111-1111-1111-1111-111111111118");
-    public static readonly Guid EmployeeSupervisorId = Guid.Parse("11111111-1111-1111-1111-111111111119");
-    public static readonly Guid EmployeeAdminId = Guid.Parse("11111111-1111-1111-1111-111111111120");
+    public static readonly EmployeeId EmployeeId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111102"));
+    public static readonly ProductCategoryId CategoryId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111103"));
+    public static readonly ProductCategoryId CategoryAccessoriesId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111121"));
+    public static readonly ProductCategoryId CategoryOfficeId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111122"));
+    public static readonly ProductCategoryId CategoryHomeId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111123"));
+    public static readonly ProductCategoryId CategorySportsId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111124"));
+    public static readonly CarrierId CarrierId = CarrierId.From(Guid.Parse("11111111-1111-1111-1111-111111111104"));
+    public static readonly PackageTypeId PackageTypeId = PackageTypeId.From(Guid.Parse("11111111-1111-1111-1111-111111111105"));
+    public static readonly ConveyorLineId ConveyorLineId = ConveyorLineId.From(Guid.Parse("11111111-1111-1111-1111-111111111106"));
+    public static readonly ProductId ProductId = ProductId.From(Guid.Parse("11111111-1111-1111-1111-111111111107"));
+    public static readonly OrderId OrderId = OrderId.From(Guid.Parse("11111111-1111-1111-1111-111111111108"));
+    public static readonly OrderItemId OrderItemId = OrderItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111109"));
+    public static readonly PackingStationId PackingStationId = PackingStationId.From(Guid.Parse("11111111-1111-1111-1111-111111111110"));
+    public static readonly PackageId PackageId = PackageId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+    public static readonly PackageItemId PackageItemId = PackageItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111112"));
+    public static readonly SortingZoneId SortingZoneId = SortingZoneId.From(Guid.Parse("11111111-1111-1111-1111-111111111113"));
+    public static readonly ShipmentId ShipmentId = ShipmentId.From(Guid.Parse("11111111-1111-1111-1111-111111111114"));
+    public static readonly ShipmentEventId ShipmentEventId = ShipmentEventId.From(Guid.Parse("11111111-1111-1111-1111-111111111115"));
+    public static readonly ExceptionCaseId ExceptionCaseId = ExceptionCaseId.From(Guid.Parse("11111111-1111-1111-1111-111111111116"));
+    public static readonly EmployeeId EmployeeSorterId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111117"));
+    public static readonly EmployeeId EmployeeShippingId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111118"));
+    public static readonly EmployeeId EmployeeSupervisorId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111119"));
+    public static readonly EmployeeId EmployeeAdminId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111120"));
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
@@ -88,6 +90,7 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
             WidthCm = 30,
             HeightCm = 20,
             MaxWeightKg = 15,
+            IsActive = true,
         };
 
         var conveyor = new ConveyorLine
@@ -191,8 +194,10 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
             CaseNumber = "WYJ-2026-000001",
             PackageId = PackageId,
             AssignedEmployeeId = EmployeeId,
+            ExceptionReasonCodeId = await RequireExceptionReasonIdAsync("DAMAGED_OUTER", cancellationToken),
             Status = ExceptionCaseStatus.Open,
-            Reason = "Uszkodzone opakowanie zewnętrzne — wymaga przepakowania",
+            Reason = "Uszkodzone opakowanie zewnętrzne",
+            Notes = "Wymaga przepakowania",
             OpenedAtUtc = DateTimeOffset.Parse("2026-01-02T11:00:00Z"),
         };
 
@@ -359,14 +364,14 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
     private async Task AlignDocumentNumberSeriesAsync(CancellationToken cancellationToken)
     {
         var year = DateTime.UtcNow.Year;
-        await UpsertSeriesNextAsync("ZAM", year, await MaxYearlySuffixAsync(
-            dbContext.Orders.Select(o => o.OrderNumber), "ZAM", year, cancellationToken), cancellationToken);
-        await UpsertSeriesNextAsync("PAC", year, await MaxYearlySuffixAsync(
-            dbContext.Packages.Select(p => p.PackageNumber), "PAC", year, cancellationToken), cancellationToken);
-        await UpsertSeriesNextAsync("WYJ", year, await MaxYearlySuffixAsync(
-            dbContext.ExceptionCases.Select(c => c.CaseNumber), "WYJ", year, cancellationToken), cancellationToken);
-        await UpsertSeriesNextAsync("TRK", year, await MaxTrackingSuffixAsync(year, cancellationToken), cancellationToken);
-        await UpsertSeriesNextAsync("CUST", 0, await MaxCustomerCodeAsync(cancellationToken), cancellationToken);
+        await UpsertSeriesNextAsync(DocumentNumberSeriesKeys.Order, year, await MaxYearlySuffixAsync(
+            dbContext.Orders.Select(o => o.OrderNumber), DocumentNumberSeriesKeys.Order, year, cancellationToken), cancellationToken);
+        await UpsertSeriesNextAsync(DocumentNumberSeriesKeys.Package, year, await MaxYearlySuffixAsync(
+            dbContext.Packages.Select(p => p.PackageNumber), DocumentNumberSeriesKeys.Package, year, cancellationToken), cancellationToken);
+        await UpsertSeriesNextAsync(DocumentNumberSeriesKeys.ExceptionCase, year, await MaxYearlySuffixAsync(
+            dbContext.ExceptionCases.Select(c => c.CaseNumber), DocumentNumberSeriesKeys.ExceptionCase, year, cancellationToken), cancellationToken);
+        await UpsertSeriesNextAsync(DocumentNumberSeriesKeys.Tracking, year, await MaxTrackingSuffixAsync(year, cancellationToken), cancellationToken);
+        await UpsertSeriesNextAsync(DocumentNumberSeriesKeys.Customer, 0, await MaxCustomerCodeAsync(cancellationToken), cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
@@ -481,6 +486,8 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
         {
             packageType.Code = "KRT-M";
             packageType.Name = "Karton M";
+            packageType.IsActive = true;
+            packageType.MaxWeightKg = 15;
         }
 
         var conveyor = await dbContext.ConveyorLines.FirstOrDefaultAsync(x => x.Id == ConveyorLineId, cancellationToken);
@@ -488,6 +495,7 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
         {
             conveyor.Code = "L1";
             conveyor.Name = "Linia 1 — sortowanie krajowe";
+            conveyor.Status = ConveyorLineStatus.Idle;
         }
 
         var station = await dbContext.PackingStations.FirstOrDefaultAsync(x => x.Id == PackingStationId, cancellationToken);
@@ -509,27 +517,41 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
         {
             order.OrderNumber = "ZAM-2026-000001";
             order.Notes = "Dostawa do magazynu centralnego";
+            order.Status = OrderStatus.Packed;
         }
 
         var package = await dbContext.Packages.FirstOrDefaultAsync(x => x.Id == PackageId, cancellationToken);
         if (package is not null)
         {
             package.PackageNumber = "PAC-2026-000001";
+            package.Status = PackageStatus.ReadyForHandover;
         }
 
         var shipment = await dbContext.Shipments.FirstOrDefaultAsync(x => x.Id == ShipmentId, cancellationToken);
         if (shipment is not null)
         {
             shipment.TrackingNumber = "152600000001";
+            shipment.Status = ShipmentStatus.Created;
+            shipment.SortingZoneId = SortingZoneId;
         }
 
         var exceptionCase = await dbContext.ExceptionCases.FirstOrDefaultAsync(x => x.Id == ExceptionCaseId, cancellationToken);
         if (exceptionCase is not null)
         {
             exceptionCase.CaseNumber = "WYJ-2026-000001";
-            exceptionCase.Reason = "Uszkodzone opakowanie zewnętrzne — wymaga przepakowania";
+            exceptionCase.ExceptionReasonCodeId = await RequireExceptionReasonIdAsync("DAMAGED_OUTER", cancellationToken);
+            exceptionCase.Reason = "Uszkodzone opakowanie zewnętrzne";
+            exceptionCase.Notes = "Wymaga przepakowania";
+            exceptionCase.Status = ExceptionCaseStatus.Open;
+            exceptionCase.ResolvedAtUtc = null;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private async Task<ExceptionReasonCodeId> RequireExceptionReasonIdAsync(string code, CancellationToken cancellationToken) =>
+        await dbContext.ExceptionReasonCodes
+            .Where(r => r.Code == code)
+            .Select(r => r.Id)
+            .SingleAsync(cancellationToken);
 }

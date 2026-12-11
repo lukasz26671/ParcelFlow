@@ -8,32 +8,32 @@ public sealed class CreateProductCommandValidator : AbstractValidator<CreateProd
     {
         RuleFor(x => x.Sku)
             .NotEmpty()
-            .WithMessage("SKU is required.")
+            .WithMessage("SKU jest wymagane.")
             .MaximumLength(64)
-            .WithMessage("SKU must be at most 64 characters.")
+            .WithMessage("SKU może mieć co najwyżej 64 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("SKU may contain only letters, digits, and hyphens.");
+            .WithMessage("SKU może zawierać tylko litery, cyfry i myślniki.");
 
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("Name is required.")
+            .WithMessage("Nazwa jest wymagana.")
             .MaximumLength(200)
-            .WithMessage("Name must be at most 200 characters.");
+            .WithMessage("Nazwa może mieć co najwyżej 200 znaków.");
 
         RuleFor(x => x.ProductCategoryId)
             .NotEmpty()
-            .WithMessage("Category is required.");
+            .WithMessage("Kategoria jest wymagana.");
 
         RuleFor(x => x.UnitPrice)
             .GreaterThanOrEqualTo(0)
-            .WithMessage("Unit price must be zero or greater.")
+            .WithMessage("Cena jednostkowa musi być większa lub równa zero.")
             .LessThanOrEqualTo(1_000_000)
-            .WithMessage("Unit price must be at most 1000000.");
+            .WithMessage("Cena jednostkowa może wynosić co najwyżej 1000000.");
 
         RuleFor(x => x.WeightKg)
             .GreaterThan(0)
-            .WithMessage("Weight must be greater than zero.")
+            .WithMessage("Waga musi być większa od zera.")
             .LessThanOrEqualTo(1_000)
-            .WithMessage("Weight must be at most 1000 kg.");
+            .WithMessage("Waga może wynosić co najwyżej 1000 kg.");
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using ParcelFlow.Domain.Entities;
 using ParcelFlow.Infrastructure.Persistence;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.IntegrationTests;
 
@@ -85,7 +86,7 @@ public sealed class SchemaTests(SqlServerFixture fixture)
 
         db.Customers.Add(new Customer
         {
-            Id = Guid.NewGuid(),
+            Id = CustomerId.New(),
             Code = "K00001",
             Name = "Duplicate code",
             CreatedAtUtc = DateTimeOffset.UtcNow,
@@ -111,13 +112,13 @@ public sealed class SchemaTests(SqlServerFixture fixture)
         Assert.True(fixture.IsAvailable, "Set ConnectionStrings__ParcelFlow for schema tests.");
 
         await using var db = fixture.CreateContext();
-        var orderId = Guid.NewGuid();
-        var itemId = Guid.NewGuid();
+        var orderId = OrderId.New();
+        var itemId = OrderItemId.New();
 
         db.Orders.Add(new Order
         {
             Id = orderId,
-            OrderNumber = $"ORD-TEST-{orderId:N}"[..20],
+            OrderNumber = $"ORD-TEST-{orderId.Value:N}"[..20],
             CustomerId = DemoDataSeeder.CustomerId,
             Status = OrderStatus.Received,
             OrderedAtUtc = DateTimeOffset.UtcNow,
@@ -145,10 +146,15 @@ public sealed class SchemaTests(SqlServerFixture fixture)
         Assert.True(fixture.IsAvailable, "Set ConnectionStrings__ParcelFlow for schema tests.");
 
         await using var db = fixture.CreateContext();
+        var otherReasonId = await db.ExceptionReasonCodes
+            .Where(r => r.Code == "OTHER")
+            .Select(r => r.Id)
+            .SingleAsync();
         db.ExceptionCases.Add(new ExceptionCase
         {
-            Id = Guid.NewGuid(),
+            Id = ExceptionCaseId.New(),
             CaseNumber = $"EXC-{Guid.NewGuid():N}"[..20],
+            ExceptionReasonCodeId = otherReasonId,
             Reason = "Missing target",
             OpenedAtUtc = DateTimeOffset.UtcNow,
         });

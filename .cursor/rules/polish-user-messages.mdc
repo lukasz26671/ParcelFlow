@@ -1,0 +1,12 @@
+---
+description: User-facing API/UI messages are Polish; machine codes stay English
+globs: **/*.{cs,ts,tsx}
+alwaysApply: true
+---
+
+# Polish user-facing messages
+
+- **Human text** (`Error.Description`, FluentValidation `WithMessage`, ProblemDetails `title`/`detail`, toasts, form hints) → **Polish**.
+- **Machine codes** (`ErrorCodes.*`, `code` in ProblemDetails) stay stable English (`package.not_found`, …).
+- Developer/ops exceptions (`InvalidOperationException` for missing config, comments, log templates) may stay English.
+- Prefer natural Polish gender agreement (`Paczka … nie została znaleziona`, `Zamówienie … nie zostało znalezione`).

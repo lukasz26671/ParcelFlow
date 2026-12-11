@@ -16,7 +16,7 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261120213351_AddDocumentNumberSeries";
+    public override string LastMigrationId => "20261122180630_AddExceptionReasonCodesAndPackageTypeIsActive";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -250,6 +250,13 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("nvarchar(32)");
 
+                b.Property<Guid>("ExceptionReasonCodeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(1024)
+                    .HasColumnType("nvarchar(1024)");
+
                 b.Property<DateTimeOffset>("OpenedAtUtc")
                     .HasColumnType("datetimeoffset");
 
@@ -279,6 +286,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CaseNumber")
                     .IsUnique();
 
+                b.HasIndex("ExceptionReasonCodeId");
+
                 b.HasIndex("PackageId");
 
                 b.HasIndex("ShipmentId");
@@ -287,6 +296,35 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_ExceptionCases_PackageOrShipment", "[PackageId] IS NOT NULL OR [ShipmentId] IS NOT NULL");
                     });
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.ExceptionReasonCode", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.ToTable("ExceptionReasonCodes");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Order", b =>
@@ -462,6 +500,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("HeightCm")
                     .HasPrecision(10, 2)
                     .HasColumnType("decimal(10,2)");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
 
                 b.Property<decimal>("LengthCm")
                     .HasPrecision(10, 2)
@@ -711,6 +754,12 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("AssignedEmployeeId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("ParcelFlow.Domain.Entities.ExceptionReasonCode", "ExceptionReasonCode")
+                    .WithMany("ExceptionCases")
+                    .HasForeignKey("ExceptionReasonCodeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("ParcelFlow.Domain.Entities.Package", "Package")
                     .WithMany("ExceptionCases")
                     .HasForeignKey("PackageId")
@@ -722,6 +771,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("AssignedEmployee");
+
+                b.Navigation("ExceptionReasonCode");
 
                 b.Navigation("Package");
 
@@ -912,6 +963,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("PackedPackages");
 
                 b.Navigation("ShipmentEvents");
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.ExceptionReasonCode", b =>
+            {
+                b.Navigation("ExceptionCases");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Order", b =>

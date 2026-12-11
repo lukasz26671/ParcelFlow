@@ -8,20 +8,23 @@ public sealed class CreateExceptionCaseCommandValidator : AbstractValidator<Crea
     {
         RuleFor(x => x.CaseNumber)
             .MaximumLength(32)
-            .WithMessage("Case number must be at most 32 characters.")
+            .WithMessage("Numer sprawy może mieć co najwyżej 32 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("Case number may contain only letters, digits, and hyphens.")
+            .WithMessage("Numer sprawy może zawierać tylko litery, cyfry i myślniki.")
             .When(x => !string.IsNullOrWhiteSpace(x.CaseNumber));
 
-        RuleFor(x => x.Reason)
+        RuleFor(x => x.ExceptionReasonCodeId)
             .NotEmpty()
-            .WithMessage("Reason is required.")
-            .MaximumLength(512)
-            .WithMessage("Reason must be at most 512 characters.");
+            .WithMessage("Powód wyjątku jest wymagany.");
+
+        RuleFor(x => x.Notes)
+            .MaximumLength(1024)
+            .WithMessage("Notatki mogą mieć co najwyżej 1024 znaki.")
+            .When(x => !string.IsNullOrWhiteSpace(x.Notes));
 
         RuleFor(x => x)
             .Must(x => x.PackageId.HasValue || x.ShipmentId.HasValue)
-            .WithMessage("Link at least a package or a shipment.")
+            .WithMessage("Powiąż co najmniej paczkę lub wysyłkę.")
             .WithName("packageId");
     }
 }

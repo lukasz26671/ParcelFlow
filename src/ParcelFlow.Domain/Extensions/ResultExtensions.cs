@@ -4,7 +4,7 @@ namespace ParcelFlow.Domain.Extensions;
 
 public static class ResultExtensions
 {
-    extension<T>(Result<T> result) {
+    extension<T>(Result<T> result) where T: notnull {
         public bool IsError => result.Value is Error;
 
         public bool IsSuccess => !result.IsError;

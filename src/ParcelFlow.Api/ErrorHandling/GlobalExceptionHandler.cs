@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using ParcelFlow.Domain.Common;
 
 namespace ParcelFlow.Api.ErrorHandling;
 
@@ -20,10 +21,10 @@ public sealed class GlobalExceptionHandler(
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
         var problem = ProblemDetailsMapper.CreateProblem(httpContext,
             StatusCodes.Status500InternalServerError,
-            "An unexpected error occurred",
-            "The server could not complete the request.",
+            "Wystąpił nieoczekiwany błąd",
+            "Serwer nie mógł dokończyć żądania.",
             "unexpected-error",
-            "system.unexpected_error");
+            ErrorCodes.SystemUnexpected);
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {

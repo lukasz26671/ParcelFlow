@@ -15,7 +15,9 @@ public static class DependencyInjection
         {
             ArgumentNullException.ThrowIfNull(services);
 
-            services.TryAddScoped<IMediator, Mediator>();
+            services.TryAddScoped<RequestDispatcher>();
+            services.TryAddScoped<ICommandDispatcher>(sp => sp.GetRequiredService<RequestDispatcher>());
+            services.TryAddScoped<IQueryDispatcher>(sp => sp.GetRequiredService<RequestDispatcher>());
             services.TryAddSingleton<IOperationsNotifier, NoOpOperationsNotifier>();
 
             ValidatorOptions.Global.PropertyNameResolver = (_, memberInfo, _) =>

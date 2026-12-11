@@ -2,6 +2,7 @@ using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Audit;
+using ParcelFlow.Application.Common.Paging;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -9,18 +10,18 @@ public sealed class AuditEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/audit", async (
+        endpoints.MapGet("/audit", async (
             string? entityType,
             Guid? entityId,
             int? page,
             int? pageSize,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(
-                    new GetAuditEntriesQuery(entityType, entityId, page ?? 1, pageSize ?? 50),
+                await queries.Query(
+                    new GetAuditEntriesQuery(entityType, entityId, page ?? 1, pageSize ?? ListQueryParams.DefaultPageSize),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.SystemRead)

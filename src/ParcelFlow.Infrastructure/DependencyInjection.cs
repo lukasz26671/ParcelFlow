@@ -31,8 +31,9 @@ public static class DependencyInjection
         services.AddScoped<IParcelFlowDbContext>(sp => sp.GetRequiredService<ParcelFlowDbContext>());
         services.AddScoped<IDocumentNumberGenerator, DocumentNumberGenerator>();
         services.AddScoped<IAuditWriter, EfAuditWriter>();
-        services.AddSingleton<PackageLabelPdfGenerator>();
+        services.AddSingleton<IPackageLabelGenerator, PackageLabelPdfGenerator>();
 
+        services.AddScoped<ReferenceDataSeeder>();
         services.AddScoped<DemoDataSeeder>();
 
         services.AddHealthChecks()

@@ -1,7 +1,11 @@
+using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Products;
+using ParcelFlow.Application.Common.Paging;
+using ParcelFlow.Api.Endpoints.Helpers;
+using ParcelFlow.Api.Endpoints.Contracts;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -9,7 +13,7 @@ public sealed class ProductEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/products").WithTags("Products");
+        var group = endpoints.MapGroup("/products").WithTags("Products");
 
         group.MapGet("/", async (
             string? search,
@@ -18,25 +22,25 @@ public sealed class ProductEndpoints : IEndpointMapper
             string? sortDir,
             int? page,
             int? pageSize,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(
-                    new GetProductsQuery(search, isActive, sortBy, sortDir, page ?? 1, pageSize ?? 20),
+                await queries.Query(
+                    new GetProductsQuery(search, isActive, sortBy, sortDir, page ?? 1, pageSize ?? ListQueryParams.DefaultPageSize),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersRead);
 
         group.MapPost("/", async (
             CreateProductRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new CreateProductCommand(
                         body.Sku,
                         body.Name,
@@ -45,47 +49,36 @@ public sealed class ProductEndpoints : IEndpointMapper
                         body.WeightKg,
                         body.IsActive),
                     cancellationToken),
-                created => Results.Created($"/api/products/{created.Id}", created)))
-            .RequireAuthorization(Permissions.OrdersCreate);
+                created => Results.Created(ApiLocations.V1($"products/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
-        var categories = endpoints.MapGroup("/api/product-categories").WithTags("ProductCategories");
+        var categories = endpoints.MapGroup("/product-categories").WithTags("ProductCategories");
 
         categories.MapPost("/", async (
             CreateProductCategoryRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new CreateProductCategoryCommand(body.Code, body.Name, body.Description),
                     cancellationToken),
-                created => Results.Created($"/api/product-categories/{created.Id}", created)))
-            .RequireAuthorization(Permissions.OrdersCreate);
+                created => Results.Created(ApiLocations.V1($"product-categories/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
-        var lookups = endpoints.MapGroup("/api/lookups").WithTags("Lookups");
+        var lookups = endpoints.MapGroup("/lookups").WithTags("Lookups");
 
         lookups.MapGet("/product-categories", async (
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetProductCategoryLookupsQuery(), cancellationToken),
+                await queries.Query(new GetProductCategoryLookupsQuery(), cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate);
     }
 }
-
-public sealed record CreateProductRequest(
-    string Sku,
-    string Name,
-    Guid ProductCategoryId,
-    decimal UnitPrice,
-    decimal WeightKg,
-    bool IsActive = true);
-
-public sealed record CreateProductCategoryRequest(
-    string Code,
-    string Name,
-    string? Description = null);

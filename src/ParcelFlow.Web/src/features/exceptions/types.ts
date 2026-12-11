@@ -8,7 +8,10 @@ export type ExceptionCaseListItem = {
   assignedEmployeeId: string | null
   assignedEmployeeName: string | null
   status: string
+  exceptionReasonCodeId: string
+  reasonCode: string
   reason: string
+  notes: string | null
   openedAtUtc: string
   resolvedAtUtc: string | null
 }
@@ -21,10 +24,17 @@ export type ShipmentLookup = {
   packageNumber: string
 }
 
+export type ExceptionReasonLookup = {
+  id: string
+  code: string
+  name: string
+}
+
 export type CreateExceptionCasePayload = {
   caseNumber?: string | null
   packageId?: string | null
   shipmentId?: string | null
   assignedEmployeeId?: string | null
-  reason: string
+  exceptionReasonCodeId: string
+  notes?: string | null
 }

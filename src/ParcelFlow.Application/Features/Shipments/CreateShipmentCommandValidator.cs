@@ -8,17 +8,17 @@ public sealed class CreateShipmentCommandValidator : AbstractValidator<CreateShi
     {
         RuleFor(x => x.TrackingNumber)
             .MaximumLength(64)
-            .WithMessage("Tracking number must be at most 64 characters.")
+            .WithMessage("Numer śledzenia może mieć co najwyżej 64 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("Tracking number may contain only letters, digits, and hyphens.")
+            .WithMessage("Numer śledzenia może zawierać tylko litery, cyfry i myślniki.")
             .When(x => !string.IsNullOrWhiteSpace(x.TrackingNumber));
 
-        RuleFor(x => x.PackageId).NotEmpty().WithMessage("Package is required.");
-        RuleFor(x => x.CarrierId).NotEmpty().WithMessage("Carrier is required.");
+        RuleFor(x => x.PackageId).NotEmpty().WithMessage("Paczka jest wymagana.");
+        RuleFor(x => x.CarrierId).NotEmpty().WithMessage("Przewoźnik jest wymagany.");
 
         RuleFor(x => x.EventNotes)
             .MaximumLength(512)
             .When(x => x.EventNotes is not null)
-            .WithMessage("Event notes must be at most 512 characters.");
+            .WithMessage("Notatki zdarzenia mogą mieć co najwyżej 512 znaków.");
     }
 }

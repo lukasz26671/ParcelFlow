@@ -81,7 +81,7 @@ Example:
   "title": "Package not found",
   "status": 404,
   "detail": "The requested package could not be found.",
-  "instance": "/api/packages/123",
+  "instance": "/api/v1/packages/123",
   "code": "package.not_found",
   "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
 }
@@ -95,7 +95,7 @@ Validation example:
   "title": "Request validation failed",
   "status": 422,
   "detail": "One or more fields contain invalid values.",
-  "instance": "/api/packages",
+  "instance": "/api/v1/packages",
   "code": "validation.failed",
   "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
   "errors": {
@@ -104,6 +104,22 @@ Validation example:
   }
 }
 ```
+
+Rate limiting example:
+
+```json
+{
+  "type": "urn:parcelflow:problem:rate-limit-exceeded",
+  "title": "Too many requests",
+  "status": 429,
+  "detail": "Rate limit exceeded. Retry later.",
+  "instance": "/api/v1/customers",
+  "code": "http.429",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+Business REST routes live under `/api/v1`. Health checks and SignalR hubs stay outside the versioned prefix.
 
 Do not put internal exception messages, SQL, stack traces, server paths, credentials, or personally identifiable customer/recipient data into generic error responses.
 

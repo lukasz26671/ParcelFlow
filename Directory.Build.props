@@ -5,4 +5,32 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
   </PropertyGroup>
+
+  <ItemGroup Condition="
+      '$(MSBuildProjectName)' == 'ParcelFlow.Domain' or
+      '$(MSBuildProjectName)' == 'ParcelFlow.Application' or
+      '$(MSBuildProjectName)' == 'ParcelFlow.Infrastructure' or
+      '$(MSBuildProjectName)' == 'ParcelFlow.Api' or
+      '$(MSBuildProjectName)' == 'ParcelFlow.Maui' or
+      '$(MSBuildProjectName)' == 'ParcelFlow.UnitTests' or
+      '$(MSBuildProjectName)' == 'ParcelFlow.IntegrationTests'">
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.AuditEntryIdTag&gt;" Alias="AuditEntryId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.CarrierIdTag&gt;" Alias="CarrierId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ConveyorLineIdTag&gt;" Alias="ConveyorLineId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.CustomerIdTag&gt;" Alias="CustomerId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.EmployeeIdTag&gt;" Alias="EmployeeId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ExceptionCaseIdTag&gt;" Alias="ExceptionCaseId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ExceptionReasonCodeIdTag&gt;" Alias="ExceptionReasonCodeId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.OrderIdTag&gt;" Alias="OrderId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.OrderItemIdTag&gt;" Alias="OrderItemId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.PackageIdTag&gt;" Alias="PackageId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.PackageItemIdTag&gt;" Alias="PackageItemId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.PackageTypeIdTag&gt;" Alias="PackageTypeId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.PackingStationIdTag&gt;" Alias="PackingStationId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ProductCategoryIdTag&gt;" Alias="ProductCategoryId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ProductIdTag&gt;" Alias="ProductId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ShipmentEventIdTag&gt;" Alias="ShipmentEventId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ShipmentIdTag&gt;" Alias="ShipmentId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.SortingZoneIdTag&gt;" Alias="SortingZoneId" />
+  </ItemGroup>
 </Project>

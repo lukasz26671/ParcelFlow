@@ -1,7 +1,11 @@
+using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Customers;
+using ParcelFlow.Application.Common.Paging;
+using ParcelFlow.Api.Endpoints.Helpers;
+using ParcelFlow.Api.Endpoints.Contracts;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -9,7 +13,7 @@ public sealed class CustomerEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/customers").WithTags("Customers");
+        var group = endpoints.MapGroup("/customers").WithTags("Customers");
 
         group.MapGet("/", async (
             string? search,
@@ -18,25 +22,25 @@ public sealed class CustomerEndpoints : IEndpointMapper
             string? sortDir,
             int? page,
             int? pageSize,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(
-                    new GetCustomersQuery(search, isActive, sortBy, sortDir, page ?? 1, pageSize ?? 20),
+                await queries.Query(
+                    new GetCustomersQuery(search, isActive, sortBy, sortDir, page ?? 1, pageSize ?? ListQueryParams.DefaultPageSize),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersRead);
 
         group.MapPost("/", async (
             CreateCustomerRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new CreateCustomerCommand(
                         body.Code,
                         body.Name,
@@ -48,18 +52,8 @@ public sealed class CustomerEndpoints : IEndpointMapper
                         body.Country,
                         body.IsActive),
                     cancellationToken),
-                created => Results.Created($"/api/customers/{created.Id}", created)))
-            .RequireAuthorization(Permissions.OrdersCreate);
+                created => Results.Created(ApiLocations.V1($"customers/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
     }
 }
-
-public sealed record CreateCustomerRequest(
-    string? Code,
-    string Name,
-    string? Email,
-    string? Phone,
-    string? AddressLine1,
-    string? City,
-    string? PostalCode,
-    string? Country,
-    bool IsActive = true);

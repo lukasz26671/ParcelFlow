@@ -1,3 +1,4 @@
+using ParcelFlow.Domain.Ids;
 namespace ParcelFlow.Application.Abstractions;
 
 public interface ICurrentUser
@@ -7,7 +8,7 @@ public interface ICurrentUser
     string? DisplayName { get; }
     string? JobTitle { get; }
     string? PersonaKey { get; }
-    Guid? EmployeeId { get; }
+    EmployeeId? EmployeeId { get; }
     bool IsImpersonating { get; }
     string? ImpersonatorUserId { get; }
     string? ImpersonatorDisplayName { get; }

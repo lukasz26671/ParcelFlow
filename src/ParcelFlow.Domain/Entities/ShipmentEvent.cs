@@ -1,10 +1,12 @@
+using ParcelFlow.Domain.Ids;
+
 namespace ParcelFlow.Domain.Entities;
 
 public sealed class ShipmentEvent
 {
-    public Guid Id { get; set; }
-    public Guid ShipmentId { get; set; }
-    public Guid? EmployeeId { get; set; }
+    public ShipmentEventId Id { get; set; }
+    public ShipmentId ShipmentId { get; set; }
+    public EmployeeId? EmployeeId { get; set; }
     public ShipmentEventType EventType { get; set; }
     public DateTimeOffset OccurredAtUtc { get; set; }
     public string? Notes { get; set; }

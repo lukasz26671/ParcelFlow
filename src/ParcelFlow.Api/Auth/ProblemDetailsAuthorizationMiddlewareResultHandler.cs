@@ -22,10 +22,10 @@ public sealed class ProblemDetailsAuthorizationMiddlewareResultHandler : IAuthor
             var problem = ProblemDetailsMapper.CreateProblem(
                 context,
                 StatusCodes.Status401Unauthorized,
-                "Authentication required",
-                "Sign in or provide a valid Development demo persona.",
+                "Wymagane uwierzytelnienie",
+                "Zaloguj się lub wybierz poprawną personę demo (Development).",
                 "unauthorized",
-                "auth.unauthorized");
+                ErrorCodes.AuthUnauthorized);
             await Results.Problem(problem).ExecuteAsync(context);
             return;
         }
@@ -36,10 +36,10 @@ public sealed class ProblemDetailsAuthorizationMiddlewareResultHandler : IAuthor
             var problem = ProblemDetailsMapper.CreateProblem(
                 context,
                 StatusCodes.Status403Forbidden,
-                "Forbidden",
-                "You do not have permission to perform this operation.",
+                "Brak dostępu",
+                "Nie masz uprawnień do wykonania tej operacji.",
                 "forbidden",
-                "auth.forbidden");
+                ErrorCodes.AuthForbidden);
             await Results.Problem(problem).ExecuteAsync(context);
             return;
         }

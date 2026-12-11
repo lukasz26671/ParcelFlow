@@ -1,11 +1,13 @@
+using ParcelFlow.Domain.Ids;
+
 namespace ParcelFlow.Domain.Entities;
 
 public sealed class Product
 {
-    public Guid Id { get; set; }
+    public ProductId Id { get; set; }
     public required string Sku { get; set; }
     public required string Name { get; set; }
-    public Guid ProductCategoryId { get; set; }
+    public ProductCategoryId ProductCategoryId { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal WeightKg { get; set; }
     public bool IsActive { get; set; } = true;

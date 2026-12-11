@@ -8,37 +8,37 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
     {
         RuleFor(x => x.CustomerId)
             .NotEmpty()
-            .WithMessage("Customer is required.");
+            .WithMessage("Klient jest wymagany.");
 
         RuleFor(x => x.OrderNumber)
             .MaximumLength(32)
-            .WithMessage("Order number must be at most 32 characters.")
+            .WithMessage("Numer zamówienia może mieć co najwyżej 32 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("Order number may contain only letters, digits, and hyphens.")
+            .WithMessage("Numer zamówienia może zawierać tylko litery, cyfry i myślniki.")
             .When(x => !string.IsNullOrWhiteSpace(x.OrderNumber));
 
         RuleFor(x => x.Notes)
             .MaximumLength(1024)
             .When(x => x.Notes is not null)
-            .WithMessage("Notes must be at most 1024 characters.");
+            .WithMessage("Notatki mogą mieć co najwyżej 1024 znaki.");
 
         RuleFor(x => x.Items)
             .NotEmpty()
-            .WithMessage("At least one order item is required.")
+            .WithMessage("Wymagana jest co najmniej jedna pozycja zamówienia.")
             .Must(items => items.Select(i => i.ProductId).Distinct().Count() == items.Count)
-            .WithMessage("Each product may appear only once per order.");
+            .WithMessage("Każdy produkt może wystąpić tylko raz w zamówieniu.");
 
         RuleForEach(x => x.Items).ChildRules(item =>
         {
             item.RuleFor(i => i.ProductId)
                 .NotEmpty()
-                .WithMessage("Product is required.");
+                .WithMessage("Produkt jest wymagany.");
 
             item.RuleFor(i => i.Quantity)
                 .GreaterThan(0)
-                .WithMessage("Quantity must be greater than zero.")
+                .WithMessage("Ilość musi być większa od zera.")
                 .LessThanOrEqualTo(10_000)
-                .WithMessage("Quantity must be at most 10000.");
+                .WithMessage("Ilość może wynosić co najwyżej 10000.");
         });
     }
 }

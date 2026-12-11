@@ -1,4 +1,5 @@
 using ParcelFlow.Application.Features.Packages;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.UnitTests;
 
@@ -11,12 +12,12 @@ public sealed class CreatePackageCommandValidatorTests
     {
         var result = await _validator.ValidateAsync(new CreatePackageCommand(
             "PKG-OK-01",
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Guid.NewGuid(),
+            OrderId.New(),
+            PackageTypeId.New(),
+            PackingStationId.New(),
+            EmployeeId.New(),
             1.2m,
-            [new CreatePackageItemDto(Guid.NewGuid(), 1)]));
+            [new CreatePackageItemDto(OrderItemId.New(), 1)]));
 
         Assert.True(result.IsValid);
     }
@@ -26,10 +27,10 @@ public sealed class CreatePackageCommandValidatorTests
     {
         var result = await _validator.ValidateAsync(new CreatePackageCommand(
             "PKG-OK-01",
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Guid.NewGuid(),
+            OrderId.New(),
+            PackageTypeId.New(),
+            PackingStationId.New(),
+            EmployeeId.New(),
             null,
             []));
 

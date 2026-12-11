@@ -23,8 +23,12 @@ public sealed class ParcelFlowDbContext(DbContextOptions<ParcelFlowDbContext> op
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<ShipmentEvent> ShipmentEvents => Set<ShipmentEvent>();
     public DbSet<ExceptionCase> ExceptionCases => Set<ExceptionCase>();
+    public DbSet<ExceptionReasonCode> ExceptionReasonCodes => Set<ExceptionReasonCode>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<DocumentNumberSeries> DocumentNumberSeries => Set<DocumentNumberSeries>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        StronglyTypedIdConventions.Apply(configurationBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

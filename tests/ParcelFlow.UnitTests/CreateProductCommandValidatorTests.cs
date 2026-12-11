@@ -1,4 +1,5 @@
 using ParcelFlow.Application.Features.Products;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.UnitTests;
 
@@ -12,7 +13,7 @@ public sealed class CreateProductCommandValidatorTests
         var result = await _validator.ValidateAsync(new CreateProductCommand(
             "SKU-OK-01",
             "Widget",
-            Guid.NewGuid(),
+            ProductCategoryId.New(),
             10m,
             0.5m,
             true));
@@ -26,7 +27,7 @@ public sealed class CreateProductCommandValidatorTests
         var result = await _validator.ValidateAsync(new CreateProductCommand(
             "",
             "Widget",
-            Guid.NewGuid(),
+            ProductCategoryId.New(),
             10m,
             0.5m,
             true));

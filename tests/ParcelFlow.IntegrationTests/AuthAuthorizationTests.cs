@@ -11,10 +11,7 @@ namespace ParcelFlow.IntegrationTests;
 [Collection("sqlserver")]
 public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    
 
     private readonly WebApplicationFactory<Program> _factory;
     private readonly SqlServerFixture _sql;
@@ -39,10 +36,10 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     {
         using var client = CreateClient();
         client.DefaultRequestHeaders.Add(
-            DemoAuthenticationDefaults.PersonaHeader,
-            DemoAuthenticationDefaults.AnonymousPersona);
+            AuthenticationDefaults.PersonaHeader,
+            AuthenticationDefaults.AnonymousPersona);
 
-        using var response = await client.GetAsync("/api/orders");
+        using var response = await client.GetAsync("/api/v1/orders");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
 
@@ -54,9 +51,9 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Packer_is_forbidden_from_reports()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "packer");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "packer");
 
-        using var response = await client.GetAsync("/api/reports/fulfillment?from=2026-01-01&to=2026-12-31");
+        using var response = await client.GetAsync("/api/v1/reports/fulfillment?from=2026-01-01&to=2026-12-31");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
 
         using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
@@ -67,9 +64,9 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Packer_can_read_orders()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "packer");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "packer");
 
-        using var response = await client.GetAsync("/api/orders");
+        using var response = await client.GetAsync("/api/v1/orders");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
@@ -77,10 +74,10 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Default_development_persona_is_administrator()
     {
         using var client = CreateClient();
-        using var response = await client.GetAsync("/api/session");
+        using var response = await client.GetAsync("/api/v1/session");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var session = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var session = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.True(session.GetProperty("isAuthenticated").GetBoolean());
         Assert.Equal("development-demo", session.GetProperty("authMode").GetString());
         Assert.Equal("Ewa Adamska", session.GetProperty("displayName").GetString());
@@ -100,11 +97,11 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Demo_personas_catalogue_lists_seeded_operators()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "admin");
-        using var response = await client.GetAsync("/api/session/demo-personas");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "admin");
+        using var response = await client.GetAsync("/api/v1/session/personas");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var personas = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var personas = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.True(personas.GetArrayLength() >= 5);
         Assert.Contains(
             personas.EnumerateArray().Select(p => p.GetProperty("displayName").GetString()),
@@ -118,11 +115,11 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Supervisor_can_list_demo_personas_catalogue()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "supervisor");
-        using var response = await client.GetAsync("/api/session/demo-personas");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "supervisor");
+        using var response = await client.GetAsync("/api/v1/session/personas");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var personas = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var personas = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Contains(
             personas.EnumerateArray().Select(p => p.GetProperty("key").GetString()),
             k => k == "admin");
@@ -133,10 +130,10 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     {
         using var client = CreateClient();
         client.DefaultRequestHeaders.Add(
-            DemoAuthenticationDefaults.PersonaHeader,
-            DemoAuthenticationDefaults.AnonymousPersona);
+            AuthenticationDefaults.PersonaHeader,
+            AuthenticationDefaults.AnonymousPersona);
 
-        using var response = await client.GetAsync("/api/smoke/world");
+        using var response = await client.GetAsync("/api/v1/smoke/world");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
@@ -144,12 +141,12 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Admin_impersonating_packer_gets_packer_permissions()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "admin");
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.ImpersonateHeader, "packer");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "admin");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.ImpersonateHeader, "packer");
 
-        using var sessionResponse = await client.GetAsync("/api/session");
+        using var sessionResponse = await client.GetAsync("/api/v1/session");
         Assert.Equal(HttpStatusCode.OK, sessionResponse.StatusCode);
-        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.True(session.GetProperty("isImpersonating").GetBoolean());
         Assert.Equal("packer", session.GetProperty("personaKey").GetString());
         Assert.Equal("Anna Kowalska", session.GetProperty("displayName").GetString());
@@ -165,10 +162,10 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
             session.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()),
             p => p == Permissions.PackagesPack);
 
-        using var reports = await client.GetAsync("/api/reports/fulfillment?from=2026-01-01&to=2026-12-31");
+        using var reports = await client.GetAsync("/api/v1/reports/fulfillment?from=2026-01-01&to=2026-12-31");
         Assert.Equal(HttpStatusCode.Forbidden, reports.StatusCode);
 
-        using var orders = await client.GetAsync("/api/orders");
+        using var orders = await client.GetAsync("/api/v1/orders");
         Assert.Equal(HttpStatusCode.OK, orders.StatusCode);
     }
 
@@ -176,12 +173,12 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Packer_impersonate_header_is_ignored()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "packer");
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.ImpersonateHeader, "admin");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "packer");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.ImpersonateHeader, "admin");
 
-        using var response = await client.GetAsync("/api/session");
+        using var response = await client.GetAsync("/api/v1/session");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var session = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var session = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.False(session.GetProperty("isImpersonating").GetBoolean());
         Assert.Equal("packer", session.GetProperty("personaKey").GetString());
         Assert.Equal("Anna Kowalska", session.GetProperty("displayName").GetString());
@@ -194,9 +191,9 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Packer_is_forbidden_from_conveyors()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "packer");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "packer");
 
-        using var response = await client.GetAsync("/api/conveyors");
+        using var response = await client.GetAsync("/api/v1/conveyors");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
@@ -204,13 +201,13 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Sorter_can_read_conveyors_and_session_lists_sorting_workspace()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "sorter");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "sorter");
 
-        using var conveyors = await client.GetAsync("/api/conveyors");
+        using var conveyors = await client.GetAsync("/api/v1/conveyors");
         Assert.Equal(HttpStatusCode.OK, conveyors.StatusCode);
 
-        using var sessionResponse = await client.GetAsync("/api/session");
-        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        using var sessionResponse = await client.GetAsync("/api/v1/session");
+        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Contains(
             session.GetProperty("availableWorkspaces").EnumerateArray().Select(w => w.GetString()),
             w => w == Workspaces.Sorting);
@@ -223,18 +220,19 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Shipping_clerk_can_list_shipments_and_is_forbidden_from_sort_assign()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "shipping");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "shipping");
 
-        using var shipments = await client.GetAsync("/api/shipments");
+        using var shipments = await client.GetAsync("/api/v1/shipments");
         Assert.Equal(HttpStatusCode.OK, shipments.StatusCode);
 
         using var sort = await client.PostAsJsonAsync(
-            "/api/conveyors/simulate/sort",
-            new { packageId = Guid.NewGuid(), sortingZoneId = Guid.NewGuid() });
+            "/api/v1/conveyors/simulate/sort",
+            new { packageId = Guid.NewGuid(), sortingZoneId = Guid.NewGuid() },
+            TestJson.Options);
         Assert.Equal(HttpStatusCode.Forbidden, sort.StatusCode);
 
-        using var sessionResponse = await client.GetAsync("/api/session");
-        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        using var sessionResponse = await client.GetAsync("/api/v1/session");
+        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Contains(
             session.GetProperty("availableWorkspaces").EnumerateArray().Select(w => w.GetString()),
             w => w == Workspaces.Shipping);
@@ -244,10 +242,10 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Supervisor_session_includes_supervisor_workspace_and_can_read_reports()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "supervisor");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "supervisor");
 
-        using var sessionResponse = await client.GetAsync("/api/session");
-        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        using var sessionResponse = await client.GetAsync("/api/v1/session");
+        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Contains(
             session.GetProperty("availableWorkspaces").EnumerateArray().Select(w => w.GetString()),
             w => w == Workspaces.Supervisor);
@@ -258,7 +256,7 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
             session.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()),
             p => p == Permissions.UsersManage);
 
-        using var reports = await client.GetAsync("/api/reports/fulfillment?from=2026-01-01&to=2026-12-31");
+        using var reports = await client.GetAsync("/api/v1/reports/fulfillment?from=2026-01-01&to=2026-12-31");
         Assert.Equal(HttpStatusCode.OK, reports.StatusCode);
     }
 
@@ -266,10 +264,10 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
     public async Task Viewer_has_reports_but_not_supervisor_workspace_or_user_manage()
     {
         using var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DemoAuthenticationDefaults.PersonaHeader, "viewer");
+        client.DefaultRequestHeaders.Add(AuthenticationDefaults.PersonaHeader, "viewer");
 
-        using var sessionResponse = await client.GetAsync("/api/session");
-        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        using var sessionResponse = await client.GetAsync("/api/v1/session");
+        var session = await sessionResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Contains(
             session.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()),
             p => p == Permissions.ReportsRead);
@@ -280,7 +278,7 @@ public sealed class AuthAuthorizationTests : IClassFixture<WebApplicationFactory
             session.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()),
             p => p == Permissions.UsersManage);
 
-        using var resolve = await client.PostAsync($"/api/exceptions/{Guid.NewGuid()}/resolve", null);
+        using var resolve = await client.PostAsync($"/api/v1/exceptions/{Guid.NewGuid()}/resolve", null);
         Assert.Equal(HttpStatusCode.Forbidden, resolve.StatusCode);
     }
 }

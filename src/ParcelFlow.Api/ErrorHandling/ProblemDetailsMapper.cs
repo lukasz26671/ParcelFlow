@@ -18,13 +18,13 @@ public static class ProblemDetailsMapper
     {
         var (status, title, slug) = error.ErrorCode switch
         {
-            ErrorCode.Validation => (StatusCodes.Status422UnprocessableEntity, "Request validation failed", "validation-failed"),
-            ErrorCode.NotFound => (StatusCodes.Status404NotFound, "Resource not found", "not-found"),
-            ErrorCode.Conflict => (StatusCodes.Status409Conflict, "Request conflicts with current state", "conflict"),
-            ErrorCode.BusinessRule => (StatusCodes.Status422UnprocessableEntity, "Business rule failed", "business-rule-failed"),
-            ErrorCode.Unauthorized => (StatusCodes.Status401Unauthorized, "Authentication required", "unauthorized"),
-            ErrorCode.Forbidden => (StatusCodes.Status403Forbidden, "Forbidden", "forbidden"),
-            _ => throw new UnreachableException($"Unsupported error kind: {error.ErrorCode}.")
+            ErrorCode.Validation => (StatusCodes.Status422UnprocessableEntity, "Walidacja żądania nie powiodła się", "validation-failed"),
+            ErrorCode.NotFound => (StatusCodes.Status404NotFound, "Nie znaleziono zasobu", "not-found"),
+            ErrorCode.Conflict => (StatusCodes.Status409Conflict, "Konflikt z bieżącym stanem", "conflict"),
+            ErrorCode.BusinessRule => (StatusCodes.Status422UnprocessableEntity, "Naruszenie reguły biznesowej", "business-rule-failed"),
+            ErrorCode.Unauthorized => (StatusCodes.Status401Unauthorized, "Wymagane uwierzytelnienie", "unauthorized"),
+            ErrorCode.Forbidden => (StatusCodes.Status403Forbidden, "Brak dostępu", "forbidden"),
+            _ => (StatusCodes.Status500InternalServerError, "Wystąpił błąd", "error"),
         };
 
         var problem = CreateProblem(context, status, title, error.Description, slug, error.Code);

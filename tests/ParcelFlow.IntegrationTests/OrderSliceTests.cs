@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using ParcelFlow.Domain.Ids;
 using ParcelFlow.Infrastructure.Persistence;
 
 namespace ParcelFlow.IntegrationTests;
@@ -10,10 +11,7 @@ namespace ParcelFlow.IntegrationTests;
 [Collection("sqlserver")]
 public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    
 
     private readonly HttpClient _client;
     private readonly SqlServerFixture _sql;
@@ -34,10 +32,10 @@ public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Progra
     [Fact]
     public async Task List_orders_returns_seeded_demo_order()
     {
-        using var response = await _client.GetAsync("/api/orders");
+        using var response = await _client.GetAsync("/api/v1/orders");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var page = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         var orders = page.GetProperty("items").EnumerateArray().ToArray();
         Assert.Contains(orders, o =>
             o.GetProperty("orderNumber").GetString() == "ZAM-2026-000001");
@@ -58,16 +56,16 @@ public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Progra
             },
         };
 
-        using var createResponse = await _client.PostAsJsonAsync("/api/orders", payload);
+        using var createResponse = await _client.PostAsJsonAsync("/api/v1/orders", payload, TestJson.Options);
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
 
-        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Equal(orderNumber, created.GetProperty("orderNumber").GetString());
         Assert.Equal(3, created.GetProperty("items")[0].GetProperty("quantity").GetInt32());
         Assert.Equal(749.97m, created.GetProperty("totalAmount").GetDecimal());
 
-        var orderId = created.GetProperty("id").GetGuid();
-        using var getResponse = await _client.GetAsync($"/api/orders/{orderId}");
+        var orderId = OrderId.From(created.GetProperty("id").GetGuid());
+        using var getResponse = await _client.GetAsync($"/api/v1/orders/{orderId}");
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
 
         await using var db = _sql.CreateContext();
@@ -90,7 +88,7 @@ public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Progra
             },
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/orders", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/orders", payload, TestJson.Options);
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -111,7 +109,7 @@ public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Progra
             },
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/orders", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/orders", payload, TestJson.Options);
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -128,7 +126,7 @@ public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Progra
             items = Array.Empty<object>(),
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/orders", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/orders", payload, TestJson.Options);
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
@@ -140,7 +138,7 @@ public sealed class OrderSliceTests : IClassFixture<WebApplicationFactory<Progra
     [Fact]
     public async Task Get_missing_order_returns_not_found()
     {
-        using var response = await _client.GetAsync($"/api/orders/{Guid.NewGuid()}");
+        using var response = await _client.GetAsync($"/api/v1/orders/{Guid.NewGuid()}");
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

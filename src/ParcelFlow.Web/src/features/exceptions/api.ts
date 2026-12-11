@@ -4,6 +4,7 @@ import type {
   CreateExceptionCasePayload,
   ExceptionCaseDetail,
   ExceptionCaseListItem,
+  ExceptionReasonLookup,
   ShipmentLookup,
 } from './types'
 
@@ -34,4 +35,8 @@ export function resolveExceptionCase(id: string) {
 
 export function fetchShipmentLookups() {
   return apiFetch<ShipmentLookup[]>('/api/lookups/shipments')
+}
+
+export function fetchExceptionReasonLookups() {
+  return apiFetch<ExceptionReasonLookup[]>('/api/lookups/exception-reasons')
 }

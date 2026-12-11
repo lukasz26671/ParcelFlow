@@ -22,6 +22,7 @@ public interface IParcelFlowDbContext
     DbSet<Shipment> Shipments { get; }
     DbSet<ShipmentEvent> ShipmentEvents { get; }
     DbSet<ExceptionCase> ExceptionCases { get; }
+    DbSet<ExceptionReasonCode> ExceptionReasonCodes { get; }
     DbSet<AuditEntry> AuditEntries { get; }
     DbSet<DocumentNumberSeries> DocumentNumberSeries { get; }
     DatabaseFacade Database { get; }

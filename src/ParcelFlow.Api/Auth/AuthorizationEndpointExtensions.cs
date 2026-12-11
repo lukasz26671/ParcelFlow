@@ -4,7 +4,6 @@ namespace ParcelFlow.Api.Auth;
 
 public static class AuthorizationEndpointExtensions
 {
-    /** Authorize when the caller has any of the given permission policies. */
     public static RouteHandlerBuilder RequireAnyPermission(
         this RouteHandlerBuilder builder,
         params string[] permissions)
@@ -17,7 +16,7 @@ public static class AuthorizationEndpointExtensions
 
         return builder.RequireAuthorization(policy =>
         {
-            policy.AuthenticationSchemes.Add(DemoAuthenticationDefaults.Scheme);
+            policy.AuthenticationSchemes.Add(AuthenticationDefaults.Scheme);
             policy.AddRequirements(new AnyPermissionRequirement(permissions));
         });
     }

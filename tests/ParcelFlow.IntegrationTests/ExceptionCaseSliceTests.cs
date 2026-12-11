@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using ParcelFlow.Domain.Ids;
 using ParcelFlow.Infrastructure.Persistence;
 
 namespace ParcelFlow.IntegrationTests;
@@ -10,10 +12,7 @@ namespace ParcelFlow.IntegrationTests;
 [Collection("sqlserver")]
 public sealed class ExceptionCaseSliceTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    
 
     private readonly HttpClient _client;
     private readonly SqlServerFixture _sql;
@@ -34,24 +33,26 @@ public sealed class ExceptionCaseSliceTests : IClassFixture<WebApplicationFactor
     [Fact]
     public async Task Create_and_resolve_exception_case()
     {
+        var damagedOuterReasonId = await ResolveReasonIdAsync("DAMAGED_OUTER");
         var caseNumber = $"EXC-{Guid.NewGuid():N}"[..16].ToUpperInvariant();
-        using var createResponse = await _client.PostAsJsonAsync("/api/exceptions", new
+        using var createResponse = await _client.PostAsJsonAsync("/api/v1/exceptions", new
         {
             caseNumber,
             packageId = DemoDataSeeder.PackageId,
             shipmentId = DemoDataSeeder.ShipmentId,
             assignedEmployeeId = DemoDataSeeder.EmployeeId,
-            reason = "Phase 10 damaged outer carton",
-        });
+            exceptionReasonCodeId = damagedOuterReasonId,
+            notes = "Phase 10 damaged outer carton",
+        }, TestJson.Options);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         var id = created.GetProperty("id").GetGuid();
 
-        using var resolveResponse = await _client.PostAsync($"/api/exceptions/{id}/resolve", null);
+        using var resolveResponse = await _client.PostAsync($"/api/v1/exceptions/{id}/resolve", null);
         Assert.Equal(HttpStatusCode.OK, resolveResponse.StatusCode);
 
-        var resolved = await resolveResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var resolved = await resolveResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Equal("Resolved", resolved.GetProperty("status").GetString());
         Assert.True(resolved.TryGetProperty("resolvedAtUtc", out var resolvedAt));
         Assert.NotEqual(JsonValueKind.Null, resolvedAt.ValueKind);
@@ -65,18 +66,82 @@ public sealed class ExceptionCaseSliceTests : IClassFixture<WebApplicationFactor
     [Fact]
     public async Task Create_exception_duplicate_number_returns_conflict()
     {
-        using var response = await _client.PostAsJsonAsync("/api/exceptions", new
+        var damagedOuterReasonId = await ResolveReasonIdAsync("DAMAGED_OUTER");
+        using var response = await _client.PostAsJsonAsync("/api/v1/exceptions", new
         {
             caseNumber = "WYJ-2026-000001",
             packageId = DemoDataSeeder.PackageId,
-            shipmentId = (Guid?)null,
-            assignedEmployeeId = (Guid?)null,
-            reason = "Dup",
-        });
+            shipmentId = (ShipmentId?)null,
+            assignedEmployeeId = (EmployeeId?)null,
+            exceptionReasonCodeId = damagedOuterReasonId,
+            notes = "Dup",
+        }, TestJson.Options);
 
         var problem = await ReadProblem(response);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("exception_case.number_conflict", problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Create_exception_with_mismatched_package_and_shipment_returns_business_rule()
+    {
+        var damagedOuterReasonId = await ResolveReasonIdAsync("DAMAGED_OUTER");
+        var otherPackageId = await CreatePackageAsync();
+
+        using var response = await _client.PostAsJsonAsync("/api/v1/exceptions", new
+        {
+            packageId = otherPackageId,
+            shipmentId = DemoDataSeeder.ShipmentId,
+            exceptionReasonCodeId = damagedOuterReasonId,
+            notes = "Mismatched links",
+        }, TestJson.Options);
+
+        var problem = await ReadProblem(response);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("exception_case.package_shipment_mismatch", problem.GetProperty("code").GetString());
+    }
+
+    private async Task<Guid> CreatePackageAsync()
+    {
+        using var orderResponse = await _client.PostAsJsonAsync("/api/v1/orders", new
+        {
+            customerId = DemoDataSeeder.CustomerId,
+            notes = "exception-mismatch",
+            items = new[]
+            {
+                new { productId = DemoDataSeeder.ProductId, quantity = 1 },
+            },
+        }, TestJson.Options);
+        Assert.Equal(HttpStatusCode.Created, orderResponse.StatusCode);
+        var order = await orderResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
+        var orderId = order.GetProperty("id").GetGuid();
+        var orderItemId = order.GetProperty("items")[0].GetProperty("id").GetGuid();
+
+        using var packageResponse = await _client.PostAsJsonAsync("/api/v1/packages", new
+        {
+            orderId,
+            packageTypeId = DemoDataSeeder.PackageTypeId,
+            packingStationId = DemoDataSeeder.PackingStationId,
+            packedByEmployeeId = DemoDataSeeder.EmployeeId,
+            weightKg = 1.0m,
+            items = new[]
+            {
+                new { orderItemId, quantity = 1 },
+            },
+        }, TestJson.Options);
+        Assert.Equal(HttpStatusCode.Created, packageResponse.StatusCode);
+        var package = await packageResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
+        return package.GetProperty("id").GetGuid();
+    }
+
+    private async Task<Guid> ResolveReasonIdAsync(string code)
+    {
+        await using var db = _sql.CreateContext();
+        var id = await db.ExceptionReasonCodes
+            .Where(r => r.Code == code)
+            .Select(r => r.Id)
+            .SingleAsync();
+        return id.Value;
     }
 
     private static async Task<JsonElement> ReadProblem(HttpResponseMessage response)

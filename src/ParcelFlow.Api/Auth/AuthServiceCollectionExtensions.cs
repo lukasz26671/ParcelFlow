@@ -16,9 +16,9 @@ public static class AuthServiceCollectionExtensions
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemDetailsAuthorizationMiddlewareResultHandler>();
 
         services
-            .AddAuthentication(DemoAuthenticationDefaults.Scheme)
-            .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(
-                DemoAuthenticationDefaults.Scheme,
+            .AddAuthentication(AuthenticationDefaults.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, AuthenticationHandler>(
+                AuthenticationDefaults.Scheme,
                 _ => { });
 
         services.AddAuthorization(options =>
@@ -29,13 +29,13 @@ public static class AuthServiceCollectionExtensions
                     permission,
                     policy =>
                     {
-                        policy.AuthenticationSchemes.Add(DemoAuthenticationDefaults.Scheme);
+                        policy.AuthenticationSchemes.Add(AuthenticationDefaults.Scheme);
                         policy.AddRequirements(new PermissionRequirement(permission));
                     });
             }
         });
 
-        // Note: no FallbackPolicy — health/smoke stay anonymous; every business route sets RequireAuthorization(permission).
+        // no fallback - every route sets require authorization
         _ = environment;
 
         return services;

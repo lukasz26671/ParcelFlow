@@ -1,8 +1,13 @@
 using ParcelFlow.Api.Auth;
+using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Shipments;
+using ParcelFlow.Application.Common.Paging;
+using ParcelFlow.Domain.Ids;
+using ParcelFlow.Api.Endpoints.Helpers;
+using ParcelFlow.Api.Endpoints.Contracts;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -10,7 +15,7 @@ public sealed class ShipmentEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/shipments").WithTags("Shipments");
+        var group = endpoints.MapGroup("/shipments").WithTags("Shipments");
 
         group.MapGet("/", async (
             string? search,
@@ -19,36 +24,37 @@ public sealed class ShipmentEndpoints : IEndpointMapper
             string? sortDir,
             int? page,
             int? pageSize,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(
-                    new GetShipmentsQuery(search, status, sortBy, sortDir, page ?? 1, pageSize ?? 20),
+                await queries.Query(
+                    new GetShipmentsQuery(search, status, sortBy, sortDir, page ?? 1, pageSize ?? ListQueryParams.DefaultPageSize),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.ShipmentsRead);
 
         group.MapGet("/{shipmentId:guid}", async (
-            Guid shipmentId,
-            IMediator mediator,
+            ShipmentId shipmentId,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetShipmentByIdQuery(shipmentId), cancellationToken),
+                await queries.Query(new GetShipmentByIdQuery(shipmentId), cancellationToken),
                 Results.Ok))
+            .WithName("GetShipmentById")
             .RequireAuthorization(Permissions.ShipmentsRead);
 
         group.MapPost("/", async (
             CreateShipmentRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new CreateShipmentCommand(
                         body.TrackingNumber,
                         body.PackageId,
@@ -57,48 +63,40 @@ public sealed class ShipmentEndpoints : IEndpointMapper
                         body.EmployeeId,
                         body.EventNotes),
                     cancellationToken),
-                created => Results.Created($"/api/shipments/{created.Id}", created)))
-            .RequireAuthorization(Permissions.ShipmentsCreate);
+                created => Results.Created(ApiLocations.V1($"shipments/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.ShipmentsCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
-        var lookups = endpoints.MapGroup("/api/lookups").WithTags("Lookups");
+        var lookups = endpoints.MapGroup("/lookups").WithTags("Lookups");
 
         lookups.MapGet("/carriers", async (
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetCarrierLookupsQuery(), cancellationToken),
+                await queries.Query(new GetCarrierLookupsQuery(), cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.ShipmentsCreate);
 
-        // Sortownia + wysyłka: sorter needs zones/packages without Shipments.Create.
         lookups.MapGet("/sorting-zones", async (
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetSortingZoneLookupsQuery(), cancellationToken),
+                await queries.Query(new GetSortingZoneLookupsQuery(), cancellationToken),
                 Results.Ok))
             .RequireAnyPermission(Permissions.SortationRead, Permissions.ShipmentsCreate);
 
         lookups.MapGet("/packages", async (
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetPackageLookupsQuery(), cancellationToken),
+                await queries.Query(new GetPackageLookupsQuery(), cancellationToken),
                 Results.Ok))
             .RequireAnyPermission(Permissions.PackagesRead, Permissions.ShipmentsCreate);
     }
 }
-
-public sealed record CreateShipmentRequest(
-    string? TrackingNumber,
-    Guid PackageId,
-    Guid CarrierId,
-    Guid? SortingZoneId,
-    Guid? EmployeeId,
-    string? EventNotes);

@@ -8,17 +8,17 @@ public sealed class CreateProductCategoryCommandValidator : AbstractValidator<Cr
     {
         RuleFor(x => x.Code)
             .NotEmpty()
-            .WithMessage("Category code is required.")
+            .WithMessage("Kod kategorii jest wymagany.")
             .MaximumLength(32)
-            .WithMessage("Category code must be at most 32 characters.")
+            .WithMessage("Kod kategorii może mieć co najwyżej 32 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("Category code may contain only letters, digits, and hyphens.");
+            .WithMessage("Kod kategorii może zawierać tylko litery, cyfry i myślniki.");
 
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("Category name is required.")
+            .WithMessage("Nazwa kategorii jest wymagana.")
             .MaximumLength(128)
-            .WithMessage("Category name must be at most 128 characters.");
+            .WithMessage("Nazwa kategorii może mieć co najwyżej 128 znaków.");
 
         RuleFor(x => x.Description)
             .MaximumLength(512)

@@ -24,7 +24,8 @@ public class ApplicationRegistrationTests
         using var scope = provider.CreateScope();
         var sp = scope.ServiceProvider;
 
-        Assert.NotNull(sp.GetService<IMediator>());
+        Assert.NotNull(sp.GetService<ICommandDispatcher>());
+        Assert.NotNull(sp.GetService<IQueryDispatcher>());
         Assert.NotNull(sp.GetService<ICommandHandler<PingCommand, string>>());
         Assert.NotNull(sp.GetService<IQueryHandler<GetPingQuery, string>>());
         Assert.NotNull(sp.GetService<IValidator<PingCommand>>());

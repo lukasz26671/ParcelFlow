@@ -1,5 +1,6 @@
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Ids;
 using ParcelFlow.Infrastructure.Persistence;
 
 namespace ParcelFlow.Infrastructure.Auditing;
@@ -15,7 +16,7 @@ public sealed class EfAuditWriter(ParcelFlowDbContext db) : IAuditWriter
     {
         db.AuditEntries.Add(new AuditEntry
         {
-            Id = Guid.NewGuid(),
+            Id = AuditEntryId.New(),
             OccurredAtUtc = DateTimeOffset.UtcNow,
             EntityType = entityType,
             EntityId = entityId,

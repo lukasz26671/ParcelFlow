@@ -6,5 +6,5 @@ export function fetchSession() {
 }
 
 export function fetchDemoPersonas() {
-  return apiFetch<DemoPersonaOption[]>('/api/session/demo-personas')
+  return apiFetch<DemoPersonaOption[]>('/api/session/personas')
 }

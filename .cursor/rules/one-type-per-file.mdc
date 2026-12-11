@@ -1,0 +1,26 @@
+---
+description: One top-level type per source file (no class grouping)
+globs: **/*.{cs,ts,tsx}
+alwaysApply: true
+---
+
+# One type per file
+
+Do not put multiple top-level types in the same file.
+
+- **One** `class` / `record` / `enum` / `struct` / `interface` (and TS `type` / `interface` / `enum` / `class`) **per file**.
+- File name matches the type name (`CreateOrderCommand.cs`, `CreateOrderCommandHandler.cs`).
+- Nested types inside a single outer type are allowed when they are private implementation details of that type.
+- Do not keep catch-all bags (`*Dtos.cs`, `Enums.cs`, command+handler in one file, endpoint+request DTOs in one file).
+
+```csharp
+// ❌ BAD — two types in one file
+public sealed record CreateOrderCommand(...);
+public sealed class CreateOrderCommandHandler { }
+
+// ✅ GOOD — split
+// CreateOrderCommand.cs
+public sealed record CreateOrderCommand(...);
+// CreateOrderCommandHandler.cs
+public sealed class CreateOrderCommandHandler { }
+```

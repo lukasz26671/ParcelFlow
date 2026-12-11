@@ -33,12 +33,13 @@ import {
   type PackingStationStat,
 } from '@/features/reports/api'
 import { ordersExportUrl } from '@/features/orders/api'
+import { resolveApiPath } from '@/lib/api/client'
 import { statusLabel } from '@/lib/status'
 import { ClipboardList } from 'lucide-react'
 
 function apiHref(path: string) {
   const base = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
-  return `${base}${path}`
+  return `${base}${resolveApiPath(path)}`
 }
 
 function defaultRange() {

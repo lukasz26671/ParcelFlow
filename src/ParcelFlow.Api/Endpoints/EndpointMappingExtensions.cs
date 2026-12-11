@@ -1,31 +1,34 @@
-using System.Reflection;
+using Asp.Versioning;
+using ParcelFlow.Api.Configuration;
+using ParcelFlow.Api.Endpoints.Helpers;
 
 namespace ParcelFlow.Api.Endpoints;
 
 public static class EndpointMappingExtensions
 {
-    public static IEndpointRouteBuilder MapEndpointMappers(
-        this IEndpointRouteBuilder endpoints,
-        Assembly? assembly = null)
+    public static IEndpointRouteBuilder MapParcelFlowApi(this WebApplication app)
     {
-        ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(app);
 
-        assembly ??= typeof(IEndpointMapper).Assembly;
+        var versionSet = app.NewApiVersionSet("ParcelFlow")
+            .HasApiVersion(new ApiVersion(ApiRouteConstants.MajorVersion, ApiRouteConstants.MinorVersion))
+            .ReportApiVersions()
+            .Build();
 
-        var mappers = assembly.DefinedTypes
-            .Where(static type =>
-                type is { IsAbstract: false, IsInterface: false } &&
-                typeof(IEndpointMapper).IsAssignableFrom(type) &&
-                type.GetConstructor(Type.EmptyTypes) is not null)
-            .OrderBy(static type => type.FullName, StringComparer.Ordinal)
-            .Select(static type => (IEndpointMapper)Activator.CreateInstance(type)!)
-            .ToArray();
+        var api = app.MapGroup(ApiRouteConstants.VersionedRoot)
+            .WithApiVersionSet(versionSet)
+            .MapToApiVersion(ApiRouteConstants.MajorVersion, ApiRouteConstants.MinorVersion)
+            .RequireRateLimiting(RateLimitPolicyNames.Api);
 
-        foreach (var mapper in mappers)
+        MapExplicit(api);
+        return app;
+    }
+
+    private static void MapExplicit(RouteGroupBuilder api)
+    {
+        foreach (var mapper in EndpointMapperCatalog.CreateAll())
         {
-            mapper.Map(endpoints);
+            mapper.Map(api);
         }
-
-        return endpoints;
     }
 }

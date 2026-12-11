@@ -1,6 +1,7 @@
 using ParcelFlow.Api.Auth;
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Authorization;
+using ParcelFlow.Api.Endpoints.Contracts;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -8,7 +9,7 @@ public sealed class SessionEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/session", (ICurrentUser user) =>
+        endpoints.MapGet("/session", (ICurrentUser user) =>
             {
                 if (!user.IsAuthenticated)
                 {
@@ -16,6 +17,7 @@ public sealed class SessionEndpoints : IEndpointMapper
                 }
 
                 var permissions = user.Permissions.OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
                 return Results.Ok(new SessionDto(
                     IsAuthenticated: true,
                     UserId: user.UserId,
@@ -35,16 +37,14 @@ public sealed class SessionEndpoints : IEndpointMapper
             .WithTags("Session")
             .RequireAuthorization();
 
-        // Demo soft-login catalogue: any authenticated demo user (not just admin).
-        // Impersonation stays gated by Users.Manage in DemoAuthenticationHandler.
-        endpoints.MapGet("/api/session/demo-personas", (IHostEnvironment env) =>
+        endpoints.MapGet("/session/personas", (IHostEnvironment env) =>
             {
                 if (!env.IsDevelopment())
                 {
                     return Results.NotFound();
                 }
 
-                return Results.Ok(DemoPersonas.All.Select(p => new DemoPersonaDto(
+                return Results.Ok(Personas.All.Select(p => new PersonaDto(
                     p.Key,
                     p.DisplayName,
                     p.JobTitle,
@@ -72,27 +72,3 @@ public sealed class SessionEndpoints : IEndpointMapper
         ImpersonatorDisplayName: null,
         ImpersonatorPersonaKey: null);
 }
-
-public sealed record SessionDto(
-    bool IsAuthenticated,
-    string? UserId,
-    string? DisplayName,
-    string? JobTitle,
-    string? PersonaKey,
-    Guid? EmployeeId,
-    IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions,
-    IReadOnlyList<string> AvailableWorkspaces,
-    string? AuthMode,
-    bool IsImpersonating,
-    string? ImpersonatorUserId,
-    string? ImpersonatorDisplayName,
-    string? ImpersonatorPersonaKey);
-
-public sealed record DemoPersonaDto(
-    string Key,
-    string DisplayName,
-    string JobTitle,
-    Guid? EmployeeId,
-    IReadOnlyList<string> Roles,
-    IReadOnlyList<string> AvailableWorkspaces);

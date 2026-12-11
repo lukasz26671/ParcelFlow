@@ -10,10 +10,7 @@ namespace ParcelFlow.IntegrationTests;
 [Collection("sqlserver")]
 public sealed class CustomerSliceTests : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    
 
     private readonly HttpClient _client;
     private readonly SqlServerFixture _sql;
@@ -34,10 +31,10 @@ public sealed class CustomerSliceTests : IClassFixture<WebApplicationFactory<Pro
     [Fact]
     public async Task List_customers_includes_seeded_demo()
     {
-        using var response = await _client.GetAsync("/api/customers");
+        using var response = await _client.GetAsync("/api/v1/customers");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var page = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         var customers = page.GetProperty("items").EnumerateArray().ToArray();
         Assert.Contains(customers, c => c.GetProperty("code").GetString() == "K00001");
     }
@@ -56,10 +53,10 @@ public sealed class CustomerSliceTests : IClassFixture<WebApplicationFactory<Pro
             isActive = true,
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/customers", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/customers", payload, TestJson.Options);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var created = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Equal(code, created.GetProperty("code").GetString());
 
         await using var db = _sql.CreateContext();
@@ -76,7 +73,7 @@ public sealed class CustomerSliceTests : IClassFixture<WebApplicationFactory<Pro
             isActive = true,
         };
 
-        using var response = await _client.PostAsJsonAsync("/api/customers", payload);
+        using var response = await _client.PostAsJsonAsync("/api/v1/customers", payload, TestJson.Options);
         var problem = await ReadProblem(response);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -86,10 +83,10 @@ public sealed class CustomerSliceTests : IClassFixture<WebApplicationFactory<Pro
     [Fact]
     public async Task Dashboard_summary_returns_counts()
     {
-        using var response = await _client.GetAsync("/api/dashboard/summary");
+        using var response = await _client.GetAsync("/api/v1/dashboard/summary");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var summary = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var summary = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.True(summary.GetProperty("customerCount").GetInt32() >= 1);
         Assert.True(summary.GetProperty("orderCount").GetInt32() >= 1);
         Assert.True(summary.GetProperty("productCount").GetInt32() >= 1);

@@ -1,5 +1,6 @@
 using FluentValidation.TestHelper;
 using ParcelFlow.Application.Features.Orders;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.UnitTests;
 
@@ -11,10 +12,10 @@ public sealed class CreateOrderCommandValidatorTests
     public async Task Valid_command_passes()
     {
         var command = new CreateOrderCommand(
-            Guid.NewGuid(),
+            CustomerId.New(),
             "ORD-TEST-1",
             null,
-            [new CreateOrderItemDto(Guid.NewGuid(), 2)]);
+            [new CreateOrderItemDto(ProductId.New(), 2)]);
 
         var result = await _validator.TestValidateAsync(command);
 
@@ -25,10 +26,10 @@ public sealed class CreateOrderCommandValidatorTests
     public async Task Empty_order_number_is_allowed_for_server_assignment()
     {
         var command = new CreateOrderCommand(
-            Guid.NewGuid(),
+            CustomerId.New(),
             null,
             null,
-            [new CreateOrderItemDto(Guid.NewGuid(), 1)]);
+            [new CreateOrderItemDto(ProductId.New(), 1)]);
 
         var result = await _validator.TestValidateAsync(command);
 
@@ -39,7 +40,7 @@ public sealed class CreateOrderCommandValidatorTests
     public async Task Empty_items_fails()
     {
         var command = new CreateOrderCommand(
-            Guid.NewGuid(),
+            CustomerId.New(),
             "ORD-TEST-2",
             null,
             []);
@@ -52,9 +53,9 @@ public sealed class CreateOrderCommandValidatorTests
     [Fact]
     public async Task Duplicate_products_fail()
     {
-        var productId = Guid.NewGuid();
+        var productId = ProductId.New();
         var command = new CreateOrderCommand(
-            Guid.NewGuid(),
+            CustomerId.New(),
             "ORD-TEST-3",
             null,
             [
@@ -71,10 +72,10 @@ public sealed class CreateOrderCommandValidatorTests
     public async Task Non_positive_quantity_fails()
     {
         var command = new CreateOrderCommand(
-            Guid.NewGuid(),
+            CustomerId.New(),
             "ORD-TEST-4",
             null,
-            [new CreateOrderItemDto(Guid.NewGuid(), 0)]);
+            [new CreateOrderItemDto(ProductId.New(), 0)]);
 
         var result = await _validator.TestValidateAsync(command);
 

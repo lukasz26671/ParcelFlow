@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Text;
+using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Common.Paging;
 using ParcelFlow.Application.Features.Orders;
 using ParcelFlow.Domain.Common;
+using ParcelFlow.Domain.Ids;
+using ParcelFlow.Api.Endpoints.Helpers;
+using ParcelFlow.Api.Endpoints.Contracts;
 
 namespace ParcelFlow.Api.Endpoints;
 
@@ -13,7 +17,7 @@ public sealed class OrderEndpoints : IEndpointMapper
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/orders").WithTags("Orders");
+        var group = endpoints.MapGroup("/orders").WithTags("Orders");
 
         group.MapGet("/", async (
             string? search,
@@ -22,13 +26,13 @@ public sealed class OrderEndpoints : IEndpointMapper
             string? sortDir,
             int? page,
             int? pageSize,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(
-                    new GetOrdersQuery(search, status, sortBy, sortDir, page ?? 1, pageSize ?? 20),
+                await queries.Query(
+                    new GetOrdersQuery(search, status, sortBy, sortDir, page ?? 1, pageSize ?? ListQueryParams.DefaultPageSize),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersRead);
@@ -38,13 +42,14 @@ public sealed class OrderEndpoints : IEndpointMapper
             string? status,
             string? sortBy,
             string? sortDir,
-            IMediator mediator,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
         {
-            var result = await mediator.Query(
+            var result = await queries.Query(
                 new GetOrdersQuery(search, status, sortBy, sortDir, 1, ListQueryParams.MaxPageSize),
                 cancellationToken);
+
             return result switch
             {
                 PagedResult<OrderListItemDto> pageResult => Results.File(
@@ -55,49 +60,58 @@ public sealed class OrderEndpoints : IEndpointMapper
                 _ => Results.Problem(statusCode: 500),
             };
         })
-            .RequireAuthorization(Permissions.OrdersRead);
+            .RequireAuthorization(Permissions.OrdersRead)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
         group.MapGet("/{orderId:guid}", async (
-            Guid orderId,
-            IMediator mediator,
+            OrderId orderId,
+            IQueryDispatcher queries,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetOrderByIdQuery(orderId), cancellationToken),
+                await queries.Query(new GetOrderByIdQuery(orderId), cancellationToken),
                 Results.Ok))
+            .WithName("GetOrderById")
             .RequireAuthorization(Permissions.OrdersRead);
 
         group.MapPost("/", async (
             CreateOrderRequest body,
-            IMediator mediator,
+            ICommandDispatcher commands,
             HttpContext context,
             CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Send(
+                await commands.Send(
                     new CreateOrderCommand(
                         body.CustomerId,
                         body.OrderNumber,
                         body.Notes,
                         body.Items ?? Array.Empty<CreateOrderItemDto>()),
                     cancellationToken),
-                created => Results.Created($"/api/orders/{created.Id}", created)))
-            .RequireAuthorization(Permissions.OrdersCreate);
+                created => Results.Created(ApiLocations.V1($"orders/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
-        var lookups = endpoints.MapGroup("/api/lookups").WithTags("Lookups");
+        var lookups = endpoints.MapGroup("/lookups").WithTags("Lookups");
 
-        lookups.MapGet("/customers", async (IMediator mediator, HttpContext context, CancellationToken cancellationToken) =>
+        lookups.MapGet("/customers", async (
+            IQueryDispatcher queries,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetCustomerLookupsQuery(), cancellationToken),
+                await queries.Query(new GetCustomerLookupsQuery(), cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersRead);
 
-        lookups.MapGet("/products", async (IMediator mediator, HttpContext context, CancellationToken cancellationToken) =>
+        lookups.MapGet("/products", async (
+            IQueryDispatcher queries,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
             ProblemDetailsMapper.Respond(
                 context,
-                await mediator.Query(new GetProductLookupsQuery(), cancellationToken),
+                await queries.Query(new GetProductLookupsQuery(), cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersRead);
     }
@@ -124,9 +138,3 @@ public sealed class OrderEndpoints : IEndpointMapper
             ? $"\"{value.Replace("\"", "\"\"")}\""
             : value;
 }
-
-public sealed record CreateOrderRequest(
-    Guid CustomerId,
-    string? OrderNumber,
-    string? Notes,
-    IReadOnlyList<CreateOrderItemDto>? Items);

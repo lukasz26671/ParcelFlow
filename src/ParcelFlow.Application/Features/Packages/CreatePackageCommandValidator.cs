@@ -8,41 +8,41 @@ public sealed class CreatePackageCommandValidator : AbstractValidator<CreatePack
     {
         RuleFor(x => x.PackageNumber)
             .MaximumLength(32)
-            .WithMessage("Package number must be at most 32 characters.")
+            .WithMessage("Numer paczki może mieć co najwyżej 32 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("Package number may contain only letters, digits, and hyphens.")
+            .WithMessage("Numer paczki może zawierać tylko litery, cyfry i myślniki.")
             .When(x => !string.IsNullOrWhiteSpace(x.PackageNumber));
 
-        RuleFor(x => x.OrderId).NotEmpty().WithMessage("Order is required.");
-        RuleFor(x => x.PackageTypeId).NotEmpty().WithMessage("Package type is required.");
-        RuleFor(x => x.PackingStationId).NotEmpty().WithMessage("Packing station is required.");
-        RuleFor(x => x.PackedByEmployeeId).NotEmpty().WithMessage("Packing employee is required.");
+        RuleFor(x => x.OrderId).NotEmpty().WithMessage("Zamówienie jest wymagane.");
+        RuleFor(x => x.PackageTypeId).NotEmpty().WithMessage("Typ paczki jest wymagany.");
+        RuleFor(x => x.PackingStationId).NotEmpty().WithMessage("Stanowisko pakowania jest wymagane.");
+        RuleFor(x => x.PackedByEmployeeId).NotEmpty().WithMessage("Pracownik pakujący jest wymagany.");
 
         RuleFor(x => x.WeightKg)
             .GreaterThan(0)
             .When(x => x.WeightKg.HasValue)
-            .WithMessage("Weight must be greater than zero.")
+            .WithMessage("Waga musi być większa od zera.")
             .LessThanOrEqualTo(1_000)
             .When(x => x.WeightKg.HasValue)
-            .WithMessage("Weight must be at most 1000 kg.");
+            .WithMessage("Waga może wynosić co najwyżej 1000 kg.");
 
         RuleFor(x => x.Items)
             .NotEmpty()
-            .WithMessage("At least one package item is required.")
+            .WithMessage("Wymagana jest co najmniej jedna pozycja paczki.")
             .Must(items => items.Select(i => i.OrderItemId).Distinct().Count() == items.Count)
-            .WithMessage("Each order item may appear only once per package.");
+            .WithMessage("Każda pozycja zamówienia może wystąpić tylko raz w paczce.");
 
         RuleForEach(x => x.Items).ChildRules(item =>
         {
             item.RuleFor(i => i.OrderItemId)
                 .NotEmpty()
-                .WithMessage("Order item is required.");
+                .WithMessage("Pozycja zamówienia jest wymagana.");
 
             item.RuleFor(i => i.Quantity)
                 .GreaterThan(0)
-                .WithMessage("Quantity must be greater than zero.")
+                .WithMessage("Ilość musi być większa od zera.")
                 .LessThanOrEqualTo(10_000)
-                .WithMessage("Quantity must be at most 10000.");
+                .WithMessage("Ilość może wynosić co najwyżej 10000.");
         });
     }
 }

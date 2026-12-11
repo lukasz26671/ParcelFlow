@@ -8,23 +8,23 @@ public sealed class CreateCustomerCommandValidator : AbstractValidator<CreateCus
     {
         RuleFor(x => x.Code)
             .MaximumLength(32)
-            .WithMessage("Customer code must be at most 32 characters.")
+            .WithMessage("Kod klienta może mieć co najwyżej 32 znaki.")
             .Matches(@"^[A-Za-z0-9\-]+$")
-            .WithMessage("Customer code may contain only letters, digits, and hyphens.")
+            .WithMessage("Kod klienta może zawierać tylko litery, cyfry i myślniki.")
             .When(x => !string.IsNullOrWhiteSpace(x.Code));
 
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("Customer name is required.")
+            .WithMessage("Nazwa klienta jest wymagana.")
             .MaximumLength(200)
-            .WithMessage("Customer name must be at most 200 characters.");
+            .WithMessage("Nazwa klienta może mieć co najwyżej 200 znaków.");
 
         RuleFor(x => x.Email)
             .MaximumLength(256)
             .When(x => x.Email is not null)
             .EmailAddress()
             .When(x => !string.IsNullOrWhiteSpace(x.Email))
-            .WithMessage("Email format is invalid.");
+            .WithMessage("Format e-maila jest nieprawidłowy.");
 
         RuleFor(x => x.Phone).MaximumLength(64).When(x => x.Phone is not null);
         RuleFor(x => x.AddressLine1).MaximumLength(256).When(x => x.AddressLine1 is not null);

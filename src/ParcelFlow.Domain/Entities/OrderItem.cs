@@ -1,10 +1,12 @@
+using ParcelFlow.Domain.Ids;
+
 namespace ParcelFlow.Domain.Entities;
 
 public sealed class OrderItem
 {
-    public Guid Id { get; set; }
-    public Guid OrderId { get; set; }
-    public Guid ProductId { get; set; }
+    public OrderItemId Id { get; set; }
+    public OrderId OrderId { get; set; }
+    public ProductId ProductId { get; set; }
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
 

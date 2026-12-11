@@ -1,3 +1,4 @@
 ﻿namespace ParcelFlow.Domain.Common;
 
-public union Result<T>(T, Error);
+public readonly union Result<T>(T, Error)
+    where T : notnull;

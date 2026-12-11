@@ -21,6 +21,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
         await using var db = CreateContext();
         await db.Database.MigrateAsync();
+        await new ReferenceDataSeeder(db, NullLogger<ReferenceDataSeeder>.Instance).SeedAsync();
         await new DemoDataSeeder(db, NullLogger<DemoDataSeeder>.Instance).SeedAsync();
     }
 
@@ -70,6 +71,3 @@ public sealed class SqlServerFixture : IAsyncLifetime
         return @"Server=.\SQLEXPRESS;Database=ParcelFlow;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True";
     }
 }
-
-[CollectionDefinition("sqlserver")]
-public sealed class SqlServerCollection : ICollectionFixture<SqlServerFixture>;

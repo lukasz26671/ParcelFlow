@@ -1,6 +1,15 @@
 @ParcelFlow.Api_HostAddress = http://localhost:5133
 
-GET {{ParcelFlow.Api_HostAddress}}/weatherforecast/
+GET {{ParcelFlow.Api_HostAddress}}/api/v1/smoke/world
 Accept: application/json
 
 ###
+
+GET {{ParcelFlow.Api_HostAddress}}/api/v1/session
+Accept: application/json
+X-ParcelFlow-Demo-Persona: supervisor
+
+###
+
+GET {{ParcelFlow.Api_HostAddress}}/openapi/v1.json
+Accept: application/json

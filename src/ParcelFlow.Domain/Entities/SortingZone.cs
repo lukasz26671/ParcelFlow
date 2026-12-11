@@ -1,11 +1,13 @@
+using ParcelFlow.Domain.Ids;
+
 namespace ParcelFlow.Domain.Entities;
 
 public sealed class SortingZone
 {
-    public Guid Id { get; set; }
+    public SortingZoneId Id { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
-    public Guid ConveyorLineId { get; set; }
+    public ConveyorLineId ConveyorLineId { get; set; }
     public int SortOrder { get; set; }
 
     public ConveyorLine ConveyorLine { get; set; } = null!;

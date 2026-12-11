@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using ParcelFlow.Application.Abstractions;
+using ParcelFlow.Application.Authorization;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Api.Auth;
 
@@ -17,12 +19,12 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
 
     public string? PersonaKey => Principal?.FindFirstValue("persona_key");
 
-    public Guid? EmployeeId
+    public EmployeeId? EmployeeId
     {
         get
         {
             var raw = Principal?.FindFirstValue("employee_id");
-            return Guid.TryParse(raw, out var id) ? id : null;
+            return Guid.TryParse(raw, out var id) ? new EmployeeId(id) : null;
         }
     }
 
@@ -40,7 +42,7 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
         ?? [];
 
     public IReadOnlySet<string> Permissions =>
-        Principal?.FindAll("permission").Select(c => c.Value).ToHashSet(StringComparer.Ordinal)
+        Principal?.FindAll(AuthClaimTypes.Permission).Select(c => c.Value).ToHashSet(StringComparer.Ordinal)
         ?? new HashSet<string>(StringComparer.Ordinal);
 
     public bool HasPermission(string permission) =>

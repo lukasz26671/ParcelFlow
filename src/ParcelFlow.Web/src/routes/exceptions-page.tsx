@@ -54,6 +54,7 @@ import {
   createExceptionCase,
   fetchExceptionCase,
   fetchExceptionCases,
+  fetchExceptionReasonLookups,
   fetchShipmentLookups,
   resolveExceptionCase,
 } from '@/features/exceptions/api'
@@ -68,7 +69,8 @@ const createExceptionSchema = z
     packageId: z.union([z.guid(), z.literal('')]).optional(),
     shipmentId: z.union([z.guid(), z.literal('')]).optional(),
     assignedEmployeeId: z.union([z.guid(), z.literal('')]).optional(),
-    reason: z.string().trim().min(1, 'Powód jest wymagany.').max(512),
+    exceptionReasonCodeId: z.guid('Wybierz powód z katalogu.'),
+    notes: z.string().trim().max(1024).optional().or(z.literal('')),
   })
   .refine((v) => !!(v.packageId || v.shipmentId), {
     message: 'Powiąż paczkę lub wysyłkę.',
@@ -127,6 +129,10 @@ export function ExceptionsPage() {
     queryKey: ['lookups', 'employees'],
     queryFn: fetchEmployeeLookups,
   })
+  const reasonsQuery = useQuery({
+    queryKey: ['lookups', 'exception-reasons'],
+    queryFn: fetchExceptionReasonLookups,
+  })
   const detailQuery = useQuery({
     queryKey: ['exceptions', selectedId],
     queryFn: () => fetchExceptionCase(selectedId!),
@@ -140,7 +146,8 @@ export function ExceptionsPage() {
       packageId: '',
       shipmentId: '',
       assignedEmployeeId: '',
-      reason: '',
+      exceptionReasonCodeId: '',
+      notes: '',
     },
   })
 
@@ -166,7 +173,8 @@ export function ExceptionsPage() {
         packageId: '',
         shipmentId: '',
         assignedEmployeeId: employeesQuery.data?.[0]?.id ?? '',
-        reason: '',
+        exceptionReasonCodeId: reasonsQuery.data?.[0]?.id ?? '',
+        notes: '',
       })
     },
     onError: (error) => {
@@ -302,13 +310,21 @@ export function ExceptionsPage() {
     value: e.id,
     label: e.displayName,
   }))
+  const reasonOptions = (reasonsQuery.data ?? []).map((r) => ({
+    value: r.id,
+    label: `${r.code} — ${r.name}`,
+  }))
 
   const canResolve = detail && detail.status !== 'Resolved' && detail.status !== 'Cancelled'
 
   function openCreate() {
-    form.setValue('packageId', packagesQuery.data?.[0]?.id ?? '')
-    form.setValue('assignedEmployeeId', employeesQuery.data?.[0]?.id ?? '')
-    form.setValue('reason', '')
+    form.reset({
+      packageId: packagesQuery.data?.[0]?.id ?? '',
+      shipmentId: '',
+      assignedEmployeeId: employeesQuery.data?.[0]?.id ?? '',
+      exceptionReasonCodeId: reasonsQuery.data?.[0]?.id ?? '',
+      notes: '',
+    })
     setCreateOpen(true)
   }
 
@@ -467,7 +483,14 @@ export function ExceptionsPage() {
                 />
                 <div>
                   <p className="text-muted-foreground text-xs">Powód</p>
-                  <p>{detail.reason}</p>
+                  <p>
+                    <span className="tabular-nums">{detail.reasonCode}</span>
+                    {' — '}
+                    {detail.reason}
+                  </p>
+                  {detail.notes ? (
+                    <p className="text-muted-foreground mt-1 text-sm">{detail.notes}</p>
+                  ) : null}
                 </div>
                 <dl className="grid gap-3 sm:grid-cols-2">
                   <div>
@@ -525,7 +548,8 @@ export function ExceptionsPage() {
                 packageId: values.packageId || null,
                 shipmentId: values.shipmentId || null,
                 assignedEmployeeId: values.assignedEmployeeId || null,
-                reason: values.reason,
+                exceptionReasonCodeId: values.exceptionReasonCodeId,
+                notes: values.notes || null,
               }),
             )}
           >
@@ -590,10 +614,31 @@ export function ExceptionsPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="reason">Powód</Label>
-                <Textarea id="reason" rows={4} {...form.register('reason')} />
-                {form.formState.errors.reason ? (
-                  <p className="text-destructive text-xs">{form.formState.errors.reason.message}</p>
+                <Label>Powód</Label>
+                <Controller
+                  control={form.control}
+                  name="exceptionReasonCodeId"
+                  render={({ field }) => (
+                    <LookupCombobox
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      options={reasonOptions}
+                      placeholder="Wybierz powód…"
+                      invalid={!!form.formState.errors.exceptionReasonCodeId}
+                    />
+                  )}
+                />
+                {form.formState.errors.exceptionReasonCodeId ? (
+                  <p className="text-destructive text-xs">
+                    {form.formState.errors.exceptionReasonCodeId.message}
+                  </p>
+                ) : null}
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="notes">Notatki</Label>
+                <Textarea id="notes" rows={3} {...form.register('notes')} />
+                {form.formState.errors.notes ? (
+                  <p className="text-destructive text-xs">{form.formState.errors.notes.message}</p>
                 ) : null}
               </div>
             </div>
