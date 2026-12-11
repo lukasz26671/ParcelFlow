@@ -12,7 +12,7 @@ internal sealed class PackageConfiguration : IEntityTypeConfiguration<Package>
         builder.ToTable("Packages");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.PackageNumber).HasMaxLength(32).IsRequired();
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+        StatusDictionaryMapping.MapPackageStatus(builder);
         builder.Property(x => x.WeightKg).HasPrecision(10, 3);
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.HasIndex(x => x.PackageNumber).IsUnique();

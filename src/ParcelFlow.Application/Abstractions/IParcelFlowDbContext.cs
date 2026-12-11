@@ -4,6 +4,7 @@ using ParcelFlow.Domain.Entities;
 using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Catalog;
 using ParcelFlow.Domain.Entities.Customers;
+using ParcelFlow.Domain.Entities.Dictionaries;
 using ParcelFlow.Domain.Entities.Employees;
 using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Entities.Numbering;
@@ -37,6 +38,7 @@ public interface IParcelFlowDbContext
     DbSet<ExceptionCase> ExceptionCases { get; }
     DbSet<ExceptionReasonCode> ExceptionReasonCodes { get; }
     DbSet<AuditEntry> AuditEntries { get; }
+    DbSet<DictionaryItem> DictionaryItems { get; }
     DbSet<DocumentNumberSeries> DocumentNumberSeries { get; }
     DatabaseFacade Database { get; }
 

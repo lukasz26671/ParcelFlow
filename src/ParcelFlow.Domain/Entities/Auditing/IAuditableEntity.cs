@@ -3,7 +3,7 @@ namespace ParcelFlow.Domain.Entities.Auditing;
 public interface IAuditableEntity
 {
     DateTimeOffset? CreatedAtUtc { get; }
-    string? CreatedBy { get; }
+    EmployeeId? CreatedById { get; }
     DateTimeOffset? UpdatedAtUtc { get; }
-    string? UpdatedBy { get; }
+    EmployeeId? UpdatedById { get; }
 }

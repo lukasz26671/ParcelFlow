@@ -7,7 +7,7 @@ public abstract class AuditableEntity : IAuditableEntity
     }
 
     public DateTimeOffset? CreatedAtUtc { get; protected set; }
-    public string? CreatedBy { get; protected set; }
+    public EmployeeId? CreatedById { get; protected set; }
     public DateTimeOffset? UpdatedAtUtc { get; protected set; }
-    public string? UpdatedBy { get; protected set; }
+    public EmployeeId? UpdatedById { get; protected set; }
 }

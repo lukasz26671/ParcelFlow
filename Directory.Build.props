@@ -18,6 +18,7 @@
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.CarrierIdTag&gt;" Alias="CarrierId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ConveyorLineIdTag&gt;" Alias="ConveyorLineId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.CustomerIdTag&gt;" Alias="CustomerId" />
+    <Using Include="ParcelFlow.Domain.Ids.DictionaryItemId" Alias="DictionaryItemId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.EmployeeIdTag&gt;" Alias="EmployeeId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ExceptionCaseIdTag&gt;" Alias="ExceptionCaseId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ExceptionReasonCodeIdTag&gt;" Alias="ExceptionReasonCodeId" />

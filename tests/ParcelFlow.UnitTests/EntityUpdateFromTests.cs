@@ -45,9 +45,9 @@ public sealed class EntityUpdateFromTests
 
         Assert.Equal(id, target.Id);
         Assert.Equal(createdAt, target.CreatedAtUtc);
-        Assert.Null(target.CreatedBy);
+        Assert.Null(target.CreatedById);
         Assert.Null(target.UpdatedAtUtc);
-        Assert.Null(target.UpdatedBy);
+        Assert.Null(target.UpdatedById);
         Assert.Equal("K00002", target.Code);
         Assert.Equal("New Name", target.Name);
         Assert.Equal("new@example.com", target.Email);

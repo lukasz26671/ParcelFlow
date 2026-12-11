@@ -1,3 +1,5 @@
+using ParcelFlow.Domain.Entities.Dictionaries;
+
 namespace ParcelFlow.Domain.Entities.Shipments;
 
 public static class ShipmentStatuses
@@ -10,5 +12,5 @@ public static class ShipmentStatuses
     ];
 
     public static string SqlActiveFilter =>
-        $"[Status] IN ({string.Join(", ", Active.Select(status => $"N'{status}'"))})";
+        $"[StatusId] IN ({string.Join(", ", Active.Select(status => DictionaryItemIds.For(status).Value))})";
 }

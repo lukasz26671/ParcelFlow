@@ -1,14 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Dictionaries;
 using ParcelFlow.Domain.Entities.Exceptions;
-using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Infrastructure.Persistence;
 
 /// <summary>
 /// Seeds required catalogue / dictionary rows independent of demo narrative data.
-/// Exception reasons are upserted by stable <see cref="ExceptionReasonCode.Code"/>.
+/// Exception reasons and dictionary items are insert-only by stable codes.
 /// </summary>
 public sealed class ReferenceDataSeeder(
     ParcelFlowDbContext dbContext,
@@ -16,8 +15,32 @@ public sealed class ReferenceDataSeeder(
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
+        await EnsureDictionaryItemsAsync(cancellationToken);
         await EnsureExceptionReasonsAsync(cancellationToken);
         logger.LogInformation("Reference data ensured.");
+    }
+
+    private async Task EnsureDictionaryItemsAsync(CancellationToken cancellationToken)
+    {
+        foreach (var seed in DictionaryCatalog.All)
+        {
+            var exists = await dbContext.DictionaryItems.AnyAsync(
+                item => item.DictionaryType == seed.DictionaryType && item.Code == seed.Code,
+                cancellationToken);
+            if (exists)
+            {
+                continue;
+            }
+
+            // Insert-only: do not overwrite Name on existing rows.
+            dbContext.DictionaryItems.Add(DictionaryItem.Create(
+                seed.DictionaryType,
+                seed.Code,
+                seed.Name,
+                seed.Id));
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task EnsureExceptionReasonsAsync(CancellationToken cancellationToken)

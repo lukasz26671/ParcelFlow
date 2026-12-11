@@ -16,7 +16,7 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211183453_AddEntityAuditColumns";
+    public override string LastMigrationId => "20261211185957_AuditActorEmployeeFk";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -70,9 +70,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
@@ -97,9 +96,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<decimal>("WeightKg")
                     .HasPrecision(10, 3)
@@ -107,10 +105,14 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedById");
+
                 b.HasIndex("ProductCategoryId");
 
                 b.HasIndex("Sku")
                     .IsUnique();
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("Products");
             });
@@ -128,9 +130,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Description")
                     .HasMaxLength(512)
@@ -144,14 +145,17 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
                 b.HasIndex("Code")
                     .IsUnique();
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("ProductCategories");
             });
@@ -181,9 +185,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -208,16 +211,224 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
                 b.HasIndex("Code")
                     .IsUnique();
 
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
+
                 b.ToTable("Customers");
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Dictionaries.DictionaryItem", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("DictionaryType")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DictionaryType", "Code")
+                    .IsUnique();
+
+                b.ToTable("DictionaryItems");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1000,
+                        Code = "Received",
+                        DictionaryType = "OrderStatus",
+                        Name = "Przyjęte"
+                    },
+                    new
+                    {
+                        Id = 1001,
+                        Code = "Packing",
+                        DictionaryType = "OrderStatus",
+                        Name = "W pakowaniu"
+                    },
+                    new
+                    {
+                        Id = 1002,
+                        Code = "Packed",
+                        DictionaryType = "OrderStatus",
+                        Name = "Spakowane"
+                    },
+                    new
+                    {
+                        Id = 1003,
+                        Code = "Shipped",
+                        DictionaryType = "OrderStatus",
+                        Name = "Wysłane"
+                    },
+                    new
+                    {
+                        Id = 1004,
+                        Code = "Cancelled",
+                        DictionaryType = "OrderStatus",
+                        Name = "Anulowane"
+                    },
+                    new
+                    {
+                        Id = 2000,
+                        Code = "Created",
+                        DictionaryType = "PackageStatus",
+                        Name = "Utworzona"
+                    },
+                    new
+                    {
+                        Id = 2001,
+                        Code = "Packed",
+                        DictionaryType = "PackageStatus",
+                        Name = "Spakowana"
+                    },
+                    new
+                    {
+                        Id = 2002,
+                        Code = "Sorting",
+                        DictionaryType = "PackageStatus",
+                        Name = "Sortowanie"
+                    },
+                    new
+                    {
+                        Id = 2003,
+                        Code = "ReadyForHandover",
+                        DictionaryType = "PackageStatus",
+                        Name = "Gotowa do przekazania"
+                    },
+                    new
+                    {
+                        Id = 2004,
+                        Code = "Shipped",
+                        DictionaryType = "PackageStatus",
+                        Name = "Wysłana"
+                    },
+                    new
+                    {
+                        Id = 2005,
+                        Code = "Exception",
+                        DictionaryType = "PackageStatus",
+                        Name = "Wyjątek"
+                    },
+                    new
+                    {
+                        Id = 3000,
+                        Code = "Created",
+                        DictionaryType = "ShipmentStatus",
+                        Name = "Utworzona"
+                    },
+                    new
+                    {
+                        Id = 3001,
+                        Code = "HandedOver",
+                        DictionaryType = "ShipmentStatus",
+                        Name = "Przekazana"
+                    },
+                    new
+                    {
+                        Id = 3002,
+                        Code = "InTransit",
+                        DictionaryType = "ShipmentStatus",
+                        Name = "W drodze"
+                    },
+                    new
+                    {
+                        Id = 3003,
+                        Code = "Delivered",
+                        DictionaryType = "ShipmentStatus",
+                        Name = "Dostarczona"
+                    },
+                    new
+                    {
+                        Id = 3004,
+                        Code = "Returned",
+                        DictionaryType = "ShipmentStatus",
+                        Name = "Zwrócona"
+                    },
+                    new
+                    {
+                        Id = 3005,
+                        Code = "Cancelled",
+                        DictionaryType = "ShipmentStatus",
+                        Name = "Anulowana"
+                    },
+                    new
+                    {
+                        Id = 4000,
+                        Code = "Open",
+                        DictionaryType = "ExceptionCaseStatus",
+                        Name = "Otwarty"
+                    },
+                    new
+                    {
+                        Id = 4001,
+                        Code = "InProgress",
+                        DictionaryType = "ExceptionCaseStatus",
+                        Name = "W toku"
+                    },
+                    new
+                    {
+                        Id = 4002,
+                        Code = "Resolved",
+                        DictionaryType = "ExceptionCaseStatus",
+                        Name = "Rozwiązany"
+                    },
+                    new
+                    {
+                        Id = 4003,
+                        Code = "Cancelled",
+                        DictionaryType = "ExceptionCaseStatus",
+                        Name = "Anulowany"
+                    },
+                    new
+                    {
+                        Id = 5000,
+                        Code = "Offline",
+                        DictionaryType = "ConveyorLineStatus",
+                        Name = "Wyłączona"
+                    },
+                    new
+                    {
+                        Id = 5001,
+                        Code = "Idle",
+                        DictionaryType = "ConveyorLineStatus",
+                        Name = "Bezczynna"
+                    },
+                    new
+                    {
+                        Id = 5002,
+                        Code = "Running",
+                        DictionaryType = "ConveyorLineStatus",
+                        Name = "Pracuje"
+                    },
+                    new
+                    {
+                        Id = 5003,
+                        Code = "Faulted",
+                        DictionaryType = "ConveyorLineStatus",
+                        Name = "Awaria"
+                    });
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Employees.Employee", b =>
@@ -228,9 +439,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -260,14 +470,17 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedById");
+
                 b.HasIndex("EmployeeNumber")
                     .IsUnique();
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("Employees");
             });
@@ -288,9 +501,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("ExceptionReasonCodeId")
                     .HasColumnType("uniqueidentifier");
@@ -316,17 +528,15 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ShipmentId")
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)");
+                b.Property<int>("Status")
+                    .HasColumnType("int")
+                    .HasColumnName("StatusId");
 
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
@@ -335,11 +545,15 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CaseNumber")
                     .IsUnique();
 
+                b.HasIndex("CreatedById");
+
                 b.HasIndex("ExceptionReasonCodeId");
 
                 b.HasIndex("PackageId");
 
                 b.HasIndex("ShipmentId");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("ExceptionCases", t =>
                     {
@@ -360,9 +574,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsActive")
                     .ValueGeneratedOnAdd()
@@ -377,14 +590,17 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
                 b.HasIndex("Code")
                     .IsUnique();
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("ExceptionReasonCodes");
             });
@@ -414,9 +630,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("CustomerId")
                     .HasColumnType("uniqueidentifier");
@@ -439,24 +654,26 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("rowversion");
 
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)");
+                b.Property<int>("Status")
+                    .HasColumnType("int")
+                    .HasColumnName("StatusId");
 
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
 
                 b.HasIndex("CustomerId");
 
                 b.HasIndex("OrderNumber")
                     .IsUnique();
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("Orders");
             });
@@ -500,9 +717,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("OrderId")
                     .HasColumnType("uniqueidentifier");
@@ -530,23 +746,23 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("rowversion");
 
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)");
+                b.Property<int>("Status")
+                    .HasColumnType("int")
+                    .HasColumnName("StatusId");
 
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<decimal?>("WeightKg")
                     .HasPrecision(10, 3)
                     .HasColumnType("decimal(10,3)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
 
                 b.HasIndex("OrderId");
 
@@ -558,6 +774,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PackedByEmployeeId");
 
                 b.HasIndex("PackingStationId");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("Packages");
             });
@@ -602,9 +820,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<decimal>("HeightCm")
                     .HasPrecision(10, 2)
@@ -631,9 +848,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<decimal>("WidthCm")
                     .HasPrecision(10, 2)
@@ -643,6 +859,10 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Code")
                     .IsUnique();
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("PackageTypes");
             });
@@ -658,9 +878,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<DateTimeOffset?>("DeliveredAtUtc")
                     .HasColumnType("datetimeoffset");
@@ -680,10 +899,9 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("SortingZoneId")
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)");
+                b.Property<int>("Status")
+                    .HasColumnType("int")
+                    .HasColumnName("StatusId");
 
                 b.Property<string>("TrackingNumber")
                     .IsRequired()
@@ -693,22 +911,25 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
                 b.HasIndex("CarrierId");
 
+                b.HasIndex("CreatedById");
+
                 b.HasIndex("PackageId")
                     .IsUnique()
-                    .HasFilter("[Status] IN (N'Created', N'HandedOver', N'InTransit')");
+                    .HasFilter("[StatusId] IN (3000, 3001, 3002)");
 
                 b.HasIndex("SortingZoneId");
 
                 b.HasIndex("TrackingNumber")
                     .IsUnique();
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("Shipments");
             });
@@ -909,9 +1130,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
@@ -928,14 +1148,17 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
                 b.HasIndex("Code")
                     .IsUnique();
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("Carriers");
             });
@@ -953,9 +1176,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
@@ -965,22 +1187,24 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("nvarchar(128)");
 
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)");
+                b.Property<int>("Status")
+                    .HasColumnType("int")
+                    .HasColumnName("StatusId");
 
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
                 b.HasIndex("Code")
                     .IsUnique();
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("ConveyorLines");
             });
@@ -1001,9 +1225,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
@@ -1016,9 +1239,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
 
@@ -1026,6 +1248,10 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Code")
                     .IsUnique();
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.ToTable("PackingStations");
             });
@@ -1046,9 +1272,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("CreatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("CreatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -1061,11 +1286,14 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("UpdatedBy")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                b.Property<Guid?>("UpdatedById")
+                    .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("UpdatedById");
 
                 b.HasIndex("ConveyorLineId", "Code")
                     .IsUnique();
@@ -1075,13 +1303,62 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.Product", b =>
             {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("ParcelFlow.Domain.Entities.Catalog.ProductCategory", "ProductCategory")
                     .WithMany("Products")
                     .HasForeignKey("ProductCategoryId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("ProductCategory");
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.ProductCategory", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Customers.Customer", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Employees.Employee", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Exceptions.ExceptionCase", b =>
@@ -1090,6 +1367,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .WithMany("AssignedExceptionCases")
                     .HasForeignKey("AssignedEmployeeId")
                     .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne("ParcelFlow.Domain.Entities.Exceptions.ExceptionReasonCode", "ExceptionReasonCode")
                     .WithMany("ExceptionCases")
@@ -1107,6 +1389,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ShipmentId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("AssignedEmployee");
 
                 b.Navigation("ExceptionReasonCode");
@@ -1116,13 +1403,36 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Shipment");
             });
 
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Exceptions.ExceptionReasonCode", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Orders.Order", b =>
             {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("ParcelFlow.Domain.Entities.Customers.Customer", "Customer")
                     .WithMany("Orders")
                     .HasForeignKey("CustomerId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Customer");
             });
@@ -1148,6 +1458,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Packages.Package", b =>
             {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("ParcelFlow.Domain.Entities.Orders.Order", "Order")
                     .WithMany("Packages")
                     .HasForeignKey("OrderId")
@@ -1171,6 +1486,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("PackingStationId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Order");
 
@@ -1200,6 +1520,19 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Package");
             });
 
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Packages.PackageType", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Shipments.Shipment", b =>
             {
                 b.HasOne("ParcelFlow.Domain.Entities.Warehouse.Carrier", "Carrier")
@@ -1207,6 +1540,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CarrierId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.HasOne("ParcelFlow.Domain.Entities.Packages.Package", "Package")
                     .WithMany("Shipments")
@@ -1218,6 +1556,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Shipments")
                     .HasForeignKey("SortingZoneId")
                     .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Carrier");
 
@@ -1270,12 +1613,48 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Shipment");
             });
 
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Warehouse.Carrier", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Warehouse.ConveyorLine", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Warehouse.PackingStation", b =>
             {
                 b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", "AssignedEmployee")
                     .WithMany("AssignedPackingStations")
                     .HasForeignKey("AssignedEmployeeId")
                     .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("AssignedEmployee");
             });
@@ -1287,6 +1666,16 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ConveyorLineId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("ConveyorLine");
             });

@@ -12,7 +12,7 @@ internal sealed class ShipmentConfiguration : IEntityTypeConfiguration<Shipment>
         builder.ToTable("Shipments");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.TrackingNumber).HasMaxLength(64).IsRequired();
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+        StatusDictionaryMapping.MapShipmentStatus(builder);
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.HasIndex(x => x.TrackingNumber).IsUnique();
         builder.HasIndex(x => x.PackageId)

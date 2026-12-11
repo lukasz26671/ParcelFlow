@@ -12,7 +12,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.ToTable("Orders");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.OrderNumber).HasMaxLength(32).IsRequired();
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+        StatusDictionaryMapping.MapOrderStatus(builder);
         builder.Property(x => x.Notes).HasMaxLength(1024);
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.HasIndex(x => x.OrderNumber).IsUnique();

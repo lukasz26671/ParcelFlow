@@ -4,6 +4,7 @@ using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Catalog;
 using ParcelFlow.Domain.Entities.Customers;
+using ParcelFlow.Domain.Entities.Dictionaries;
 using ParcelFlow.Domain.Entities.Employees;
 using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Entities.Numbering;
@@ -12,7 +13,7 @@ using ParcelFlow.Domain.Entities.Packages;
 using ParcelFlow.Domain.Entities.Shipments;
 using ParcelFlow.Domain.Entities.Shipments.Simulation;
 using ParcelFlow.Domain.Entities.Warehouse;
-using ParcelFlow.Infrastructure.Auth;
+using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Infrastructure.Persistence;
 
@@ -21,9 +22,9 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
     private static readonly HashSet<string> AuditPropertyNames =
     [
         nameof(IAuditableEntity.CreatedAtUtc),
-        nameof(IAuditableEntity.CreatedBy),
+        nameof(IAuditableEntity.CreatedById),
         nameof(IAuditableEntity.UpdatedAtUtc),
-        nameof(IAuditableEntity.UpdatedBy),
+        nameof(IAuditableEntity.UpdatedById),
     ];
 
     private readonly ICurrentUser? _currentUser;
@@ -61,6 +62,7 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
     public DbSet<ExceptionCase> ExceptionCases => Set<ExceptionCase>();
     public DbSet<ExceptionReasonCode> ExceptionReasonCodes => Set<ExceptionReasonCode>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<DictionaryItem> DictionaryItems => Set<DictionaryItem>();
     public DbSet<DocumentNumberSeries> DocumentNumberSeries => Set<DocumentNumberSeries>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -89,7 +91,7 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
     private void ApplyAuditInfo()
     {
         var now = DateTimeOffset.UtcNow;
-        var actor = ResolveActorUserId();
+        var actor = ResolveActorEmployeeId();
 
         foreach (var entry in ChangeTracker.Entries<IAuditableEntity>())
         {
@@ -104,23 +106,22 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
                 continue;
             }
 
-            // Never allow Created* to be overwritten after insert.
             entry.Property(nameof(IAuditableEntity.CreatedAtUtc)).IsModified = false;
-            entry.Property(nameof(IAuditableEntity.CreatedBy)).IsModified = false;
+            entry.Property(nameof(IAuditableEntity.CreatedById)).IsModified = false;
 
             if (!HasNonAuditModifications(entry))
             {
                 entry.Property(nameof(IAuditableEntity.UpdatedAtUtc)).IsModified = false;
-                entry.Property(nameof(IAuditableEntity.UpdatedBy)).IsModified = false;
+                entry.Property(nameof(IAuditableEntity.UpdatedById)).IsModified = false;
                 continue;
             }
 
             entry.Property(nameof(IAuditableEntity.UpdatedAtUtc)).CurrentValue = now;
-            entry.Property(nameof(IAuditableEntity.UpdatedBy)).CurrentValue = actor;
+            entry.Property(nameof(IAuditableEntity.UpdatedById)).CurrentValue = actor;
         }
     }
 
-    private static void StampCreated(EntityEntry entry, DateTimeOffset now, string actor)
+    private static void StampCreated(EntityEntry entry, DateTimeOffset now, EmployeeId? actor)
     {
         var createdAt = entry.Property(nameof(IAuditableEntity.CreatedAtUtc));
         if (createdAt.CurrentValue is null
@@ -129,8 +130,8 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
             createdAt.CurrentValue = now;
         }
 
-        var createdBy = entry.Property(nameof(IAuditableEntity.CreatedBy));
-        if (createdBy.CurrentValue is null or "")
+        var createdBy = entry.Property(nameof(IAuditableEntity.CreatedById));
+        if (createdBy.CurrentValue is null)
         {
             createdBy.CurrentValue = actor;
         }
@@ -140,21 +141,13 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
         entry.Properties.Any(property =>
             property.IsModified && !AuditPropertyNames.Contains(property.Metadata.Name));
 
-    private string ResolveActorUserId()
+    private EmployeeId? ResolveActorEmployeeId()
     {
         if (_currentUser is null || !_currentUser.IsAuthenticated)
         {
-            return SystemCurrentUser.UserIdValue;
+            return null;
         }
 
-        if (_currentUser.IsImpersonating
-            && !string.IsNullOrWhiteSpace(_currentUser.ImpersonatorUserId))
-        {
-            return _currentUser.ImpersonatorUserId;
-        }
-
-        return string.IsNullOrWhiteSpace(_currentUser.UserId)
-            ? SystemCurrentUser.UserIdValue
-            : _currentUser.UserId;
+        return _currentUser.EmployeeId;
     }
 }

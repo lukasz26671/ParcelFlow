@@ -15,7 +15,7 @@ internal sealed class ExceptionCaseConfiguration : IEntityTypeConfiguration<Exce
                 "[PackageId] IS NOT NULL OR [ShipmentId] IS NOT NULL"));
         builder.HasKey(x => x.Id);
         builder.Property(x => x.CaseNumber).HasMaxLength(32).IsRequired();
-        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+        StatusDictionaryMapping.MapExceptionCaseStatus(builder);
         builder.Property(x => x.Reason).HasMaxLength(512).IsRequired();
         builder.Property(x => x.Notes).HasMaxLength(1024);
         builder.HasIndex(x => x.CaseNumber).IsUnique();
