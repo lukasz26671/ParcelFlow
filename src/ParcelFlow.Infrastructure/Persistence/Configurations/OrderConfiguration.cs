@@ -20,5 +20,6 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             .WithMany(x => x.Orders)
             .HasForeignKey(x => x.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

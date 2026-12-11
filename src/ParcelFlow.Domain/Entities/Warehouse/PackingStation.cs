@@ -1,9 +1,10 @@
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Employees;
 using ParcelFlow.Domain.Entities.Packages;
 
 namespace ParcelFlow.Domain.Entities.Warehouse;
 
-public sealed class PackingStation
+public sealed class PackingStation : AuditableEntity
 {
     private PackingStation()
     {

@@ -15,5 +15,6 @@ internal sealed class ConveyorLineConfiguration : IEntityTypeConfiguration<Conve
         builder.Property(x => x.Name).HasMaxLength(128).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
         builder.HasIndex(x => x.Code).IsUnique();
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

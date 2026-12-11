@@ -15,5 +15,6 @@ internal sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Pr
         builder.Property(x => x.Name).HasMaxLength(128).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(512);
         builder.HasIndex(x => x.Code).IsUnique();
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

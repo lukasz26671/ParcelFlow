@@ -19,5 +19,6 @@ internal sealed class PackageTypeConfiguration : IEntityTypeConfiguration<Packag
         builder.Property(x => x.MaxWeightKg).HasPrecision(10, 3);
         builder.Property(x => x.IsActive).HasDefaultValue(true);
         builder.HasIndex(x => x.Code).IsUnique();
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

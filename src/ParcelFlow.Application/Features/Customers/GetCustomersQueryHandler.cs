@@ -80,7 +80,7 @@ public sealed class GetCustomersQueryHandler(IParcelFlowDbContext db)
                 c.City,
                 c.Country,
                 c.IsActive,
-                c.CreatedAtUtc,
+                c.CreatedAtUtc!.Value,
                 c.Orders.Count))
             .ToListAsync(cancellationToken);
 

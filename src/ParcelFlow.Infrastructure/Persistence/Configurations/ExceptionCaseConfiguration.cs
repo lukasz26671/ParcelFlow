@@ -35,5 +35,6 @@ internal sealed class ExceptionCaseConfiguration : IEntityTypeConfiguration<Exce
             .WithMany(x => x.AssignedExceptionCases)
             .HasForeignKey(x => x.AssignedEmployeeId)
             .OnDelete(DeleteBehavior.SetNull);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

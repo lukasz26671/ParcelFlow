@@ -72,7 +72,7 @@ public sealed class CreateCustomerCommandHandler(
             customer.PostalCode,
             customer.Country,
             customer.IsActive,
-            customer.CreatedAtUtc,
+            customer.CreatedAtUtc!.Value,
             0);
     }
 

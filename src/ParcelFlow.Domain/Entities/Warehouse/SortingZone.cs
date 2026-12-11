@@ -1,8 +1,9 @@
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Shipments;
 
 namespace ParcelFlow.Domain.Entities.Warehouse;
 
-public sealed class SortingZone
+public sealed class SortingZone : AuditableEntity
 {
     private SortingZone()
     {

@@ -1,6 +1,8 @@
+using ParcelFlow.Domain.Entities.Auditing;
+
 namespace ParcelFlow.Domain.Entities.Exceptions;
 
-public sealed class ExceptionReasonCode
+public sealed class ExceptionReasonCode : AuditableEntity
 {
     private ExceptionReasonCode()
     {

@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Common.Numbering;
 using ParcelFlow.Application.Configuration;
 using ParcelFlow.Infrastructure.Auditing;
+using ParcelFlow.Infrastructure.Auth;
 using ParcelFlow.Infrastructure.Documents;
 using ParcelFlow.Infrastructure.Numbering;
 using ParcelFlow.Infrastructure.Persistence;
@@ -27,6 +29,9 @@ public static class DependencyInjection
                 $"Connection string '{ConnectionStringName}' was not found. " +
                 "Provide it via Aspire, User Secrets, or environment variable ConnectionStrings__ParcelFlow.");
         }
+
+        // Fallback for seeders/workers/tests; API replaces with HttpCurrentUser.
+        services.TryAddScoped<ICurrentUser, SystemCurrentUser>();
 
         services.AddDbContext<ParcelFlowDbContext>(options =>
             options.UseSqlServer(connectionString));

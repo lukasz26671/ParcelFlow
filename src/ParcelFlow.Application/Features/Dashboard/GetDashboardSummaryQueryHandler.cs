@@ -51,7 +51,7 @@ public sealed class GetDashboardSummaryQueryHandler(IParcelFlowDbContext db)
                 c.Code,
                 c.Name,
                 c.IsActive,
-                c.CreatedAtUtc))
+                c.CreatedAtUtc!.Value))
             .ToListAsync(cancellationToken);
 
         return new DashboardSummaryDto(

@@ -1,4 +1,5 @@
 using ParcelFlow.Domain.Common;
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Employees;
 using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Entities.Orders;
@@ -8,7 +9,7 @@ using ParcelFlow.Domain.Fulfillment;
 
 namespace ParcelFlow.Domain.Entities.Packages;
 
-public sealed class Package
+public sealed class Package : AuditableEntity
 {
     private Package()
     {

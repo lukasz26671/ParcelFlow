@@ -1,8 +1,9 @@
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Orders;
 
 namespace ParcelFlow.Domain.Entities.Customers;
 
-public sealed class Customer
+public sealed class Customer : AuditableEntity
 {
     private Customer()
     {
@@ -18,7 +19,6 @@ public sealed class Customer
     public string? PostalCode { get; private set; }
     public string? Country { get; private set; }
     public bool IsActive { get; private set; } = true;
-    public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public ICollection<Order> Orders { get; private set; } = new List<Order>();
 

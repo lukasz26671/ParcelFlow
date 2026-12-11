@@ -18,5 +18,6 @@ internal sealed class PackingStationConfiguration : IEntityTypeConfiguration<Pac
             .WithMany(x => x.AssignedPackingStations)
             .HasForeignKey(x => x.AssignedEmployeeId)
             .OnDelete(DeleteBehavior.SetNull);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

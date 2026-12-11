@@ -1,10 +1,11 @@
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Employees;
 using ParcelFlow.Domain.Entities.Packages;
 using ParcelFlow.Domain.Entities.Shipments;
 
 namespace ParcelFlow.Domain.Entities.Exceptions;
 
-public sealed class ExceptionCase
+public sealed class ExceptionCase : AuditableEntity
 {
     private ExceptionCase()
     {

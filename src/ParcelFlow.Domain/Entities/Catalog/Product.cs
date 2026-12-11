@@ -1,8 +1,9 @@
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Orders;
 
 namespace ParcelFlow.Domain.Entities.Catalog;
 
-public sealed class Product
+public sealed class Product : AuditableEntity
 {
     private Product()
     {

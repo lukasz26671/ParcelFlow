@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Authorization;
 
@@ -10,6 +11,7 @@ public static class AuthServiceCollectionExtensions
     public static IServiceCollection AddParcelFlowAuth(this IServiceCollection services, IHostEnvironment environment)
     {
         services.AddHttpContextAccessor();
+        services.RemoveAll<ICurrentUser>();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
         services.AddSingleton<IAuthorizationHandler, AnyPermissionAuthorizationHandler>();

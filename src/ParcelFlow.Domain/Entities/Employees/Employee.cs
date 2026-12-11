@@ -1,3 +1,4 @@
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Entities.Packages;
 using ParcelFlow.Domain.Entities.Shipments;
@@ -5,7 +6,7 @@ using ParcelFlow.Domain.Entities.Warehouse;
 
 namespace ParcelFlow.Domain.Entities.Employees;
 
-public sealed class Employee
+public sealed class Employee : AuditableEntity
 {
     private Employee()
     {

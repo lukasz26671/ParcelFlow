@@ -32,5 +32,6 @@ internal sealed class PackageConfiguration : IEntityTypeConfiguration<Package>
             .WithMany(x => x.PackedPackages)
             .HasForeignKey(x => x.PackedByEmployeeId)
             .OnDelete(DeleteBehavior.Restrict);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

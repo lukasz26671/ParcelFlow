@@ -406,7 +406,7 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
                 customer.PostalCode,
                 customer.Country,
                 customer.IsActive,
-                customer.CreatedAtUtc,
+                customer.CreatedAtUtc ?? DateTimeOffset.UtcNow,
                 CustomerId));
         }
 

@@ -1,6 +1,8 @@
+using ParcelFlow.Domain.Entities.Auditing;
+
 namespace ParcelFlow.Domain.Entities.Catalog;
 
-public sealed class ProductCategory
+public sealed class ProductCategory : AuditableEntity
 {
     private ProductCategory()
     {

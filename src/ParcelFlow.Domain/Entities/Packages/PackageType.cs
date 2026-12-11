@@ -1,6 +1,8 @@
+using ParcelFlow.Domain.Entities.Auditing;
+
 namespace ParcelFlow.Domain.Entities.Packages;
 
-public sealed class PackageType
+public sealed class PackageType : AuditableEntity
 {
     private PackageType()
     {

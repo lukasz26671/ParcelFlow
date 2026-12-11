@@ -1,11 +1,12 @@
 using ParcelFlow.Domain.Common;
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Exceptions;
 using ParcelFlow.Domain.Entities.Packages;
 using ParcelFlow.Domain.Entities.Warehouse;
 
 namespace ParcelFlow.Domain.Entities.Shipments;
 
-public sealed class Shipment
+public sealed class Shipment : AuditableEntity
 {
     private Shipment()
     {

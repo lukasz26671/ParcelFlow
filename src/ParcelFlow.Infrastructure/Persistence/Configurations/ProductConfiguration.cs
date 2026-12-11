@@ -20,5 +20,6 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .WithMany(x => x.Products)
             .HasForeignKey(x => x.ProductCategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

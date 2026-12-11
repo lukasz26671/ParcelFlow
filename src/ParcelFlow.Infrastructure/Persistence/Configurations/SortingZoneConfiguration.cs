@@ -18,5 +18,6 @@ internal sealed class SortingZoneConfiguration : IEntityTypeConfiguration<Sortin
             .WithMany(x => x.SortingZones)
             .HasForeignKey(x => x.ConveyorLineId)
             .OnDelete(DeleteBehavior.Restrict);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

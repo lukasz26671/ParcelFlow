@@ -16,5 +16,6 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(x => x.LastName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Email).HasMaxLength(256);
         builder.HasIndex(x => x.EmployeeNumber).IsUnique();
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

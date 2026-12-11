@@ -15,5 +15,6 @@ internal sealed class CarrierConfiguration : IEntityTypeConfiguration<Carrier>
         builder.Property(x => x.Name).HasMaxLength(128).IsRequired();
         builder.Property(x => x.TrackingUrlTemplate).HasMaxLength(512);
         builder.HasIndex(x => x.Code).IsUnique();
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

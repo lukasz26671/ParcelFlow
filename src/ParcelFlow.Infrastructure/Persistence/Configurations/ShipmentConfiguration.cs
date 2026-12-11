@@ -30,5 +30,6 @@ internal sealed class ShipmentConfiguration : IEntityTypeConfiguration<Shipment>
             .WithMany(x => x.Shipments)
             .HasForeignKey(x => x.SortingZoneId)
             .OnDelete(DeleteBehavior.SetNull);
+        AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

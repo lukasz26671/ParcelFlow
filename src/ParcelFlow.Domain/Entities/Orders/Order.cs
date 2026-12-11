@@ -1,11 +1,12 @@
 using ParcelFlow.Domain.Common;
+using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Customers;
 using ParcelFlow.Domain.Entities.Packages;
 using ParcelFlow.Domain.Fulfillment;
 
 namespace ParcelFlow.Domain.Entities.Orders;
 
-public sealed class Order
+public sealed class Order : AuditableEntity
 {
     private Order()
     {

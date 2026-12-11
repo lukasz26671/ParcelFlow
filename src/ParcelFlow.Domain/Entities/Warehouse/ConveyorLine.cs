@@ -1,6 +1,8 @@
+using ParcelFlow.Domain.Entities.Auditing;
+
 namespace ParcelFlow.Domain.Entities.Warehouse;
 
-public sealed class ConveyorLine
+public sealed class ConveyorLine : AuditableEntity
 {
     private ConveyorLine()
     {
