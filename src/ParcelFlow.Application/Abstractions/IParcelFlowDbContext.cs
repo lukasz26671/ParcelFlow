@@ -21,6 +21,8 @@ public interface IParcelFlowDbContext
     DbSet<SortingZone> SortingZones { get; }
     DbSet<Shipment> Shipments { get; }
     DbSet<ShipmentEvent> ShipmentEvents { get; }
+    DbSet<ShipmentSimulationRun> ShipmentSimulationRuns { get; }
+    DbSet<ShipmentSimulationDecisionLog> ShipmentSimulationDecisionLogs { get; }
     DbSet<ExceptionCase> ExceptionCases { get; }
     DbSet<ExceptionReasonCode> ExceptionReasonCodes { get; }
     DbSet<AuditEntry> AuditEntries { get; }

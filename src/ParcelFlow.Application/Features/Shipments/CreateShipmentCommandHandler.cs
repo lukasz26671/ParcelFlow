@@ -113,27 +113,19 @@ public sealed class CreateShipmentCommandHandler(
                 ErrorCodes.ShipmentTrackingConflict);
         }
 
-        var shipmentId = ShipmentId.New();
         var now = DateTimeOffset.UtcNow;
-        var shipment = new Shipment
-        {
-            Id = shipmentId,
-            TrackingNumber = trackingNumber,
-            PackageId = package.Id,
-            CarrierId = carrier.Id,
-            SortingZoneId = command.SortingZoneId,
-            Status = ShipmentStatus.Created,
-        };
+        var shipment = Shipment.Create(
+            trackingNumber,
+            package.Id,
+            carrier.Id,
+            command.SortingZoneId);
 
-        var createdEvent = new ShipmentEvent
-        {
-            Id = ShipmentEventId.New(),
-            ShipmentId = shipmentId,
-            EmployeeId = command.EmployeeId,
-            EventType = ShipmentEventType.Created,
-            OccurredAtUtc = now,
-            Notes = string.IsNullOrWhiteSpace(command.EventNotes) ? null : command.EventNotes.Trim(),
-        };
+        var createdEvent = ShipmentEvent.Create(
+            shipment.Id,
+            ShipmentEventType.Created,
+            now,
+            string.IsNullOrWhiteSpace(command.EventNotes) ? null : command.EventNotes.Trim(),
+            command.EmployeeId);
 
         db.Shipments.Add(shipment);
         db.ShipmentEvents.Add(createdEvent);

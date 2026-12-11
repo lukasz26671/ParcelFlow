@@ -7,5 +7,6 @@ public enum ShipmentEventType
     InTransit = 2,
     Delivered = 3,
     Exception = 4,
-    Cancelled = 5
+    Cancelled = 5,
+    Returned = 6
 }

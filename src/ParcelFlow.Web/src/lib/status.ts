@@ -30,6 +30,18 @@ const labels: Record<string, string> = {
   StatusChanged: 'Zmiana statusu',
   Sorted: 'Posortowano',
   Assigned: 'Przypisano',
+  // Simulation run (Idle/Running reuse conveyor keys)
+  Paused: 'Wstrzymana',
+  Completed: 'Zakończona',
+  Failed: 'Błąd',
+  Stopped: 'Zatrzymana',
+  // Simulation actions / scenarios
+  HandOver: 'Przekazanie',
+  StartTransit: 'Start transportu',
+  Deliver: 'Dostarczenie',
+  Return: 'Zwrot',
+  RecordTransportProblem: 'Problem w transporcie',
+  TransportProblem: 'Problem w transporcie',
 }
 
 export function statusLabel(status: string) {

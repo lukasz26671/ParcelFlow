@@ -56,15 +56,12 @@ public sealed class AssignPackageSortingCommandHandler(
 
         if (shipment is not null)
         {
-            shipment.SortingZoneId = zone.Id;
-            db.ShipmentEvents.Add(new ShipmentEvent
-            {
-                Id = ShipmentEventId.New(),
-                ShipmentId = shipment.Id,
-                EventType = ShipmentEventType.InTransit,
-                OccurredAtUtc = DateTimeOffset.UtcNow,
-                Notes = $"Sorted to {zone.Code} on {zone.ConveyorLine.Code}",
-            });
+            shipment.AssignSortingZone(zone.Id);
+            db.ShipmentEvents.Add(ShipmentEvent.Create(
+                shipment.Id,
+                ShipmentEventType.InTransit,
+                DateTimeOffset.UtcNow,
+                $"Sorted to {zone.Code} on {zone.ConveyorLine.Code}"));
         }
 
         await db.SaveChangesAsync(cancellationToken);

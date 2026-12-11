@@ -29,15 +29,12 @@ public sealed class CreateProductCategoryCommandHandler(
                 ErrorCodes.ProductCategoryCodeConflict);
         }
 
-        var category = new ProductCategory
-        {
-            Id = ProductCategoryId.New(),
-            Code = code,
-            Name = command.Name.Trim(),
-            Description = string.IsNullOrWhiteSpace(command.Description)
+        var category = ProductCategory.Create(
+            code,
+            command.Name.Trim(),
+            string.IsNullOrWhiteSpace(command.Description)
                 ? null
-                : command.Description.Trim(),
-        };
+                : command.Description.Trim());
 
         db.ProductCategories.Add(category);
         await db.SaveChangesAsync(cancellationToken);

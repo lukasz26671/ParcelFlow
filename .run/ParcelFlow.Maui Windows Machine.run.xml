@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="true" name="ParcelFlow.Maui Windows Machine" type="LaunchSettings" factoryName=".NET Launch Settings Profile">
+    <option name="LAUNCH_PROFILE_PROJECT_FILE_PATH" value="$PROJECT_DIR$/src/ParcelFlow.Maui/ParcelFlow.Maui.csproj" />
+    <option name="LAUNCH_PROFILE_TFM" value="net11.0-windows10.0.19041.0" />
+    <option name="LAUNCH_PROFILE_NAME" value="Windows Machine" />
+    <option name="ENV_FILE_PATHS" value="" />
+    <option name="LAUNCH_PROFILE_ENVIRONMENT_VARIABLES">
+      <map />
+    </option>
+    <option name="LAUNCH_PROFILE_WORKING_DIRECTORY" value="" />
+    <method v="2">
+      <option name="Build" enabled="true" />
+    </method>
+  </configuration>
+</component>

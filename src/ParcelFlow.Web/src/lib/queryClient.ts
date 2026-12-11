@@ -1,6 +1,13 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { presentError } from '@/features/errors/presentError'
-import type { ApiProblemError } from '@/lib/api/errors'
+import { isApiProblemError, type ApiProblemError } from '@/lib/api/errors'
+
+function shouldRetryQuery(failureCount: number, error: unknown) {
+  if (isApiProblemError(error) && error.status === 429) {
+    return false
+  }
+  return failureCount < 1
+}
 
 type ErrorMeta = {
   suppressGlobalError?: boolean
@@ -42,7 +49,7 @@ export function createAppQueryClient() {
     }),
     defaultOptions: {
       queries: {
-        retry: 1,
+        retry: shouldRetryQuery,
         refetchOnWindowFocus: false,
       },
     },

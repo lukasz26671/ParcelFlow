@@ -6,24 +6,82 @@ namespace ParcelFlow.Domain.Entities;
 
 public sealed class Package
 {
-    public PackageId Id { get; set; }
-    public required string PackageNumber { get; set; }
-    public OrderId OrderId { get; set; }
-    public PackageTypeId PackageTypeId { get; set; }
-    public PackingStationId PackingStationId { get; set; }
-    public EmployeeId PackedByEmployeeId { get; set; }
-    public PackageStatus Status { get; set; } = PackageStatus.Created;
-    public decimal? WeightKg { get; set; }
-    public DateTimeOffset? PackedAtUtc { get; set; }
-    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    private Package()
+    {
+    }
 
-    public Order Order { get; set; } = null!;
-    public PackageType PackageType { get; set; } = null!;
-    public PackingStation PackingStation { get; set; } = null!;
-    public Employee PackedByEmployee { get; set; } = null!;
-    public ICollection<PackageItem> Items { get; set; } = new List<PackageItem>();
-    public ICollection<Shipment> Shipments { get; set; } = new List<Shipment>();
-    public ICollection<ExceptionCase> ExceptionCases { get; set; } = new List<ExceptionCase>();
+    public PackageId Id { get; private set; }
+    public string PackageNumber { get; private set; } = string.Empty;
+    public OrderId OrderId { get; private set; }
+    public PackageTypeId PackageTypeId { get; private set; }
+    public PackingStationId PackingStationId { get; private set; }
+    public EmployeeId PackedByEmployeeId { get; private set; }
+    public PackageStatus Status { get; private set; } = PackageStatus.Created;
+    public decimal? WeightKg { get; private set; }
+    public DateTimeOffset? PackedAtUtc { get; private set; }
+    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
+
+    public Order Order { get; private set; } = null!;
+    public PackageType PackageType { get; private set; } = null!;
+    public PackingStation PackingStation { get; private set; } = null!;
+    public Employee PackedByEmployee { get; private set; } = null!;
+    public ICollection<PackageItem> Items { get; private set; } = new List<PackageItem>();
+    public ICollection<Shipment> Shipments { get; private set; } = new List<Shipment>();
+    public ICollection<ExceptionCase> ExceptionCases { get; private set; } = new List<ExceptionCase>();
+
+    public static Package CreatePacked(
+        string packageNumber,
+        OrderId orderId,
+        PackageTypeId packageTypeId,
+        PackingStationId packingStationId,
+        EmployeeId packedByEmployeeId,
+        decimal? weightKg,
+        DateTimeOffset packedAtUtc,
+        PackageId? id = null) =>
+        Create(
+            packageNumber,
+            orderId,
+            packageTypeId,
+            packingStationId,
+            packedByEmployeeId,
+            PackageStatus.Packed,
+            weightKg,
+            packedAtUtc,
+            id);
+
+    public static Package Create(
+        string packageNumber,
+        OrderId orderId,
+        PackageTypeId packageTypeId,
+        PackingStationId packingStationId,
+        EmployeeId packedByEmployeeId,
+        PackageStatus status,
+        decimal? weightKg,
+        DateTimeOffset? packedAtUtc,
+        PackageId? id = null) =>
+        new()
+        {
+            Id = id ?? PackageId.New(),
+            PackageNumber = packageNumber,
+            OrderId = orderId,
+            PackageTypeId = packageTypeId,
+            PackingStationId = packingStationId,
+            PackedByEmployeeId = packedByEmployeeId,
+            Status = status,
+            WeightKg = weightKg,
+            PackedAtUtc = packedAtUtc,
+        };
+
+    public void Rename(string packageNumber) => PackageNumber = packageNumber;
+
+    public void SetStatus(PackageStatus status) => Status = status;
+
+    public void UpdateFrom(Package source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Rename(source.PackageNumber);
+        SetStatus(source.Status);
+    }
 
     public Result<Package> CompleteSorting()
     {

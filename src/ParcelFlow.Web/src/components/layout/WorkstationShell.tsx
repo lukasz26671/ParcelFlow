@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 type WorkstationShellProps = {
   title: string
-  exitTo?: '/work' | '/'
+  exitTo?: '/work' | '/' | '/work/shipping'
   children?: ReactNode
 }
 

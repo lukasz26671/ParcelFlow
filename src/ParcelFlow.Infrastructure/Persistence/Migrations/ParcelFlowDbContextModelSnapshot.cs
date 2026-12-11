@@ -16,7 +16,7 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261122180630_AddExceptionReasonCodesAndPackageTypeIsActive";
+    public override string LastMigrationId => "20261211133331_AddShipmentSimulation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -30,7 +30,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.AuditEntry", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Action")
@@ -66,7 +65,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Carrier", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Code")
@@ -97,7 +95,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.ConveyorLine", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Code")
@@ -129,7 +126,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Customer", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("AddressLine1")
@@ -200,7 +196,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Employee", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Email")
@@ -239,7 +234,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.ExceptionCase", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid?>("AssignedEmployeeId")
@@ -301,7 +295,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.ExceptionReasonCode", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Code")
@@ -330,7 +323,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Order", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("CustomerId")
@@ -372,7 +364,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.OrderItem", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("OrderId")
@@ -404,7 +395,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Package", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("OrderId")
@@ -461,7 +451,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.PackageItem", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("OrderItemId")
@@ -489,7 +478,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.PackageType", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Code")
@@ -534,7 +522,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.PackingStation", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid?>("AssignedEmployeeId")
@@ -566,7 +553,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Product", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsActive")
@@ -606,7 +592,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.ProductCategory", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Code")
@@ -634,7 +619,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Shipment", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("CarrierId")
@@ -687,7 +671,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ParcelFlow.Domain.Entities.ShipmentEvent", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid?>("EmployeeId")
@@ -717,10 +700,160 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ShipmentEvents");
             });
 
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.ShipmentSimulationDecisionLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("ExceptionCaseId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Scenario")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<long>("Seed")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("ShipmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("StatusAfter")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("StatusBefore")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("TrackingNumber")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("TurnId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<long>("TurnNumber")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("VirtualTimeUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExceptionCaseId");
+
+                b.HasIndex("ShipmentId");
+
+                b.HasIndex("TurnId");
+
+                b.HasIndex("RunId", "TurnNumber", "ShipmentId")
+                    .IsUnique();
+
+                b.ToTable("ShipmentSimulationDecisionLogs");
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.ShipmentSimulationRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("CurrentVirtualDateUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("DeliveredCount")
+                    .HasColumnType("int");
+
+                b.Property<int>("ExceptionCount")
+                    .HasColumnType("int");
+
+                b.Property<string>("LastCompletedTurnId")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(1024)
+                    .HasColumnType("nvarchar(1024)");
+
+                b.Property<string>("LeaseOwner")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<DateTimeOffset?>("LeaseUntilUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("MaxShipmentsPerTick")
+                    .HasColumnType("int");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<DateTimeOffset?>("RangeFromUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("RangeToUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("ReturnedCount")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<long>("Seed")
+                    .HasColumnType("bigint");
+
+                b.Property<double>("SpeedMultiplier")
+                    .HasColumnType("float");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<long>("StepsCompleted")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("TurnNumber")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.ToTable("ShipmentSimulationRuns");
+            });
+
         modelBuilder.Entity("ParcelFlow.Domain.Entities.SortingZone", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Code")
@@ -928,6 +1061,32 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Shipment");
             });
 
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.ShipmentSimulationDecisionLog", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.ExceptionCase", "ExceptionCase")
+                    .WithMany()
+                    .HasForeignKey("ExceptionCaseId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("ParcelFlow.Domain.Entities.ShipmentSimulationRun", "Run")
+                    .WithMany("DecisionLogs")
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ParcelFlow.Domain.Entities.Shipment", "Shipment")
+                    .WithMany()
+                    .HasForeignKey("ShipmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ExceptionCase");
+
+                b.Navigation("Run");
+
+                b.Navigation("Shipment");
+            });
+
         modelBuilder.Entity("ParcelFlow.Domain.Entities.SortingZone", b =>
             {
                 b.HasOne("ParcelFlow.Domain.Entities.ConveyorLine", "ConveyorLine")
@@ -1016,6 +1175,11 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Events");
 
                 b.Navigation("ExceptionCases");
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.ShipmentSimulationRun", b =>
+            {
+                b.Navigation("DecisionLogs");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.SortingZone", b =>

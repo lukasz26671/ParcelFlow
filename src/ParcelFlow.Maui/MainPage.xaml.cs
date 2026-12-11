@@ -11,7 +11,6 @@ public partial class MainPage : ContentPage
 	{
 		try
 		{
-			// Wait for the packaged React bundle to settle before reading the origin.
 			await Task.Delay(1500);
 			var origin = await RootWebView.EvaluateJavaScriptAsync("window.location.origin");
 			origin = origin?.Trim().Trim('"');

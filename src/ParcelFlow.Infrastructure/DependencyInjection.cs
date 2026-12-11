@@ -3,10 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Common.Numbering;
+using ParcelFlow.Application.Configuration;
 using ParcelFlow.Infrastructure.Auditing;
 using ParcelFlow.Infrastructure.Documents;
 using ParcelFlow.Infrastructure.Numbering;
 using ParcelFlow.Infrastructure.Persistence;
+using ParcelFlow.Infrastructure.Simulation;
 
 namespace ParcelFlow.Infrastructure;
 
@@ -36,9 +38,17 @@ public static class DependencyInjection
         services.AddScoped<ReferenceDataSeeder>();
         services.AddScoped<DemoDataSeeder>();
 
+        var workerEnabledRaw = configuration[$"{ShipmentSimulationOptions.SectionName}:WorkerEnabled"];
+        var workerEnabled = !string.Equals(workerEnabledRaw, "false", StringComparison.OrdinalIgnoreCase);
+        if (workerEnabled)
+        {
+            services.AddHostedService<ShipmentSimulationWorker>();
+        }
+
         services.AddHealthChecks()
             .AddCheck<ParcelFlowDbContextHealthCheck>("sqlserver", tags: ["ready", "db"]);
 
         return services;
     }
 }
+

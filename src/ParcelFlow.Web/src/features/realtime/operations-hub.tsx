@@ -9,6 +9,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import * as signalR from '@microsoft/signalr'
 import { toast } from 'sonner'
+import { invalidateForEntity } from '@/features/realtime/invalidate-for-entity'
 import { useSession } from '@/features/session/SessionProvider'
 import { demoPersonaHeaders, demoSignalRAccessToken } from '@/lib/demo-persona'
 
@@ -54,7 +55,7 @@ export function OperationsHubProvider({ children }: { children: ReactNode }) {
     }
 
     connection.on('operationsChanged', (payload: { entityType?: string; action?: string }) => {
-      void queryClient.invalidateQueries()
+      invalidateForEntity(queryClient, payload?.entityType)
       if (payload?.entityType && payload.action === 'Created') {
         toast.message('Lista odświeżona')
       }

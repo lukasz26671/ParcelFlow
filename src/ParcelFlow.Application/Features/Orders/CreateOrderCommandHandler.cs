@@ -75,32 +75,19 @@ public sealed class CreateOrderCommandHandler(
                 ErrorCodes.OrderNumberConflict);
         }
 
-        var orderId = OrderId.New();
         var now = DateTimeOffset.UtcNow;
         var orderItems = new List<OrderItem>(command.Items.Count);
+        var order = Order.Create(
+            customer.Id,
+            orderNumber,
+            now,
+            string.IsNullOrWhiteSpace(command.Notes) ? null : command.Notes.Trim());
 
         foreach (var item in command.Items)
         {
             var product = products[item.ProductId];
-            orderItems.Add(new OrderItem
-            {
-                Id = OrderItemId.New(),
-                OrderId = orderId,
-                ProductId = product.Id,
-                Quantity = item.Quantity,
-                UnitPrice = product.UnitPrice,
-            });
+            orderItems.Add(OrderItem.Create(order.Id, product.Id, item.Quantity, product.UnitPrice));
         }
-
-        var order = new Order
-        {
-            Id = orderId,
-            CustomerId = customer.Id,
-            OrderNumber = orderNumber,
-            OrderedAtUtc = now,
-            Status = OrderStatus.Received,
-            Notes = string.IsNullOrWhiteSpace(command.Notes) ? null : command.Notes.Trim(),
-        };
 
         db.Orders.Add(order);
         db.OrderItems.AddRange(orderItems);

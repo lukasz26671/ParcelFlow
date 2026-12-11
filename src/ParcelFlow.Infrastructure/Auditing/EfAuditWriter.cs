@@ -14,15 +14,12 @@ public sealed class EfAuditWriter(ParcelFlowDbContext db) : IAuditWriter
         string summary,
         CancellationToken cancellationToken = default)
     {
-        db.AuditEntries.Add(new AuditEntry
-        {
-            Id = AuditEntryId.New(),
-            OccurredAtUtc = DateTimeOffset.UtcNow,
-            EntityType = entityType,
-            EntityId = entityId,
-            Action = action,
-            Summary = summary.Length <= 512 ? summary : summary[..512],
-        });
+        db.AuditEntries.Add(AuditEntry.Create(
+            entityType,
+            entityId,
+            action,
+            summary.Length <= 512 ? summary : summary[..512],
+            DateTimeOffset.UtcNow));
         await db.SaveChangesAsync(cancellationToken);
     }
 }

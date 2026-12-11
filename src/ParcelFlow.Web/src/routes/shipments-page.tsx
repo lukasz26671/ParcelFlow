@@ -5,7 +5,7 @@ import { createColumnHelper, type SortingState } from '@tanstack/react-table'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { LayoutGrid, MoreHorizontal, Plus, Truck } from 'lucide-react'
+import { FlaskConical, LayoutGrid, MoreHorizontal, Plus, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import { DocumentActivityTimeline } from '@/components/DocumentActivityTimeline'
 import { DocumentHeader } from '@/components/DocumentHeader'
@@ -16,6 +16,8 @@ import { ListToolbar } from '@/components/ListToolbar'
 import { LookupCombobox } from '@/components/LookupCombobox'
 import { PageHeader } from '@/components/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge'
+import { useSession } from '@/features/session/SessionProvider'
+import { Permissions } from '@/features/session/types'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -77,6 +79,8 @@ const statusChips = [
 export function ShipmentsPage() {
   const queryClient = useQueryClient()
   const { openDiagnostics } = useErrorPresenter()
+  const { hasPermission } = useSession()
+  const canSimulate = hasPermission(Permissions.ShipmentsSimulate)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -296,6 +300,14 @@ export function ShipmentsPage() {
                 Tryb tablet
               </Link>
             </Button>
+            {canSimulate ? (
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <Link to="/work/shipping-simulator">
+                  <FlaskConical className="size-4" />
+                  Symulator
+                </Link>
+              </Button>
+            ) : null}
             <Button type="button" size="sm" onClick={openCreate}>
               <Plus className="size-4" />
               Nowa wysyłka

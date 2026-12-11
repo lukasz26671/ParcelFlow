@@ -6,17 +6,52 @@ namespace ParcelFlow.Domain.Entities;
 
 public sealed class Order
 {
-    public OrderId Id { get; set; }
-    public required string OrderNumber { get; set; }
-    public CustomerId CustomerId { get; set; }
-    public OrderStatus Status { get; set; } = OrderStatus.Received;
-    public DateTimeOffset OrderedAtUtc { get; set; }
-    public string? Notes { get; set; }
-    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+    private Order()
+    {
+    }
 
-    public Customer Customer { get; set; } = null!;
-    public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
-    public ICollection<Package> Packages { get; set; } = new List<Package>();
+    public OrderId Id { get; private set; }
+    public string OrderNumber { get; private set; } = string.Empty;
+    public CustomerId CustomerId { get; private set; }
+    public OrderStatus Status { get; private set; } = OrderStatus.Received;
+    public DateTimeOffset OrderedAtUtc { get; private set; }
+    public string? Notes { get; private set; }
+    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
+
+    public Customer Customer { get; private set; } = null!;
+    public ICollection<OrderItem> Items { get; private set; } = new List<OrderItem>();
+    public ICollection<Package> Packages { get; private set; } = new List<Package>();
+
+    public static Order Create(
+        CustomerId customerId,
+        string orderNumber,
+        DateTimeOffset orderedAtUtc,
+        string? notes,
+        OrderStatus status = OrderStatus.Received,
+        OrderId? id = null) =>
+        new()
+        {
+            Id = id ?? OrderId.New(),
+            CustomerId = customerId,
+            OrderNumber = orderNumber,
+            OrderedAtUtc = orderedAtUtc,
+            Notes = notes,
+            Status = status,
+        };
+
+    public void UpdateNotes(string? notes) => Notes = notes;
+
+    public void Rename(string orderNumber) => OrderNumber = orderNumber;
+
+    public void SetStatus(OrderStatus status) => Status = status;
+
+    public void UpdateFrom(Order source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Rename(source.OrderNumber);
+        UpdateNotes(source.Notes);
+        SetStatus(source.Status);
+    }
 
     public Result<Order> ApplyPackingProgress(IReadOnlyDictionary<OrderItemId, int> packedByLine)
     {

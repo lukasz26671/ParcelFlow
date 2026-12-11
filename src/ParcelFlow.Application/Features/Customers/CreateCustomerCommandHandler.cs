@@ -36,20 +36,17 @@ public sealed class CreateCustomerCommandHandler(
                 ErrorCodes.CustomerCodeConflict);
         }
 
-        var customer = new Customer
-        {
-            Id = CustomerId.New(),
-            Code = code,
-            Name = command.Name.Trim(),
-            Email = NormalizeOptional(command.Email),
-            Phone = NormalizeOptional(command.Phone),
-            AddressLine1 = NormalizeOptional(command.AddressLine1),
-            City = NormalizeOptional(command.City),
-            PostalCode = NormalizeOptional(command.PostalCode),
-            Country = NormalizeOptional(command.Country),
-            IsActive = command.IsActive,
-            CreatedAtUtc = DateTimeOffset.UtcNow,
-        };
+        var customer = Customer.Create(
+            code,
+            command.Name.Trim(),
+            NormalizeOptional(command.Email),
+            NormalizeOptional(command.Phone),
+            NormalizeOptional(command.AddressLine1),
+            NormalizeOptional(command.City),
+            NormalizeOptional(command.PostalCode),
+            NormalizeOptional(command.Country),
+            command.IsActive,
+            DateTimeOffset.UtcNow);
 
         db.Customers.Add(customer);
         await db.SaveChangesAsync(cancellationToken);

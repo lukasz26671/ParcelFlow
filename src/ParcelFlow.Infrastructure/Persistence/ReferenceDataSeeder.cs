@@ -40,13 +40,7 @@ public sealed class ReferenceDataSeeder(
             }
 
             // Insert-only: do not overwrite Name/IsActive on existing catalogue rows.
-            dbContext.ExceptionReasonCodes.Add(new ExceptionReasonCode
-            {
-                Id = ExceptionReasonCodeId.New(),
-                Code = code,
-                Name = name,
-                IsActive = true,
-            });
+            dbContext.ExceptionReasonCodes.Add(ExceptionReasonCode.Create(code, name));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

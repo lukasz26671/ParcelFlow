@@ -42,14 +42,14 @@ public sealed class PackageFulfillmentTests
         Assert.Equal(PackageStatus.Shipped, package.Status);
     }
 
-    private static Package CreatePackage(PackageStatus status) => new()
-    {
-        Id = PackageId.New(),
-        PackageNumber = "PAC-TEST",
-        OrderId = OrderId.New(),
-        PackageTypeId = PackageTypeId.New(),
-        PackingStationId = PackingStationId.New(),
-        PackedByEmployeeId = EmployeeId.New(),
-        Status = status,
-    };
+    private static Package CreatePackage(PackageStatus status) =>
+        Package.Create(
+            "PAC-TEST",
+            OrderId.New(),
+            PackageTypeId.New(),
+            PackingStationId.New(),
+            EmployeeId.New(),
+            status,
+            null,
+            null);
 }

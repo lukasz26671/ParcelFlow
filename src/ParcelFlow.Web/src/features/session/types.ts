@@ -34,6 +34,7 @@ export const Permissions = {
   SortationAssign: 'Sortation.Assign',
   ShipmentsRead: 'Shipments.Read',
   ShipmentsCreate: 'Shipments.Create',
+  ShipmentsSimulate: 'Shipments.Simulate',
   IncidentsRead: 'Incidents.Read',
   IncidentsCreate: 'Incidents.Create',
   IncidentsResolve: 'Incidents.Resolve',

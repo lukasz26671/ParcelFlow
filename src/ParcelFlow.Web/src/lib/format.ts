@@ -12,3 +12,10 @@ export function formatDateTime(value: string) {
 export function formatDate(value: string) {
   return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' }).format(new Date(value))
 }
+
+export function formatNumber(value: number, fractionDigits = 0) {
+  return value.toLocaleString('pl-PL', {
+    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits: 0,
+  })
+}

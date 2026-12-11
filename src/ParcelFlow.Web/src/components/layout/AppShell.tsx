@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Boxes,
   ClipboardList,
+  FlaskConical,
   LayoutDashboard,
   LayoutGrid,
   Package,
@@ -68,6 +69,7 @@ const primaryNav: NavItem[] = [
 const toolNav: NavItem[] = [
   { to: '/work', label: 'Workspace', icon: LayoutGrid },
   { to: '/work/supervisor', label: 'Nadzór', icon: ClipboardList },
+  { to: '/work/shipping-simulator', label: 'Symulator wysyłek', icon: FlaskConical },
   { to: '/reports', label: 'Raporty', icon: ClipboardList },
   { to: '/system', label: 'System', icon: Stethoscope },
   { to: '/settings', label: 'Ustawienia', icon: Settings },

@@ -12,6 +12,7 @@ public static class Permissions
     public const string SortationAssign = "Sortation.Assign";
     public const string ShipmentsRead = "Shipments.Read";
     public const string ShipmentsCreate = "Shipments.Create";
+    public const string ShipmentsSimulate = "Shipments.Simulate";
     public const string IncidentsRead = "Incidents.Read";
     public const string IncidentsCreate = "Incidents.Create";
     public const string IncidentsResolve = "Incidents.Resolve";
@@ -32,6 +33,7 @@ public static class Permissions
         SortationAssign,
         ShipmentsRead,
         ShipmentsCreate,
+        ShipmentsSimulate,
         IncidentsRead,
         IncidentsCreate,
         IncidentsResolve,

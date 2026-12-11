@@ -9,43 +9,29 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 
-		<!-- Display name -->
 		<ApplicationTitle>ParcelFlow</ApplicationTitle>
-
-		<!-- App Identifier -->
 		<ApplicationId>com.companyname.parcelflow.maui</ApplicationId>
-
-		<!-- Versions -->
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-		<!-- Packaged Windows (MSIX): keeps Rider Solution View clean. Requires Windows Developer Mode to run. -->
 		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
 
-		<!--
-		  Debug runs unpackaged so Rider/dotnet pick up fresh HybridWebView assets every build.
-		  MSIX (same ApplicationVersion) often keeps a stale installed AppX wwwroot.
-		-->
+		<!-- Unpackaged Debug: HybridWebView reads bin/.../wwwroot next to the exe. -->
 		<WindowsPackageType Condition="'$(Configuration)' == 'Debug'">None</WindowsPackageType>
+		<!-- Rider/VS must not skip MSBuild (that also skips npm packaging). -->
+		<DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+		<ApplicationVersion Condition="'$(Configuration)' == 'Debug'">$([System.DateTime]::UtcNow.ToString('yyMMddHH'))</ApplicationVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-
-		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
-
-		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
 		<MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="222,185" />
-
-		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />
-
-		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+		<!-- Default Raw assets. wwwroot is re-declared in BuildReactForMaui with explicit LogicalName. -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
@@ -54,16 +40,12 @@
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
 	</ItemGroup>
 
-	<!--
-	  HybridWebView serves Resources/Raw/wwwroot (HybridRoot=wwwroot).
-	  Rebuild that bundle whenever MAUI builds. Escape hatch: -p:SkipMauiWebBuild=true
-	-->
 	<PropertyGroup>
 		<MauiWebProjectDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\ParcelFlow.Web'))</MauiWebProjectDir>
+		<MauiWwwrootDir>$(MSBuildProjectDirectory)\Resources\Raw\wwwroot</MauiWwwrootDir>
 		<BuildDependsOn>BuildReactForMaui;$(BuildDependsOn)</BuildDependsOn>
 	</PropertyGroup>
 
-	<!-- Rider / VS: React edits must invalidate the MAUI project up-to-date check. -->
 	<ItemGroup>
 		<UpToDateCheckInput Include="$(MauiWebProjectDir)\package.json" />
 		<UpToDateCheckInput Include="$(MauiWebProjectDir)\package-lock.json" />
@@ -73,19 +55,29 @@
 		<UpToDateCheckInput Include="$(MauiWebProjectDir)\.env.maui" />
 		<UpToDateCheckInput Include="$(MauiWebProjectDir)\src\**\*" />
 		<UpToDateCheckInput Include="$(MauiWebProjectDir)\scripts\**\*" />
-		<!-- Visible=false keeps Solution View clean while still tracking timestamps. -->
 		<None Include="$(MauiWebProjectDir)\src\**\*" Link="WebTracked\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
 		<None Include="$(MauiWebProjectDir)\package.json" Link="WebTracked\package.json" Visible="false" />
 		<None Include="$(MauiWebProjectDir)\vite.config.ts" Link="WebTracked\vite.config.ts" Visible="false" />
 		<None Include="$(MauiWebProjectDir)\.env.maui" Link="WebTracked\.env.maui" Visible="false" Condition="Exists('$(MauiWebProjectDir)\.env.maui')" />
 	</ItemGroup>
+
 	<ItemGroup>
-	  <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
+		<ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
 	</ItemGroup>
 
+	<!-- 1) Rebuild React into Resources/Raw/wwwroot before MauiAsset packaging. -->
 	<Target Name="BuildReactForMaui"
 	        BeforeTargets="PrepareForBuild;_ComputeAppxPackagePayload;GetPackagingOutputs"
 	        Condition="'$(DesignTimeBuild)' != 'true' AND '$(SkipMauiWebBuild)' != 'true'">
+		<!--
+		  Rider often leaves ParcelFlow.Maui.exe running. That locks the apphost copy and the
+		  WebView2 profile folder — rebuild then looks "successful" in the UI sense but the
+		  binary/wwwroot never update. Kill it first (Debug only).
+		-->
+		<Exec
+			Condition="'$(Configuration)' == 'Debug'"
+			Command="cmd /c &quot;taskkill /F /IM ParcelFlow.Maui.exe /T &gt;nul 2&gt;&amp;1 &amp; exit /b 0&quot;" />
+
 		<Error
 			Text="ParcelFlow.Web was not found at '$(MauiWebProjectDir)'. Cannot package React UI for HybridWebView."
 			Condition="!Exists('$(MauiWebProjectDir)\package.json')" />
@@ -93,21 +85,57 @@
 		<Exec WorkingDirectory="$(MauiWebProjectDir)" Command="npm run build:maui" />
 
 		<!--
-		  Include path Resources\Raw\wwwroot\** yields empty RecursiveDir for files in wwwroot itself.
-		  Force LogicalName under wwwroot\ so HybridRoot="wwwroot" resolves the new bundle
-		  (not a stale AppX\wwwroot left from an earlier layout).
+		  Glob from wwwroot\** makes RecursiveDir empty for index.html — prefix wwwroot\ explicitly
+		  so HybridRoot="wwwroot" resolves correctly on Windows.
 		-->
 		<ItemGroup>
-			<_MauiPackagedWeb Include="Resources\Raw\wwwroot\**\*" />
+			<_MauiPackagedWeb Include="$(MauiWwwrootDir)\**\*" />
 			<MauiAsset Remove="Resources\Raw\wwwroot\**" />
+			<MauiAsset Remove="$(MauiWwwrootDir)\**" />
 			<MauiAsset Include="@(_MauiPackagedWeb)">
 				<LogicalName>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
 			</MauiAsset>
 		</ItemGroup>
+	</Target>
 
-		<!-- Drop stale hashed bundles from previous AppX / unpackaged outputs. -->
-		<RemoveDir Directories="$(OutDir)AppX\wwwroot" Condition="Exists('$(OutDir)AppX\wwwroot')" />
-		<RemoveDir Directories="$(OutDir)wwwroot" Condition="Exists('$(OutDir)wwwroot')" />
+	<!--
+	  2) After Build: force-mirror wwwroot next to the exe and kill stale AppX / WebView2 caches.
+	  MauiAsset copy can leave hashed orphans; WebView2 then serves old UI from *.exe.WebView2.
+	-->
+	<Target Name="SyncMauiWwwrootToOutput"
+	        AfterTargets="Build"
+	        Condition="'$(DesignTimeBuild)' != 'true' AND '$(SkipMauiWebBuild)' != 'true'">
+		<Error
+			Text="Missing packaged React at '$(MauiWwwrootDir)\index.html'. BuildReactForMaui did not produce wwwroot."
+			Condition="!Exists('$(MauiWwwrootDir)\index.html')" />
+
+		<PropertyGroup>
+			<_MauiOutRoot>$([System.IO.Path]::GetFullPath('$(OutDir)'))</_MauiOutRoot>
+			<_MauiOutWwwroot>$(_MauiOutRoot)wwwroot</_MauiOutWwwroot>
+		</PropertyGroup>
+
+		<RemoveDir Directories="$(_MauiOutWwwroot)" Condition="Exists('$(_MauiOutWwwroot)')" />
+		<RemoveDir Directories="$(_MauiOutRoot)AppX" Condition="Exists('$(_MauiOutRoot)AppX')" />
+
+		<ItemGroup>
+			<_MauiWebOut Include="$(MauiWwwrootDir)\**\*" />
+		</ItemGroup>
+		<Copy
+			SourceFiles="@(_MauiWebOut)"
+			DestinationFiles="@(_MauiWebOut->'$(_MauiOutWwwroot)\%(RecursiveDir)%(Filename)%(Extension)')"
+			SkipUnchangedFiles="false"
+			OverwriteReadOnlyFiles="true" />
+
+		<Exec
+			IgnoreExitCode="true"
+			Command="powershell -NoProfile -Command &quot;Get-ChildItem -LiteralPath '$(_MauiOutRoot.TrimEnd('\'))' -Directory -Filter '*.WebView2' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue&quot;" />
+
+		<Message Importance="High" Text="HybridWebView output wwwroot synced → $(_MauiOutWwwroot)" />
+		<Exec
+			Command="powershell -NoProfile -Command &quot;(Select-String -Path '$(_MauiOutWwwroot)\index.html' -Pattern 'assets/index-[^\&quot;]+').Line.Trim()&quot;" />
+
+		<MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
+		<Touch Files="$(IntermediateOutputPath)maui-web.stamp" AlwaysCreate="true" />
 	</Target>
 
 </Project>

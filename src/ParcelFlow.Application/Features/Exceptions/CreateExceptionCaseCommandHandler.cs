@@ -111,19 +111,15 @@ public sealed class CreateExceptionCaseCommandHandler(
         }
 
         var notes = string.IsNullOrWhiteSpace(command.Notes) ? null : command.Notes.Trim();
-        var exceptionCase = new ExceptionCase
-        {
-            Id = ExceptionCaseId.New(),
-            CaseNumber = caseNumber,
-            PackageId = command.PackageId,
-            ShipmentId = command.ShipmentId,
-            AssignedEmployeeId = command.AssignedEmployeeId,
-            ExceptionReasonCodeId = reason.Id,
-            Status = ExceptionCaseStatus.Open,
-            Reason = reason.Name,
-            Notes = notes,
-            OpenedAtUtc = DateTimeOffset.UtcNow,
-        };
+        var exceptionCase = ExceptionCase.Open(
+            caseNumber,
+            reason.Id,
+            reason.Name,
+            DateTimeOffset.UtcNow,
+            command.PackageId,
+            command.ShipmentId,
+            command.AssignedEmployeeId,
+            notes);
 
         db.ExceptionCases.Add(exceptionCase);
         await db.SaveChangesAsync(cancellationToken);

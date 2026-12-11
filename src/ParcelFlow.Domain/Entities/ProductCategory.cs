@@ -4,10 +4,40 @@ namespace ParcelFlow.Domain.Entities;
 
 public sealed class ProductCategory
 {
-    public ProductCategoryId Id { get; set; }
-    public required string Code { get; set; }
-    public required string Name { get; set; }
-    public string? Description { get; set; }
+    private ProductCategory()
+    {
+    }
 
-    public ICollection<Product> Products { get; set; } = new List<Product>();
+    public ProductCategoryId Id { get; private set; }
+    public string Code { get; private set; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
+
+    public ICollection<Product> Products { get; private set; } = new List<Product>();
+
+    public static ProductCategory Create(
+        string code,
+        string name,
+        string? description,
+        ProductCategoryId? id = null) =>
+        new()
+        {
+            Id = id ?? ProductCategoryId.New(),
+            Code = code,
+            Name = name,
+            Description = description,
+        };
+
+    public void UpdateDetails(string code, string name, string? description)
+    {
+        Code = code;
+        Name = name;
+        Description = description;
+    }
+
+    public void UpdateFrom(ProductCategory source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        UpdateDetails(source.Code, source.Name, source.Description);
+    }
 }

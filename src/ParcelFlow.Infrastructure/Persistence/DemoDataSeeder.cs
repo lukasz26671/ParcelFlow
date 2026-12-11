@@ -46,160 +46,115 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
             return;
         }
 
-        var customer = new Customer
-        {
-            Id = CustomerId,
-            Code = "K00001",
-            Name = "Nordic Trade Sp. z o.o.",
-            Email = "zamowienia@nordic-trade.pl",
-            Phone = "+48 22 345 67 89",
-            AddressLine1 = "ul. Logistyczna 18",
-            City = "Warszawa",
-            PostalCode = "02-822",
-            Country = "PL",
-            CreatedAtUtc = DateTimeOffset.Parse("2026-01-01T08:00:00Z"),
-        };
+        var customer = Customer.Create(
+            "K00001",
+            "Nordic Trade Sp. z o.o.",
+            "zamowienia@nordic-trade.pl",
+            "+48 22 345 67 89",
+            "ul. Logistyczna 18",
+            "Warszawa",
+            "02-822",
+            "PL",
+            true,
+            DateTimeOffset.Parse("2026-01-01T08:00:00Z"),
+            CustomerId);
 
-        var employee = new Employee
-        {
-            Id = EmployeeId,
-            EmployeeNumber = "P001",
-            FirstName = "Anna",
-            LastName = "Kowalska",
-            Email = "anna.kowalska@parcelflow.pl",
-            HiredOn = new DateOnly(2024, 3, 1),
-        };
+        var employee = Employee.Create(
+            "P001",
+            "Anna",
+            "Kowalska",
+            "anna.kowalska@parcelflow.pl",
+            new DateOnly(2024, 3, 1),
+            id: EmployeeId);
 
         var operators = CreateDemoOperatorEmployees();
         var categories = CreateDemoProductCategories();
 
-        var carrier = new Carrier
-        {
-            Id = CarrierId,
-            Code = "DPD",
-            Name = "DPD Polska",
-            TrackingUrlTemplate = "https://track.dpd.com.pl/?parcelNumber={trackingNumber}",
-        };
+        var carrier = Carrier.Create(
+            "DPD",
+            "DPD Polska",
+            "https://track.dpd.com.pl/?parcelNumber={trackingNumber}",
+            id: CarrierId);
 
-        var packageType = new PackageType
-        {
-            Id = PackageTypeId,
-            Code = "KRT-M",
-            Name = "Karton M",
-            LengthCm = 40,
-            WidthCm = 30,
-            HeightCm = 20,
-            MaxWeightKg = 15,
-            IsActive = true,
-        };
+        var packageType = PackageType.Create(
+            "KRT-M",
+            "Karton M",
+            40,
+            30,
+            20,
+            15,
+            id: PackageTypeId);
 
-        var conveyor = new ConveyorLine
-        {
-            Id = ConveyorLineId,
-            Code = "L1",
-            Name = "Linia 1 — sortowanie krajowe",
-            Status = ConveyorLineStatus.Idle,
-        };
+        var conveyor = ConveyorLine.Create(
+            "L1",
+            "Linia 1 — sortowanie krajowe",
+            id: ConveyorLineId);
 
-        var product = new Product
-        {
-            Id = ProductId,
-            Sku = "RTR-AX1800",
-            Name = "Router Wi-Fi 6 AX1800",
-            ProductCategoryId = CategoryId,
-            UnitPrice = 249.99m,
-            WeightKg = 0.850m,
-        };
+        var product = Product.Create(
+            "RTR-AX1800",
+            "Router Wi-Fi 6 AX1800",
+            CategoryId,
+            249.99m,
+            0.850m,
+            id: ProductId);
 
-        var order = new Order
-        {
-            Id = OrderId,
-            OrderNumber = "ZAM-2026-000001",
-            CustomerId = CustomerId,
-            Status = OrderStatus.Packed,
-            OrderedAtUtc = DateTimeOffset.Parse("2026-01-02T09:15:00Z"),
-            Notes = "Dostawa do magazynu centralnego",
-        };
+        var order = Order.Create(
+            CustomerId,
+            "ZAM-2026-000001",
+            DateTimeOffset.Parse("2026-01-02T09:15:00Z"),
+            "Dostawa do magazynu centralnego",
+            OrderStatus.Packed,
+            OrderId);
 
-        var orderItem = new OrderItem
-        {
-            Id = OrderItemId,
-            OrderId = OrderId,
-            ProductId = ProductId,
-            Quantity = 2,
-            UnitPrice = 249.99m,
-        };
+        var orderItem = OrderItem.Create(OrderId, ProductId, 2, 249.99m, OrderItemId);
 
-        var station = new PackingStation
-        {
-            Id = PackingStationId,
-            Code = "ST-1",
-            Name = "Stanowisko 1",
-            AssignedEmployeeId = EmployeeId,
-        };
+        var station = PackingStation.Create("ST-1", "Stanowisko 1", EmployeeId, id: PackingStationId);
 
-        var package = new Package
-        {
-            Id = PackageId,
-            PackageNumber = "PAC-2026-000001",
-            OrderId = OrderId,
-            PackageTypeId = PackageTypeId,
-            PackingStationId = PackingStationId,
-            PackedByEmployeeId = EmployeeId,
-            Status = PackageStatus.ReadyForHandover,
-            WeightKg = 1.700m,
-            PackedAtUtc = DateTimeOffset.Parse("2026-01-02T10:05:00Z"),
-        };
+        var package = Package.Create(
+            "PAC-2026-000001",
+            OrderId,
+            PackageTypeId,
+            PackingStationId,
+            EmployeeId,
+            PackageStatus.ReadyForHandover,
+            1.700m,
+            DateTimeOffset.Parse("2026-01-02T10:05:00Z"),
+            PackageId);
 
-        var packageItem = new PackageItem
-        {
-            Id = PackageItemId,
-            PackageId = PackageId,
-            OrderItemId = OrderItemId,
-            Quantity = 2,
-        };
+        var packageItem = PackageItem.Create(PackageId, OrderItemId, 2, PackageItemId);
 
-        var zone = new SortingZone
-        {
-            Id = SortingZoneId,
-            Code = "PL-1",
-            Name = "Strefa PL — mazowieckie",
-            ConveyorLineId = ConveyorLineId,
-            SortOrder = 1,
-        };
+        var zone = SortingZone.Create(
+            "PL-1",
+            "Strefa PL — mazowieckie",
+            ConveyorLineId,
+            1,
+            SortingZoneId);
 
-        var shipment = new Shipment
-        {
-            Id = ShipmentId,
-            TrackingNumber = "152600000001",
-            PackageId = PackageId,
-            CarrierId = CarrierId,
-            SortingZoneId = SortingZoneId,
-            Status = ShipmentStatus.Created,
-        };
+        var shipment = Shipment.Create(
+            "152600000001",
+            PackageId,
+            CarrierId,
+            SortingZoneId,
+            id: ShipmentId);
 
-        var shipmentEvent = new ShipmentEvent
-        {
-            Id = ShipmentEventId,
-            ShipmentId = ShipmentId,
-            EmployeeId = EmployeeId,
-            EventType = ShipmentEventType.Created,
-            OccurredAtUtc = DateTimeOffset.Parse("2026-01-02T10:20:00Z"),
-            Notes = "Przygotowano do przekazania kurierowi",
-        };
+        var shipmentEvent = ShipmentEvent.Create(
+            ShipmentId,
+            ShipmentEventType.Created,
+            DateTimeOffset.Parse("2026-01-02T10:20:00Z"),
+            "Przygotowano do przekazania kurierowi",
+            EmployeeId,
+            ShipmentEventId);
 
-        var exceptionCase = new ExceptionCase
-        {
-            Id = ExceptionCaseId,
-            CaseNumber = "WYJ-2026-000001",
-            PackageId = PackageId,
-            AssignedEmployeeId = EmployeeId,
-            ExceptionReasonCodeId = await RequireExceptionReasonIdAsync("DAMAGED_OUTER", cancellationToken),
-            Status = ExceptionCaseStatus.Open,
-            Reason = "Uszkodzone opakowanie zewnętrzne",
-            Notes = "Wymaga przepakowania",
-            OpenedAtUtc = DateTimeOffset.Parse("2026-01-02T11:00:00Z"),
-        };
+        var exceptionCase = ExceptionCase.Open(
+            "WYJ-2026-000001",
+            await RequireExceptionReasonIdAsync("DAMAGED_OUTER", cancellationToken),
+            "Uszkodzone opakowanie zewnętrzne",
+            DateTimeOffset.Parse("2026-01-02T11:00:00Z"),
+            PackageId,
+            null,
+            EmployeeId,
+            "Wymaga przepakowania",
+            ExceptionCaseId);
 
         dbContext.AddRange(
             customer,
@@ -227,41 +182,31 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
 
     private static IReadOnlyList<ProductCategory> CreateDemoProductCategories() =>
     [
-        new ProductCategory
-        {
-            Id = CategoryId,
-            Code = "ELEC",
-            Name = "Elektronika",
-            Description = "Urządzenia sieciowe i peryferia",
-        },
-        new ProductCategory
-        {
-            Id = CategoryAccessoriesId,
-            Code = "ACC",
-            Name = "Akcesoria",
-            Description = "Kable, uchwyty, zasilacze",
-        },
-        new ProductCategory
-        {
-            Id = CategoryOfficeId,
-            Code = "OFF",
-            Name = "Biuro",
-            Description = "Materiały i sprzęt biurowy",
-        },
-        new ProductCategory
-        {
-            Id = CategoryHomeId,
-            Code = "HOME",
-            Name = "Dom i ogród",
-            Description = "Artykuły gospodarstwa domowego",
-        },
-        new ProductCategory
-        {
-            Id = CategorySportsId,
-            Code = "SPORT",
-            Name = "Sport",
-            Description = "Sprzęt i odzież sportowa",
-        },
+        ProductCategory.Create(
+            "ELEC",
+            "Elektronika",
+            "Urządzenia sieciowe i peryferia",
+            CategoryId),
+        ProductCategory.Create(
+            "ACC",
+            "Akcesoria",
+            "Kable, uchwyty, zasilacze",
+            CategoryAccessoriesId),
+        ProductCategory.Create(
+            "OFF",
+            "Biuro",
+            "Materiały i sprzęt biurowy",
+            CategoryOfficeId),
+        ProductCategory.Create(
+            "HOME",
+            "Dom i ogród",
+            "Artykuły gospodarstwa domowego",
+            CategoryHomeId),
+        ProductCategory.Create(
+            "SPORT",
+            "Sport",
+            "Sprzęt i odzież sportowa",
+            CategorySportsId),
     ];
 
     /// <summary>Idempotent upsert of demo product categories for catalogue demos.</summary>
@@ -277,9 +222,7 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
                 continue;
             }
 
-            existing.Code = category.Code;
-            existing.Name = category.Name;
-            existing.Description = category.Description;
+            existing.UpdateFrom(category);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -287,42 +230,34 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
 
     private static IReadOnlyList<Employee> CreateDemoOperatorEmployees() =>
     [
-        new Employee
-        {
-            Id = EmployeeSorterId,
-            EmployeeNumber = "S001",
-            FirstName = "Piotr",
-            LastName = "Nowak",
-            Email = "piotr.nowak@parcelflow.pl",
-            HiredOn = new DateOnly(2024, 5, 12),
-        },
-        new Employee
-        {
-            Id = EmployeeShippingId,
-            EmployeeNumber = "W001",
-            FirstName = "Marta",
-            LastName = "Wiśniewska",
-            Email = "marta.wisniewska@parcelflow.pl",
-            HiredOn = new DateOnly(2023, 11, 2),
-        },
-        new Employee
-        {
-            Id = EmployeeSupervisorId,
-            EmployeeNumber = "K001",
-            FirstName = "Tomasz",
-            LastName = "Zieliński",
-            Email = "tomasz.zielinski@parcelflow.pl",
-            HiredOn = new DateOnly(2022, 8, 20),
-        },
-        new Employee
-        {
-            Id = EmployeeAdminId,
-            EmployeeNumber = "A001",
-            FirstName = "Ewa",
-            LastName = "Adamska",
-            Email = "ewa.adamska@parcelflow.pl",
-            HiredOn = new DateOnly(2021, 1, 15),
-        },
+        Employee.Create(
+            "S001",
+            "Piotr",
+            "Nowak",
+            "piotr.nowak@parcelflow.pl",
+            new DateOnly(2024, 5, 12),
+            id: EmployeeSorterId),
+        Employee.Create(
+            "W001",
+            "Marta",
+            "Wiśniewska",
+            "marta.wisniewska@parcelflow.pl",
+            new DateOnly(2023, 11, 2),
+            id: EmployeeShippingId),
+        Employee.Create(
+            "K001",
+            "Tomasz",
+            "Zieliński",
+            "tomasz.zielinski@parcelflow.pl",
+            new DateOnly(2022, 8, 20),
+            id: EmployeeSupervisorId),
+        Employee.Create(
+            "A001",
+            "Ewa",
+            "Adamska",
+            "ewa.adamska@parcelflow.pl",
+            new DateOnly(2021, 1, 15),
+            id: EmployeeAdminId),
     ];
 
     /// <summary>Idempotent upsert of demo operator employees for role-based workspace demos.</summary>
@@ -337,21 +272,19 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
                 continue;
             }
 
-            existing.EmployeeNumber = staff.EmployeeNumber;
-            existing.FirstName = staff.FirstName;
-            existing.LastName = staff.LastName;
-            existing.Email = staff.Email;
-            existing.HiredOn = staff.HiredOn;
-            existing.IsActive = true;
+            existing.UpdateFrom(staff);
         }
 
         var packer = await dbContext.Employees.FirstOrDefaultAsync(x => x.Id == EmployeeId, cancellationToken);
         if (packer is not null)
         {
-            packer.FirstName = "Anna";
-            packer.LastName = "Kowalska";
-            packer.EmployeeNumber = "P001";
-            packer.Email = "anna.kowalska@parcelflow.pl";
+            packer.UpdateFrom(Employee.Create(
+                "P001",
+                "Anna",
+                "Kowalska",
+                "anna.kowalska@parcelflow.pl",
+                packer.HiredOn,
+                id: EmployeeId));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -382,19 +315,11 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
             .FirstOrDefaultAsync(x => x.Series == series && x.PeriodYear == periodYear, cancellationToken);
         if (row is null)
         {
-            dbContext.DocumentNumberSeries.Add(new DocumentNumberSeries
-            {
-                Series = series,
-                PeriodYear = periodYear,
-                NextValue = next,
-            });
+            dbContext.DocumentNumberSeries.Add(DocumentNumberSeries.Create(series, periodYear, next));
             return;
         }
 
-        if (row.NextValue < next)
-        {
-            row.NextValue = next;
-        }
+        row.EnsureNextValueAtLeast(next);
     }
 
     private static async Task<long> MaxYearlySuffixAsync(
@@ -462,88 +387,145 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
         var customer = await dbContext.Customers.FirstOrDefaultAsync(x => x.Id == CustomerId, cancellationToken);
         if (customer is not null)
         {
-            customer.Code = "K00001";
-            customer.Name = "Nordic Trade Sp. z o.o.";
-            customer.Email = "zamowienia@nordic-trade.pl";
+            customer.UpdateFrom(Customer.Create(
+                "K00001",
+                "Nordic Trade Sp. z o.o.",
+                "zamowienia@nordic-trade.pl",
+                customer.Phone,
+                customer.AddressLine1,
+                customer.City,
+                customer.PostalCode,
+                customer.Country,
+                customer.IsActive,
+                customer.CreatedAtUtc,
+                CustomerId));
         }
 
         var employee = await dbContext.Employees.FirstOrDefaultAsync(x => x.Id == EmployeeId, cancellationToken);
         if (employee is not null)
         {
-            employee.EmployeeNumber = "P001";
-            employee.Email = "anna.kowalska@parcelflow.pl";
+            employee.UpdateFrom(Employee.Create(
+                "P001",
+                employee.FirstName,
+                employee.LastName,
+                "anna.kowalska@parcelflow.pl",
+                employee.HiredOn,
+                employee.IsActive,
+                EmployeeId));
         }
 
         var product = await dbContext.Products.FirstOrDefaultAsync(x => x.Id == ProductId, cancellationToken);
         if (product is not null)
         {
-            product.Sku = "RTR-AX1800";
-            product.Name = "Router Wi-Fi 6 AX1800";
+            product.UpdateFrom(Product.Create(
+                "RTR-AX1800",
+                "Router Wi-Fi 6 AX1800",
+                product.ProductCategoryId,
+                product.UnitPrice,
+                product.WeightKg,
+                product.IsActive,
+                ProductId));
         }
 
         var packageType = await dbContext.PackageTypes.FirstOrDefaultAsync(x => x.Id == PackageTypeId, cancellationToken);
         if (packageType is not null)
         {
-            packageType.Code = "KRT-M";
-            packageType.Name = "Karton M";
-            packageType.IsActive = true;
-            packageType.MaxWeightKg = 15;
+            packageType.UpdateFrom(PackageType.Create(
+                "KRT-M",
+                "Karton M",
+                packageType.LengthCm,
+                packageType.WidthCm,
+                packageType.HeightCm,
+                15,
+                isActive: true,
+                id: PackageTypeId));
         }
 
         var conveyor = await dbContext.ConveyorLines.FirstOrDefaultAsync(x => x.Id == ConveyorLineId, cancellationToken);
         if (conveyor is not null)
         {
-            conveyor.Code = "L1";
-            conveyor.Name = "Linia 1 — sortowanie krajowe";
-            conveyor.Status = ConveyorLineStatus.Idle;
+            conveyor.UpdateFrom(ConveyorLine.Create(
+                "L1",
+                "Linia 1 — sortowanie krajowe",
+                ConveyorLineStatus.Idle,
+                conveyor.IsActive,
+                ConveyorLineId));
         }
 
         var station = await dbContext.PackingStations.FirstOrDefaultAsync(x => x.Id == PackingStationId, cancellationToken);
         if (station is not null)
         {
-            station.Code = "ST-1";
-            station.Name = "Stanowisko 1";
+            station.UpdateFrom(PackingStation.Create(
+                "ST-1",
+                "Stanowisko 1",
+                station.AssignedEmployeeId,
+                station.IsActive,
+                PackingStationId));
         }
 
         var zone = await dbContext.SortingZones.FirstOrDefaultAsync(x => x.Id == SortingZoneId, cancellationToken);
         if (zone is not null)
         {
-            zone.Code = "PL-1";
-            zone.Name = "Strefa PL — mazowieckie";
+            zone.UpdateFrom(SortingZone.Create(
+                "PL-1",
+                "Strefa PL — mazowieckie",
+                zone.ConveyorLineId,
+                zone.SortOrder,
+                SortingZoneId));
         }
 
         var order = await dbContext.Orders.FirstOrDefaultAsync(x => x.Id == OrderId, cancellationToken);
         if (order is not null)
         {
-            order.OrderNumber = "ZAM-2026-000001";
-            order.Notes = "Dostawa do magazynu centralnego";
-            order.Status = OrderStatus.Packed;
+            order.UpdateFrom(Order.Create(
+                order.CustomerId,
+                "ZAM-2026-000001",
+                order.OrderedAtUtc,
+                "Dostawa do magazynu centralnego",
+                OrderStatus.Packed,
+                OrderId));
         }
 
         var package = await dbContext.Packages.FirstOrDefaultAsync(x => x.Id == PackageId, cancellationToken);
         if (package is not null)
         {
-            package.PackageNumber = "PAC-2026-000001";
-            package.Status = PackageStatus.ReadyForHandover;
+            package.UpdateFrom(Package.Create(
+                "PAC-2026-000001",
+                package.OrderId,
+                package.PackageTypeId,
+                package.PackingStationId,
+                package.PackedByEmployeeId,
+                PackageStatus.ReadyForHandover,
+                package.WeightKg,
+                package.PackedAtUtc,
+                PackageId));
         }
 
         var shipment = await dbContext.Shipments.FirstOrDefaultAsync(x => x.Id == ShipmentId, cancellationToken);
         if (shipment is not null)
         {
-            shipment.TrackingNumber = "152600000001";
-            shipment.Status = ShipmentStatus.Created;
-            shipment.SortingZoneId = SortingZoneId;
+            shipment.UpdateFrom(Shipment.Create(
+                "152600000001",
+                shipment.PackageId,
+                shipment.CarrierId,
+                SortingZoneId,
+                ShipmentStatus.Created,
+                ShipmentId));
         }
 
         var exceptionCase = await dbContext.ExceptionCases.FirstOrDefaultAsync(x => x.Id == ExceptionCaseId, cancellationToken);
         if (exceptionCase is not null)
         {
-            exceptionCase.CaseNumber = "WYJ-2026-000001";
-            exceptionCase.ExceptionReasonCodeId = await RequireExceptionReasonIdAsync("DAMAGED_OUTER", cancellationToken);
-            exceptionCase.Reason = "Uszkodzone opakowanie zewnętrzne";
-            exceptionCase.Notes = "Wymaga przepakowania";
-            exceptionCase.Status = ExceptionCaseStatus.Open;
-            exceptionCase.ResolvedAtUtc = null;
+            exceptionCase.UpdateFrom(ExceptionCase.Open(
+                "WYJ-2026-000001",
+                await RequireExceptionReasonIdAsync("DAMAGED_OUTER", cancellationToken),
+                "Uszkodzone opakowanie zewnętrzne",
+                exceptionCase.OpenedAtUtc,
+                exceptionCase.PackageId,
+                exceptionCase.ShipmentId,
+                exceptionCase.AssignedEmployeeId,
+                "Wymaga przepakowania",
+                ExceptionCaseId));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

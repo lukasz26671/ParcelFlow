@@ -4,10 +4,31 @@ namespace ParcelFlow.Domain.Entities;
 
 public sealed class AuditEntry
 {
-    public AuditEntryId Id { get; set; }
-    public DateTimeOffset OccurredAtUtc { get; set; }
-    public required string EntityType { get; set; }
-    public Guid? EntityId { get; set; }
-    public required string Action { get; set; }
-    public required string Summary { get; set; }
+    private AuditEntry()
+    {
+    }
+
+    public AuditEntryId Id { get; private set; }
+    public DateTimeOffset OccurredAtUtc { get; private set; }
+    public string EntityType { get; private set; } = string.Empty;
+    public Guid? EntityId { get; private set; }
+    public string Action { get; private set; } = string.Empty;
+    public string Summary { get; private set; } = string.Empty;
+
+    public static AuditEntry Create(
+        string entityType,
+        Guid? entityId,
+        string action,
+        string summary,
+        DateTimeOffset occurredAtUtc,
+        AuditEntryId? id = null) =>
+        new()
+        {
+            Id = id ?? AuditEntryId.New(),
+            OccurredAtUtc = occurredAtUtc,
+            EntityType = entityType,
+            EntityId = entityId,
+            Action = action,
+            Summary = summary,
+        };
 }

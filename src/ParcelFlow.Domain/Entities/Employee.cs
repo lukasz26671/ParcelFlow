@@ -4,16 +4,67 @@ namespace ParcelFlow.Domain.Entities;
 
 public sealed class Employee
 {
-    public EmployeeId Id { get; set; }
-    public required string EmployeeNumber { get; set; }
-    public required string FirstName { get; set; }
-    public required string LastName { get; set; }
-    public string? Email { get; set; }
-    public bool IsActive { get; set; } = true;
-    public DateOnly? HiredOn { get; set; }
+    private Employee()
+    {
+    }
 
-    public ICollection<PackingStation> AssignedPackingStations { get; set; } = new List<PackingStation>();
-    public ICollection<Package> PackedPackages { get; set; } = new List<Package>();
-    public ICollection<ShipmentEvent> ShipmentEvents { get; set; } = new List<ShipmentEvent>();
-    public ICollection<ExceptionCase> AssignedExceptionCases { get; set; } = new List<ExceptionCase>();
+    public EmployeeId Id { get; private set; }
+    public string EmployeeNumber { get; private set; } = string.Empty;
+    public string FirstName { get; private set; } = string.Empty;
+    public string LastName { get; private set; } = string.Empty;
+    public string? Email { get; private set; }
+    public bool IsActive { get; private set; } = true;
+    public DateOnly? HiredOn { get; private set; }
+
+    public ICollection<PackingStation> AssignedPackingStations { get; private set; } = new List<PackingStation>();
+    public ICollection<Package> PackedPackages { get; private set; } = new List<Package>();
+    public ICollection<ShipmentEvent> ShipmentEvents { get; private set; } = new List<ShipmentEvent>();
+    public ICollection<ExceptionCase> AssignedExceptionCases { get; private set; } = new List<ExceptionCase>();
+
+    public static Employee Create(
+        string employeeNumber,
+        string firstName,
+        string lastName,
+        string? email,
+        DateOnly? hiredOn,
+        bool isActive = true,
+        EmployeeId? id = null) =>
+        new()
+        {
+            Id = id ?? EmployeeId.New(),
+            EmployeeNumber = employeeNumber,
+            FirstName = firstName,
+            LastName = lastName,
+            Email = email,
+            HiredOn = hiredOn,
+            IsActive = isActive,
+        };
+
+    public void UpdateProfile(
+        string employeeNumber,
+        string firstName,
+        string lastName,
+        string? email,
+        DateOnly? hiredOn = null)
+    {
+        EmployeeNumber = employeeNumber;
+        FirstName = firstName;
+        LastName = lastName;
+        Email = email;
+        HiredOn = hiredOn;
+    }
+
+    public void SetActive(bool isActive) => IsActive = isActive;
+
+    public void UpdateFrom(Employee source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        UpdateProfile(
+            source.EmployeeNumber,
+            source.FirstName,
+            source.LastName,
+            source.Email,
+            source.HiredOn);
+        SetActive(source.IsActive);
+    }
 }

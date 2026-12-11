@@ -32,6 +32,10 @@ public static class ErrorCodes
     public const string ShipmentNotFound = "shipment.not_found";
     public const string ShipmentTrackingConflict = "shipment.tracking_conflict";
     public const string ShipmentPackageActiveConflict = "shipment.package_active_conflict";
+    public const string ShipmentTransitionNotAllowed = "shipment.transition_not_allowed";
+    public const string ShipmentSimulationNotFound = "shipment_simulation.not_found";
+    public const string ShipmentSimulationConflict = "shipment_simulation.conflict";
+    public const string ShipmentSimulationInvalidState = "shipment_simulation.invalid_state";
 
     public const string ExceptionCaseNotFound = "exception_case.not_found";
     public const string ExceptionCaseAlreadyClosed = "exception_case.already_closed";

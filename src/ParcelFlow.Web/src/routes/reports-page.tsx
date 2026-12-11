@@ -1,28 +1,47 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from '@tanstack/react-table'
+  AlertTriangle,
+  ClipboardList,
+  Download,
+  Package,
+  Siren,
+  Truck,
+} from 'lucide-react'
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
+  Brush,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
-import { Download } from 'lucide-react'
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
 import { PageHeader } from '@/components/PageHeader'
+import { StatusBadge } from '@/components/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { ChartSkeleton, TableListSkeleton } from '@/components/skeletons'
 import {
   fetchConveyorReport,
@@ -30,96 +49,169 @@ import {
   fetchFulfillmentReport,
   fetchPackingStationReport,
   fulfillmentCsvUrl,
-  type PackingStationStat,
 } from '@/features/reports/api'
+import { ReportChartTooltip } from '@/features/reports/report-chart-tooltip'
+import { ReportKpiCard } from '@/features/reports/report-kpi-card'
+import { defaultReportRange, formatPlDate, formatPlRange, rangeEndingToday } from '@/features/reports/range'
 import { ordersExportUrl } from '@/features/orders/api'
 import { resolveApiPath } from '@/lib/api/client'
-import { statusLabel } from '@/lib/status'
-import { ClipboardList } from 'lucide-react'
+import { isApiProblemError } from '@/lib/api/errors'
+import { formatNumber } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+const CHART_COLORS = [
+  'var(--color-chart-1)',
+  'var(--color-chart-2)',
+  'var(--color-chart-3)',
+  'var(--color-chart-4)',
+  'var(--color-chart-5)',
+]
+
+const PRESETS = [
+  { label: '7 dni', days: 7 },
+  { label: '30 dni', days: 30 },
+  { label: '60 dni', days: 60 },
+] as const
 
 function apiHref(path: string) {
   const base = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
   return `${base}${resolveApiPath(path)}`
 }
 
-function defaultRange() {
-  const to = new Date()
-  const from = new Date()
-  from.setUTCDate(from.getUTCDate() - 60)
-  return {
-    from: from.toISOString().slice(0, 10),
-    to: to.toISOString().slice(0, 10),
+function errorMessage(error: unknown) {
+  if (isApiProblemError(error)) {
+    return error.problem.detail ?? error.message
   }
+  return error instanceof Error ? error.message : 'Nieznany błąd'
 }
 
-function formatPlDate(isoDay: string) {
-  const [y, m, d] = isoDay.split('-').map(Number)
-  if (!y || !m || !d) return isoDay
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('pl-PL', {
-    day: '2-digit',
-    month: 'short',
-  })
+function pct(part: number, whole: number) {
+  if (whole <= 0) return null
+  return (part / whole) * 100
 }
 
-const stationHelper = createColumnHelper<PackingStationStat>()
-const stationColumns = [
-  stationHelper.accessor('stationName', { header: 'Stanowisko' }),
-  stationHelper.accessor('operatorName', {
-    header: 'Operator',
-    cell: (info) => info.getValue() ?? '—',
-  }),
-  stationHelper.accessor('packageCount', { header: 'Paczki' }),
-  stationHelper.accessor('averagePackMinutes', {
-    header: 'Śr. czas (min)',
-    cell: (info) => {
-      const v = info.getValue()
-      return v == null ? '—' : v.toLocaleString('pl-PL', { maximumFractionDigits: 1 })
-    },
-  }),
-]
+type BrushSelection = { startIndex: number; endIndex: number }
 
 export function ReportsPage() {
-  const initial = useMemo(() => defaultRange(), [])
+  const initial = useMemo(() => defaultReportRange(60), [])
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
+  const [brush, setBrush] = useState<BrushSelection | null>(null)
 
   const fulfillmentQuery = useQuery({
     queryKey: ['reports', 'fulfillment', from, to],
     queryFn: () => fetchFulfillmentReport(from, to),
+    staleTime: 60_000,
   })
   const packingQuery = useQuery({
     queryKey: ['reports', 'packing', from, to],
     queryFn: () => fetchPackingStationReport(from, to),
+    staleTime: 60_000,
   })
   const conveyorQuery = useQuery({
     queryKey: ['reports', 'conveyor', from, to],
     queryFn: () => fetchConveyorReport(from, to),
+    staleTime: 60_000,
   })
   const exceptionsQuery = useQuery({
     queryKey: ['reports', 'exceptions-sla', from, to],
     queryFn: () => fetchExceptionSlaReport(from, to),
+    staleTime: 60_000,
   })
 
-  const packingTable = useReactTable({
-    data: packingQuery.data?.stations ?? [],
-    columns: stationColumns,
-    getCoreRowModel: getCoreRowModel(),
-  })
+  const fulfillment = fulfillmentQuery.data
+  const packing = packingQuery.data
+  const conveyor = conveyorQuery.data
+  const exceptions = exceptionsQuery.data
 
-  const chartData =
-    fulfillmentQuery.data?.throughputByDay.map((d) => ({
-      day: formatPlDate(d.day),
-      orders: d.ordersReceived,
-      packages: d.packagesPacked,
-    })) ?? []
+  const chartData = useMemo(
+    () =>
+      fulfillment?.throughputByDay.map((d) => ({
+        dayIso: d.day,
+        day: formatPlDate(d.day),
+        orders: d.ordersReceived,
+        packages: d.packagesPacked,
+      })) ?? [],
+    [fulfillment?.throughputByDay],
+  )
 
-  const periodLabel = `${new Date(from).toLocaleDateString('pl-PL')} – ${new Date(to).toLocaleDateString('pl-PL')}`
+  useEffect(() => {
+    setBrush(null)
+  }, [from, to, chartData.length])
+
+  const brushSelection = useMemo(() => {
+    if (!brush || chartData.length === 0) return null
+    const start = Math.min(brush.startIndex, brush.endIndex)
+    const end = Math.max(brush.startIndex, brush.endIndex)
+    const fromIso = chartData[start]?.dayIso
+    const toIso = chartData[end]?.dayIso
+    if (!fromIso || !toIso) return null
+    const isFullRange = start === 0 && end === chartData.length - 1
+    const differsFromFilters = fromIso !== from || toIso !== to
+    return { start, end, fromIso, toIso, isFullRange, differsFromFilters }
+  }, [brush, chartData, from, to])
+
+  const applyBrushRange = () => {
+    if (!brushSelection || !brushSelection.differsFromFilters) return
+    setFrom(brushSelection.fromIso)
+    setTo(brushSelection.toIso)
+  }
+
+  const resetBrush = () => {
+    if (chartData.length === 0) {
+      setBrush(null)
+      return
+    }
+    setBrush({ startIndex: 0, endIndex: chartData.length - 1 })
+  }
+
+  const packagesPacked =
+    fulfillment?.throughputByDay.reduce((sum, day) => sum + day.packagesPacked, 0) ?? 0
+  const completionPct = fulfillment
+    ? pct(fulfillment.ordersCompleted, fulfillment.ordersReceived)
+    : null
+  const openExceptions =
+    (exceptions?.openCount ?? 0) + (exceptions?.inProgressCount ?? 0)
+  const slaTone =
+    (exceptions?.overdueOpenCount ?? 0) > 0
+      ? 'bad'
+      : openExceptions > 0
+        ? 'warn'
+        : 'ok'
+
+  const maxStationPackages = Math.max(1, ...(packing?.stations.map((s) => s.packageCount) ?? [1]))
+  const maxZoneShipments = Math.max(1, ...(conveyor?.zones.map((z) => z.shipmentCount) ?? [1]))
+
+  const exceptionMix = exceptions
+    ? [
+        { name: 'Otwarte', value: exceptions.openCount, color: 'var(--color-chart-2)' },
+        { name: 'W toku', value: exceptions.inProgressCount, color: 'var(--color-chart-4)' },
+        { name: 'Zamknięte', value: exceptions.resolvedCount, color: 'var(--color-chart-3)' },
+      ].filter((row) => row.value > 0)
+    : []
+
+  const isPresetActive = (days: number) => {
+    const preset = rangeEndingToday(days)
+    return preset.from === from && preset.to === to
+  }
+
+  const applyPreset = (days: number) => {
+    const next = rangeEndingToday(days)
+    setFrom(next.from)
+    setTo(next.to)
+  }
+
+  const anyError =
+    fulfillmentQuery.isError ||
+    packingQuery.isError ||
+    conveyorQuery.isError ||
+    exceptionsQuery.isError
 
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Raporty"
-        description="Cztery raporty operacyjne hali: realizacja, pakowanie, sortownia i incydenty."
+        title="Raporty operacyjne"
+        description="Pulpit hali: realizacja, pakowanie, sortownia i SLA incydentów z danych SQL Server."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" size="sm">
@@ -138,230 +230,460 @@ export function ReportsPage() {
         }
       />
 
-      <Card>
-        <CardContent className="flex flex-wrap items-end gap-4 pt-6">
-          <div className="grid gap-2">
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-end gap-3 pt-1">
+          <div className="grid gap-1.5">
             <Label htmlFor="from">Od</Label>
             <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
-          <div className="grid gap-2">
+          <div className="grid gap-1.5">
             <Label htmlFor="to">Do</Label>
             <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
-          <p className="text-muted-foreground pb-2 text-xs">
-            Zakres: {periodLabel}. Dane z API ParcelFlow (bez trendów sztucznych).
-          </p>
+          <div className="flex flex-wrap gap-1.5 pb-0.5">
+            {PRESETS.map((preset) => (
+              <Button
+                key={preset.days}
+                type="button"
+                size="sm"
+                variant={isPresetActive(preset.days) ? 'default' : 'outline'}
+                onClick={() => applyPreset(preset.days)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+          <p className="text-muted-foreground pb-1 text-xs">{formatPlRange(from, to)}</p>
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>1. Wydajność realizacji zamówień</CardTitle>
-            <CardDescription>
-              Ile zamówień przyjęto i ile domknięto w okresie; średni czas od zamówienia do
-              paczki. Otrzymane/ukończone:{' '}
-              {fulfillmentQuery.data?.ordersReceived?.toLocaleString('pl-PL') ?? '—'} /{' '}
-              {fulfillmentQuery.data?.ordersCompleted?.toLocaleString('pl-PL') ?? '—'}; śr.
-              zamówienie→paczka:{' '}
-              {fulfillmentQuery.data?.averageOrderToPackageHours != null
-                ? `${fulfillmentQuery.data.averageOrderToPackageHours.toLocaleString('pl-PL', { maximumFractionDigits: 2 })} h`
-                : '—'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="h-64">
-            {fulfillmentQuery.isLoading ? <ChartSkeleton className="h-full" /> : null}
-            {fulfillmentQuery.isError ? (
-              <Alert variant="destructive">
-                <AlertTitle>Błąd raportu realizacji</AlertTitle>
-                <AlertDescription>
-                  {fulfillmentQuery.error instanceof Error
-                    ? fulfillmentQuery.error.message
-                    : 'Nieznany błąd'}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            {!fulfillmentQuery.isLoading && !fulfillmentQuery.isError && chartData.length === 0 ? (
-              <OperationalEmptyState
-                icon={<ClipboardList />}
-                title="Brak danych w zakresie"
-                description="Zmień daty albo spakuj zamówienia w wybranym okresie."
-              />
-            ) : null}
-            {chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="day" />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="orders" fill="var(--color-chart-1)" name="Zamówienia" radius={4} />
-                  <Bar dataKey="packages" fill="var(--color-chart-2)" name="Paczki" radius={4} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : null}
-          </CardContent>
-        </Card>
+      {anyError ? (
+        <Alert variant="destructive">
+          <AlertTriangle />
+          <AlertTitle>Nie udało się wczytać części raportów</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            {[fulfillmentQuery.error, packingQuery.error, conveyorQuery.error, exceptionsQuery.error]
+              .filter(Boolean)
+              .slice(0, 1)
+              .map((err, i) => (
+                <span key={i}>{errorMessage(err)}</span>
+              ))}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void fulfillmentQuery.refetch()
+                void packingQuery.refetch()
+                void conveyorQuery.refetch()
+                void exceptionsQuery.refetch()
+              }}
+            >
+              Ponów
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>2. Wydajność stanowisk pakowania</CardTitle>
-            <CardDescription>
-              Ile paczek spakowano na stanowisku, kto pakował i jaki był średni czas pakowania
-              (minuty).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {packingQuery.isLoading ? <TableListSkeleton columns={4} rows={4} /> : null}
-            {packingQuery.isError ? (
-              <Alert variant="destructive">
-                <AlertTitle>Błąd raportu pakowania</AlertTitle>
-                <AlertDescription>
-                  {packingQuery.error instanceof Error
-                    ? packingQuery.error.message
-                    : 'Nieznany błąd'}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            {!packingQuery.isLoading &&
-            !packingQuery.isError &&
-            (packingQuery.data?.stations.length ?? 0) === 0 ? (
-              <OperationalEmptyState
-                icon={<ClipboardList />}
-                title="Brak spakowanych paczek"
-                description="W wybranym zakresie nie ma danych stanowisk."
-              />
-            ) : null}
-            {(packingQuery.data?.stations.length ?? 0) > 0 ? (
-              <table className="w-full text-sm">
-                <thead>
-                  {packingTable.getHeaderGroups().map((headerGroup) => (
-                    <tr key={headerGroup.id} className="border-b text-left">
-                      {headerGroup.headers.map((header) => (
-                        <th key={header.id} className="px-2 py-2 font-medium">
-                          {flexRender(header.column.columnDef.header, header.getContext())}
-                        </th>
-                      ))}
-                    </tr>
-                  ))}
-                </thead>
-                <tbody>
-                  {packingTable.getRowModel().rows.map((row) => (
-                    <tr key={row.id} className="border-b">
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="px-2 py-2">
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : null}
-          </CardContent>
-        </Card>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <ReportKpiCard
+          label="Przyjęte"
+          value={fulfillment ? formatNumber(fulfillment.ordersReceived) : '—'}
+          hint="Zamówienia w zakresie"
+        />
+        <ReportKpiCard
+          label="Ukończone"
+          value={completionPct == null ? '—' : `${formatNumber(completionPct, 0)}%`}
+          hint={
+            fulfillment
+              ? `${formatNumber(fulfillment.ordersCompleted)} spakowanych/wysłanych`
+              : undefined
+          }
+          tone={completionPct != null && completionPct >= 70 ? 'ok' : 'default'}
+        />
+        <ReportKpiCard
+          label="Śr. czas"
+          value={
+            fulfillment?.averageOrderToPackageHours == null
+              ? '—'
+              : `${formatNumber(fulfillment.averageOrderToPackageHours, 1)} h`
+          }
+          hint="Zamówienie → paczka"
+        />
+        <ReportKpiCard
+          label="Paczki"
+          value={formatNumber(packagesPacked)}
+          hint="Spakowane w zakresie"
+        />
+        <ReportKpiCard
+          label="Incydenty"
+          value={exceptions ? formatNumber(openExceptions) : '—'}
+          hint={
+            exceptions
+              ? `${formatNumber(exceptions.resolvedCount)} zamkniętych`
+              : undefined
+          }
+          tone={openExceptions > 0 ? 'warn' : 'ok'}
+        />
+        <ReportKpiCard
+          label="Po SLA"
+          value={exceptions ? formatNumber(exceptions.overdueOpenCount) : '—'}
+          hint={
+            exceptions?.averageResolutionHours != null
+              ? `śr. rozwiązanie ${formatNumber(exceptions.averageResolutionHours, 1)} h`
+              : 'Otwarte poza terminem'
+          }
+          tone={slaTone}
+        />
+      </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>3. Wydajność sortowni</CardTitle>
-            <CardDescription>
-              Stan linii i stref oraz obciążenie wysyłkami. Nieprzypisane wysyłki:{' '}
-              {conveyorQuery.data?.unassignedShipments?.toLocaleString('pl-PL') ?? '—'}; paczki z
-              incydentem:{' '}
-              {conveyorQuery.data?.exceptionLinkedPackages?.toLocaleString('pl-PL') ?? '—'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            {conveyorQuery.isLoading ? <TableListSkeleton columns={2} rows={3} /> : null}
-            {conveyorQuery.isError ? (
-              <Alert variant="destructive">
-                <AlertTitle>Błąd raportu sortowni</AlertTitle>
-                <AlertDescription>
-                  {conveyorQuery.error instanceof Error
-                    ? conveyorQuery.error.message
-                    : 'Nieznany błąd'}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            {!conveyorQuery.isLoading &&
-            !conveyorQuery.isError &&
-            (conveyorQuery.data?.lines.length ?? 0) === 0 ? (
-              <OperationalEmptyState
-                icon={<ClipboardList />}
-                title="Brak danych sortowni"
-                description="Brak linii lub ruchu w wybranym zakresie."
-              />
-            ) : null}
-            {(conveyorQuery.data?.lines ?? []).map((line) => (
-              <div key={line.lineId} className="flex justify-between gap-2 border-b py-1">
-                <span>
-                  {line.code} — {line.name} ({statusLabel(line.status)})
-                </span>
-                <span className="tabular-nums">
-                  {line.shipmentCount.toLocaleString('pl-PL')} wysyłek /{' '}
-                  {line.zoneCount.toLocaleString('pl-PL')} stref
-                </span>
+      <Card>
+        <CardHeader className="border-b">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>Przepływ realizacji</CardTitle>
+              <CardDescription>
+                Zamówienia i paczki dzień po dniu. Przeciągnij uchwyty na pasku poniżej, żeby
+                zaznaczyć okres.
+              </CardDescription>
+            </div>
+            {brushSelection && brushSelection.differsFromFilters ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-muted-foreground text-xs tabular-nums">
+                  Zaznaczono: {formatPlRange(brushSelection.fromIso, brushSelection.toIso)}
+                </p>
+                <Button type="button" size="sm" onClick={applyBrushRange}>
+                  Zastosuj okres
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={resetBrush}>
+                  Resetuj
+                </Button>
               </div>
-            ))}
-            {(conveyorQuery.data?.zones ?? []).map((zone) => (
-              <div key={zone.zoneId} className="text-muted-foreground flex justify-between gap-2">
-                <span>
-                  {zone.lineCode}/{zone.code}
-                </span>
-                <span className="tabular-nums">{zone.shipmentCount.toLocaleString('pl-PL')}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+            ) : null}
+          </div>
+        </CardHeader>
+        <CardContent className="h-96 pt-4">
+          {fulfillmentQuery.isLoading ? <ChartSkeleton className="h-full" /> : null}
+          {!fulfillmentQuery.isLoading && chartData.every((d) => d.orders === 0 && d.packages === 0) ? (
+            <OperationalEmptyState
+              icon={<ClipboardList />}
+              title="Brak ruchu w zakresie"
+              description="Zmień daty albo spakuj zamówienia w wybranym okresie."
+            />
+          ) : null}
+          {chartData.some((d) => d.orders > 0 || d.packages > 0) ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                key={`${from}:${to}:${chartData.length}`}
+                data={chartData}
+                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="ordersFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--color-chart-1)" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="var(--color-chart-1)" stopOpacity={0.02} />
+                  </linearGradient>
+                  <linearGradient id="packagesFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--color-chart-2)" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="var(--color-chart-2)" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                <XAxis
+                  dataKey="day"
+                  tick={{ fontSize: 11 }}
+                  interval="equidistantPreserveStart"
+                  minTickGap={28}
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={32} />
+                <Tooltip content={<ReportChartTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="orders"
+                  name="Zamówienia"
+                  stroke="var(--color-chart-1)"
+                  fill="url(#ordersFill)"
+                  strokeWidth={2}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="packages"
+                  name="Paczki"
+                  stroke="var(--color-chart-2)"
+                  fill="url(#packagesFill)"
+                  strokeWidth={2}
+                />
+                <Brush
+                  dataKey="day"
+                  height={36}
+                  travellerWidth={10}
+                  stroke="var(--color-chart-2)"
+                  fill="color-mix(in oklch, var(--color-muted) 80%, transparent)"
+                  startIndex={brush?.startIndex}
+                  endIndex={brush?.endIndex}
+                  alwaysShowText
+                  onChange={(next) => {
+                    setBrush({
+                      startIndex: next.startIndex,
+                      endIndex: next.endIndex,
+                    })
+                  }}
+                  tickFormatter={(value) => String(value)}
+                >
+                  <AreaChart data={chartData}>
+                    <Area
+                      type="monotone"
+                      dataKey="packages"
+                      stroke="var(--color-chart-2)"
+                      fill="var(--color-chart-2)"
+                      fillOpacity={0.25}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </Brush>
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : null}
+        </CardContent>
+      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>4. Incydenty i SLA</CardTitle>
-            <CardDescription>
-              Otwarte {exceptionsQuery.data?.openCount?.toLocaleString('pl-PL') ?? '—'} · W toku{' '}
-              {exceptionsQuery.data?.inProgressCount?.toLocaleString('pl-PL') ?? '—'} · Zamknięte{' '}
-              {exceptionsQuery.data?.resolvedCount?.toLocaleString('pl-PL') ?? '—'} · Po terminie{' '}
-              {exceptionsQuery.data?.overdueOpenCount?.toLocaleString('pl-PL') ?? '—'} · śr. rozwiązania{' '}
-              {exceptionsQuery.data?.averageResolutionHours != null
-                ? `${exceptionsQuery.data.averageResolutionHours.toLocaleString('pl-PL', { maximumFractionDigits: 2 })} h`
-                : '—'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="h-56">
-            {exceptionsQuery.isLoading ? <ChartSkeleton className="h-full" /> : null}
-            {exceptionsQuery.isError ? (
-              <Alert variant="destructive">
-                <AlertTitle>Błąd raportu incydentów</AlertTitle>
-                <AlertDescription>
-                  {exceptionsQuery.error instanceof Error
-                    ? exceptionsQuery.error.message
-                    : 'Nieznany błąd'}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            {!exceptionsQuery.isLoading &&
-            !exceptionsQuery.isError &&
-            (exceptionsQuery.data?.byReason.length ?? 0) === 0 ? (
-              <OperationalEmptyState
-                icon={<ClipboardList />}
-                title="Brak incydentów w zakresie"
-                description="Nie ma otwartych ani zamkniętych spraw w wybranych datach."
-              />
-            ) : null}
-            {(exceptionsQuery.data?.byReason.length ?? 0) > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={exceptionsQuery.data?.byReason ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="reason" hide />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="var(--color-chart-3)" name="Liczba" radius={4} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
+      <Tabs defaultValue="packing" className="gap-4">
+        <TabsList variant="line" className="w-full justify-start overflow-x-auto">
+          <TabsTrigger value="packing">
+            <Package />
+            Pakowanie
+          </TabsTrigger>
+          <TabsTrigger value="sorting">
+            <Truck />
+            Sortownia
+          </TabsTrigger>
+          <TabsTrigger value="exceptions">
+            <Siren />
+            Incydenty i SLA
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="packing" className="grid gap-4">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Stanowiska pakowania</CardTitle>
+              <CardDescription>
+                Wolumen paczek i średni czas od zamówienia do spakowania.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              {packingQuery.isLoading ? <TableListSkeleton columns={4} rows={4} /> : null}
+              {!packingQuery.isLoading && (packing?.stations.length ?? 0) === 0 ? (
+                <OperationalEmptyState
+                  icon={<Package />}
+                  title="Brak spakowanych paczek"
+                  description="W wybranym zakresie nie ma danych stanowisk."
+                />
+              ) : null}
+              {(packing?.stations.length ?? 0) > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Stanowisko</TableHead>
+                      <TableHead>Operator</TableHead>
+                      <TableHead className="w-[40%]">Udział</TableHead>
+                      <TableHead className="text-right">Paczki</TableHead>
+                      <TableHead className="text-right">Śr. min</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {packing!.stations.map((station) => (
+                      <TableRow key={station.stationId}>
+                        <TableCell className="font-medium">{station.stationName}</TableCell>
+                        <TableCell>{station.operatorName ?? '—'}</TableCell>
+                        <TableCell>
+                          <Progress
+                            value={(station.packageCount / maxStationPackages) * 100}
+                            className="h-1.5"
+                          />
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {formatNumber(station.packageCount)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {station.averagePackMinutes == null
+                            ? '—'
+                            : formatNumber(station.averagePackMinutes, 1)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : null}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sorting" className="grid gap-4 xl:grid-cols-2">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Linie przenośnika</CardTitle>
+              <CardDescription>
+                Nieprzypisane wysyłki: {formatNumber(conveyor?.unassignedShipments ?? 0)} · paczki z
+                incydentem: {formatNumber(conveyor?.exceptionLinkedPackages ?? 0)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 pt-4">
+              {conveyorQuery.isLoading ? <TableListSkeleton columns={2} rows={3} /> : null}
+              {!conveyorQuery.isLoading && (conveyor?.lines.length ?? 0) === 0 ? (
+                <OperationalEmptyState
+                  icon={<Truck />}
+                  title="Brak danych sortowni"
+                  description="Brak linii lub ruchu w wybranym zakresie."
+                />
+              ) : null}
+              {(conveyor?.lines ?? []).map((line) => (
+                <div
+                  key={line.lineId}
+                  className="border-border flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {line.code} — {line.name}
+                    </p>
+                    <p className="text-muted-foreground text-xs tabular-nums">
+                      {formatNumber(line.zoneCount)} stref · {formatNumber(line.shipmentCount)}{' '}
+                      wysyłek
+                    </p>
+                  </div>
+                  <StatusBadge status={line.status} />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Obciążenie stref</CardTitle>
+              <CardDescription>Wysyłki ze zdarzeniem w wybranym okresie.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 pt-4">
+              {(conveyor?.zones ?? []).length === 0 && !conveyorQuery.isLoading ? (
+                <p className="text-muted-foreground text-sm">Brak stref.</p>
+              ) : null}
+              {(conveyor?.zones ?? []).map((zone) => (
+                <div key={zone.zoneId} className="grid gap-1.5">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate">
+                      {zone.lineCode}/{zone.code}{' '}
+                      <span className="text-muted-foreground">— {zone.name}</span>
+                    </span>
+                    <span className="tabular-nums">{formatNumber(zone.shipmentCount)}</span>
+                  </div>
+                  <Progress
+                    value={(zone.shipmentCount / maxZoneShipments) * 100}
+                    className="h-1.5"
+                  />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="exceptions" className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Stan spraw</CardTitle>
+              <CardDescription className="flex flex-wrap items-center gap-2">
+                Po terminie: {formatNumber(exceptions?.overdueOpenCount ?? 0)}
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/exceptions">Otwórz listę</Link>
+                </Button>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="h-64 pt-4">
+              {exceptionsQuery.isLoading ? <ChartSkeleton className="h-full" /> : null}
+              {!exceptionsQuery.isLoading && exceptionMix.length === 0 ? (
+                <OperationalEmptyState
+                  icon={<Siren />}
+                  title="Brak incydentów w zakresie"
+                  description="Nie ma otwartych ani zamkniętych spraw w wybranych datach."
+                />
+              ) : null}
+              {exceptionMix.length > 0 ? (
+                <div className="grid h-full grid-rows-[1fr_auto] gap-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={exceptionMix}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={52}
+                        outerRadius={78}
+                        paddingAngle={2}
+                      >
+                        {exceptionMix.map((slice) => (
+                          <Cell key={slice.name} fill={slice.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<ReportChartTooltip />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <ul className="flex flex-wrap justify-center gap-3 pb-1 text-xs">
+                    {exceptionMix.map((slice) => (
+                      <li key={slice.name} className="flex items-center gap-1.5">
+                        <span className="size-2 rounded-full" style={{ background: slice.color }} />
+                        {slice.name}{' '}
+                        <span className="tabular-nums">{formatNumber(slice.value)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Przyczyny</CardTitle>
+              <CardDescription>
+                Śr. rozwiązanie:{' '}
+                {exceptions?.averageResolutionHours == null
+                  ? '—'
+                  : `${formatNumber(exceptions.averageResolutionHours, 1)} h`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="h-64 pt-4">
+              {(exceptions?.byReason.length ?? 0) === 0 && !exceptionsQuery.isLoading ? (
+                <p className="text-muted-foreground text-sm">Brak rozkładu przyczyn.</p>
+              ) : null}
+              {(exceptions?.byReason.length ?? 0) > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={exceptions!.byReason}
+                    layout="vertical"
+                    margin={{ top: 4, right: 12, left: 8, bottom: 4 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <YAxis
+                      type="category"
+                      dataKey="reason"
+                      width={120}
+                      tick={{ fontSize: 11 }}
+                    />
+                    <Tooltip content={<ReportChartTooltip />} />
+                    <Bar dataKey="count" name="Liczba" radius={[0, 4, 4, 0]}>
+                      {exceptions!.byReason.map((_, index) => (
+                        <Cell
+                          key={index}
+                          fill={CHART_COLORS[index % CHART_COLORS.length]}
+                          className={cn(index === 0 && 'opacity-100')}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : null}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

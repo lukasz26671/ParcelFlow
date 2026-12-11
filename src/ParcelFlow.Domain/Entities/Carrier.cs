@@ -4,11 +4,46 @@ namespace ParcelFlow.Domain.Entities;
 
 public sealed class Carrier
 {
-    public CarrierId Id { get; set; }
-    public required string Code { get; set; }
-    public required string Name { get; set; }
-    public string? TrackingUrlTemplate { get; set; }
-    public bool IsActive { get; set; } = true;
+    private Carrier()
+    {
+    }
 
-    public ICollection<Shipment> Shipments { get; set; } = new List<Shipment>();
+    public CarrierId Id { get; private set; }
+    public string Code { get; private set; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
+    public string? TrackingUrlTemplate { get; private set; }
+    public bool IsActive { get; private set; } = true;
+
+    public ICollection<Shipment> Shipments { get; private set; } = new List<Shipment>();
+
+    public static Carrier Create(
+        string code,
+        string name,
+        string? trackingUrlTemplate,
+        bool isActive = true,
+        CarrierId? id = null) =>
+        new()
+        {
+            Id = id ?? CarrierId.New(),
+            Code = code,
+            Name = name,
+            TrackingUrlTemplate = trackingUrlTemplate,
+            IsActive = isActive,
+        };
+
+    public void UpdateDetails(string code, string name, string? trackingUrlTemplate)
+    {
+        Code = code;
+        Name = name;
+        TrackingUrlTemplate = trackingUrlTemplate;
+    }
+
+    public void SetActive(bool isActive) => IsActive = isActive;
+
+    public void UpdateFrom(Carrier source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        UpdateDetails(source.Code, source.Name, source.TrackingUrlTemplate);
+        SetActive(source.IsActive);
+    }
 }

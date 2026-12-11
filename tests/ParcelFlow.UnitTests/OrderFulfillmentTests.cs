@@ -60,24 +60,14 @@ public sealed class OrderFulfillmentTests
     {
         var orderId = OrderId.New();
         var itemId = OrderItemId.New();
-        return new Order
-        {
-            Id = orderId,
-            OrderNumber = "ORD-TEST",
-            CustomerId = CustomerId.New(),
-            Status = status,
-            OrderedAtUtc = DateTimeOffset.UtcNow,
-            Items =
-            [
-                new OrderItem
-                {
-                    Id = itemId,
-                    OrderId = orderId,
-                    ProductId = ProductId.New(),
-                    Quantity = quantity,
-                    UnitPrice = 10m,
-                },
-            ],
-        };
+        var order = Order.Create(
+            CustomerId.New(),
+            "ORD-TEST",
+            DateTimeOffset.UtcNow,
+            null,
+            status,
+            orderId);
+        order.Items.Add(OrderItem.Create(orderId, ProductId.New(), quantity, 10m, itemId));
+        return order;
     }
 }

@@ -1,6 +1,10 @@
 import { apiFetch } from '@/lib/api/client'
 import { toQueryString, type ListQuery, type PagedResult } from '@/lib/api/paging'
 import type {
+  StartShipmentSimulationPayload,
+  ShipmentSimulationStatus,
+} from './simulation-types'
+import type {
   CarrierLookup,
   CreateShipmentPayload,
   PackageLookup,
@@ -37,4 +41,44 @@ export function fetchSortingZoneLookups() {
 
 export function fetchPackageLookups() {
   return apiFetch<PackageLookup[]>('/api/lookups/packages')
+}
+
+export function fetchShipmentSimulationStatus() {
+  return apiFetch<ShipmentSimulationStatus>('/api/shipment-simulation/status')
+}
+
+export function startShipmentSimulation(payload: StartShipmentSimulationPayload) {
+  return apiFetch<ShipmentSimulationStatus>('/api/shipment-simulation/start', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    suppressGlobalError: true,
+  })
+}
+
+export function pauseShipmentSimulation() {
+  return apiFetch<ShipmentSimulationStatus>('/api/shipment-simulation/pause', {
+    method: 'POST',
+    suppressGlobalError: true,
+  })
+}
+
+export function resumeShipmentSimulation() {
+  return apiFetch<ShipmentSimulationStatus>('/api/shipment-simulation/resume', {
+    method: 'POST',
+    suppressGlobalError: true,
+  })
+}
+
+export function stopShipmentSimulation() {
+  return apiFetch<ShipmentSimulationStatus>('/api/shipment-simulation/stop', {
+    method: 'POST',
+    suppressGlobalError: true,
+  })
+}
+
+export function tickShipmentSimulation() {
+  return apiFetch<ShipmentSimulationStatus>('/api/shipment-simulation/tick', {
+    method: 'POST',
+    suppressGlobalError: true,
+  })
 }

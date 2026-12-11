@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight } from 'lucide-react'
+import { AlertTriangle, ArrowRight, FlaskConical } from 'lucide-react'
 import { toast } from 'sonner'
 import { EntityLink } from '@/components/EntityLink'
 import { PageHeader } from '@/components/PageHeader'
@@ -76,6 +76,7 @@ export function SupervisorPage() {
   const canResolve = hasPermission(Permissions.IncidentsResolve)
   const canSortation = hasPermission(Permissions.SortationRead)
   const canShipments = hasPermission(Permissions.ShipmentsRead)
+  const canSimulate = hasPermission(Permissions.ShipmentsSimulate)
   const canPack = hasPermission(Permissions.PackagesPack)
   const canOrders = hasPermission(Permissions.OrdersRead)
   const canPackages = hasPermission(Permissions.PackagesRead)
@@ -166,6 +167,14 @@ export function SupervisorPage() {
         title="Nadzór"
         actions={
           <div className="flex flex-wrap gap-2">
+            {canSimulate ? (
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <Link to="/work/shipping-simulator">
+                  <FlaskConical className="size-4" />
+                  Symulator wysyłek
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline" size="sm">
               <Link to="/reports">Raporty</Link>
             </Button>

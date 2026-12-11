@@ -22,6 +22,8 @@ public sealed class ParcelFlowDbContext(DbContextOptions<ParcelFlowDbContext> op
     public DbSet<SortingZone> SortingZones => Set<SortingZone>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<ShipmentEvent> ShipmentEvents => Set<ShipmentEvent>();
+    public DbSet<ShipmentSimulationRun> ShipmentSimulationRuns => Set<ShipmentSimulationRun>();
+    public DbSet<ShipmentSimulationDecisionLog> ShipmentSimulationDecisionLogs => Set<ShipmentSimulationDecisionLog>();
     public DbSet<ExceptionCase> ExceptionCases => Set<ExceptionCase>();
     public DbSet<ExceptionReasonCode> ExceptionReasonCodes => Set<ExceptionReasonCode>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

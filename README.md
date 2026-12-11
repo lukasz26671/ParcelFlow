@@ -137,8 +137,15 @@ running the MAUI project automatically runs `npm run build:maui` first, and Debu
 uses **unpackaged** Windows (`WindowsPackageType=None`) so Rider does not reuse a
 stale MSIX AppX `wwwroot` at the same `ApplicationVersion`.
 
-In Rider: use the **Windows Machine** profile (`commandName: Project`). Avoid the
-legacy **Windows Machine (MSIX)** profile for day-to-day UI work.
+In Rider: run **`ParcelFlow.Maui Windows Machine`** (Launch Settings →
+`commandName: Project`). Do **not** use the Rider **UWP** / **MSIX** run
+configurations — those load a stale `bin/.../AppX` payload instead of the
+fresh HybridWebView `wwwroot`.
+
+Each MAUI build (1) runs `npm run build:maui`, (2) mirrors
+`Resources/Raw/wwwroot` into `bin/.../wwwroot`, and (3) Debug startup deletes
+`*.exe.WebView2` so WebView2 cannot keep an old Vite bundle in its disk cache.
+In the build log look for `assets/index-….js` — that hash must match the UI you see.
 
 ```powershell
 dotnet build src/ParcelFlow.Maui/ParcelFlow.Maui.csproj -f net11.0-windows10.0.19041.0

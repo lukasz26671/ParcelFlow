@@ -84,13 +84,17 @@ public sealed class SchemaTests(SqlServerFixture fixture)
         var after = await db.Customers.CountAsync();
         Assert.Equal(before, after);
 
-        db.Customers.Add(new Customer
-        {
-            Id = CustomerId.New(),
-            Code = "K00001",
-            Name = "Duplicate code",
-            CreatedAtUtc = DateTimeOffset.UtcNow,
-        });
+        db.Customers.Add(Customer.Create(
+            "K00001",
+            "Duplicate code",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true,
+            DateTimeOffset.UtcNow));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
@@ -115,22 +119,13 @@ public sealed class SchemaTests(SqlServerFixture fixture)
         var orderId = OrderId.New();
         var itemId = OrderItemId.New();
 
-        db.Orders.Add(new Order
-        {
-            Id = orderId,
-            OrderNumber = $"ORD-TEST-{orderId.Value:N}"[..20],
-            CustomerId = DemoDataSeeder.CustomerId,
-            Status = OrderStatus.Received,
-            OrderedAtUtc = DateTimeOffset.UtcNow,
-        });
-        db.OrderItems.Add(new OrderItem
-        {
-            Id = itemId,
-            OrderId = orderId,
-            ProductId = DemoDataSeeder.ProductId,
-            Quantity = 1,
-            UnitPrice = 10m,
-        });
+        db.Orders.Add(Order.Create(
+            DemoDataSeeder.CustomerId,
+            $"ORD-TEST-{orderId.Value:N}"[..20],
+            DateTimeOffset.UtcNow,
+            null,
+            id: orderId));
+        db.OrderItems.Add(OrderItem.Create(orderId, DemoDataSeeder.ProductId, 1, 10m, itemId));
         await db.SaveChangesAsync();
 
         var order = await db.Orders.SingleAsync(x => x.Id == orderId);
@@ -150,15 +145,50 @@ public sealed class SchemaTests(SqlServerFixture fixture)
             .Where(r => r.Code == "OTHER")
             .Select(r => r.Id)
             .SingleAsync();
-        db.ExceptionCases.Add(new ExceptionCase
-        {
-            Id = ExceptionCaseId.New(),
-            CaseNumber = $"EXC-{Guid.NewGuid():N}"[..20],
-            ExceptionReasonCodeId = otherReasonId,
-            Reason = "Missing target",
-            OpenedAtUtc = DateTimeOffset.UtcNow,
-        });
+        db.ExceptionCases.Add(ExceptionCase.Open(
+            $"EXC-{Guid.NewGuid():N}"[..20],
+            otherReasonId,
+            "Missing target",
+            DateTimeOffset.UtcNow,
+            null,
+            null,
+            null,
+            null));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Ef_materializes_entities_with_private_constructors_and_setters()
+    {
+        Assert.True(fixture.IsAvailable, "Set ConnectionStrings__ParcelFlow for schema tests.");
+
+        await using var db = fixture.CreateContext();
+
+        var customer = await db.Customers.AsNoTracking()
+            .SingleAsync(x => x.Id == DemoDataSeeder.CustomerId);
+        Assert.Equal("K00001", customer.Code);
+        Assert.False(string.IsNullOrWhiteSpace(customer.Name));
+
+        var order = await db.Orders.AsNoTracking()
+            .Include(o => o.Items)
+            .SingleAsync(x => x.Id == DemoDataSeeder.OrderId);
+        Assert.Equal("ZAM-2026-000001", order.OrderNumber);
+        Assert.NotEmpty(order.Items);
+
+        var package = await db.Packages.AsNoTracking()
+            .SingleAsync(x => x.Id == DemoDataSeeder.PackageId);
+        Assert.Equal("PAC-2026-000001", package.PackageNumber);
+
+        var shipment = await db.Shipments.AsNoTracking()
+            .Include(s => s.Events)
+            .SingleAsync(x => x.Id == DemoDataSeeder.ShipmentId);
+        Assert.Equal("152600000001", shipment.TrackingNumber);
+        Assert.NotEmpty(shipment.Events);
+
+        var exceptionCase = await db.ExceptionCases.AsNoTracking()
+            .SingleAsync(x => x.Id == DemoDataSeeder.ExceptionCaseId);
+        Assert.Equal("WYJ-2026-000001", exceptionCase.CaseNumber);
+        Assert.Equal(ExceptionCaseStatus.Open, exceptionCase.Status);
     }
 }

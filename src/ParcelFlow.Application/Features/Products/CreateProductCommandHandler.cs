@@ -40,16 +40,13 @@ public sealed class CreateProductCommandHandler(
                 ErrorCodes.ProductSkuConflict);
         }
 
-        var product = new Product
-        {
-            Id = ProductId.New(),
-            Sku = sku,
-            Name = command.Name.Trim(),
-            ProductCategoryId = category.Id,
-            UnitPrice = command.UnitPrice,
-            WeightKg = command.WeightKg,
-            IsActive = command.IsActive,
-        };
+        var product = Product.Create(
+            sku,
+            command.Name.Trim(),
+            category.Id,
+            command.UnitPrice,
+            command.WeightKg,
+            command.IsActive);
 
         db.Products.Add(product);
         await db.SaveChangesAsync(cancellationToken);

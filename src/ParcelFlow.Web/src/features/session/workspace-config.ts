@@ -68,6 +68,7 @@ export const routePermissions: Record<string, Permission | null> = {
   '/work/packing': Permissions.PackagesPack,
   '/work/sorting': Permissions.SortationRead,
   '/work/shipping': Permissions.ShipmentsRead,
+  '/work/shipping-simulator': Permissions.ShipmentsSimulate,
   '/shipments': Permissions.ShipmentsRead,
   '/exceptions': Permissions.IncidentsRead,
   '/conveyors': Permissions.SortationRead,

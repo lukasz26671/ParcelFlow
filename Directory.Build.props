@@ -31,6 +31,8 @@
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ProductIdTag&gt;" Alias="ProductId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ShipmentEventIdTag&gt;" Alias="ShipmentEventId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ShipmentIdTag&gt;" Alias="ShipmentId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ShipmentSimulationDecisionLogIdTag&gt;" Alias="ShipmentSimulationDecisionLogId" />
+    <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.ShipmentSimulationRunIdTag&gt;" Alias="ShipmentSimulationRunId" />
     <Using Include="ParcelFlow.Domain.Ids.Id&lt;ParcelFlow.Domain.Ids.SortingZoneIdTag&gt;" Alias="SortingZoneId" />
   </ItemGroup>
 </Project>

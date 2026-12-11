@@ -42,6 +42,7 @@ public static class RolePermissionMap
                 Permissions.SortationAssign,
                 Permissions.ShipmentsRead,
                 Permissions.ShipmentsCreate,
+                Permissions.ShipmentsSimulate,
                 Permissions.IncidentsRead,
                 Permissions.IncidentsCreate,
                 Permissions.IncidentsResolve,

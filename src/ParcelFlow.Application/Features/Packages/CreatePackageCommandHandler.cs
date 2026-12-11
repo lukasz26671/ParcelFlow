@@ -135,28 +135,18 @@ public sealed class CreatePackageCommandHandler(
                 ErrorCodes.PackageNumberConflict);
         }
 
-        var packageId = PackageId.New();
         var now = DateTimeOffset.UtcNow;
-        var packageItems = command.Items.Select(item => new PackageItem
-        {
-            Id = PackageItemId.New(),
-            PackageId = packageId,
-            OrderItemId = item.OrderItemId,
-            Quantity = item.Quantity,
-        }).ToList();
-
-        var package = new Package
-        {
-            Id = packageId,
-            PackageNumber = packageNumber,
-            OrderId = order.Id,
-            PackageTypeId = packageType.Id,
-            PackingStationId = station.Id,
-            PackedByEmployeeId = employee.Id,
-            Status = PackageStatus.Packed,
-            WeightKg = command.WeightKg,
-            PackedAtUtc = now,
-        };
+        var package = Package.CreatePacked(
+            packageNumber,
+            order.Id,
+            packageType.Id,
+            station.Id,
+            employee.Id,
+            command.WeightKg,
+            now);
+        var packageItems = command.Items
+            .Select(item => PackageItem.Create(package.Id, item.OrderItemId, item.Quantity))
+            .ToList();
 
         db.Packages.Add(package);
         db.PackageItems.AddRange(packageItems);

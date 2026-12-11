@@ -30,7 +30,7 @@ public sealed class SetConveyorLineStatusCommandHandler(
                 ErrorCodes.ConveyorLineNotFound);
         }
 
-        line.Status = command.Status;
+        line.SetStatus(command.Status);
         await db.SaveChangesAsync(cancellationToken);
 
         await audit.WriteAsync(

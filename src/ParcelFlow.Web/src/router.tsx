@@ -22,6 +22,7 @@ import { ReportsPage } from '@/routes/reports-page'
 import { SettingsPage } from '@/routes/settings-page'
 import { ShipmentsPage } from '@/routes/shipments-page'
 import { ShippingWorkstationPage } from '@/routes/shipping-workstation-page'
+import { ShipmentSimulatorPage } from '@/routes/shipment-simulator-page'
 import { SortingWorkstationPage } from '@/routes/sorting-workstation-page'
 import { SupervisorPage } from '@/routes/supervisor-page'
 import { SystemPage } from '@/routes/system-page'
@@ -132,6 +133,13 @@ const workShippingRoute = createRoute({
   component: ShippingWorkstationPage,
 })
 
+const workShippingSimulatorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/work/shipping-simulator',
+  beforeLoad: ({ context }) => requirePermission('/work/shipping-simulator', context),
+  component: ShipmentSimulatorPage,
+})
+
 const shipmentsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/shipments',
@@ -212,6 +220,7 @@ const routeTree = rootRoute.addChildren([
   workPackingRoute,
   workSortingRoute,
   workShippingRoute,
+  workShippingSimulatorRoute,
 ])
 
 export const router = createRouter({

@@ -28,6 +28,23 @@ public sealed class RolePermissionMapTests
     }
 
     [Fact]
+    public void Shipments_simulate_is_supervisor_and_admin_only()
+    {
+        Assert.Contains(
+            Permissions.ShipmentsSimulate,
+            RolePermissionMap.ForRole(ParcelFlowRoles.Supervisor));
+        Assert.Contains(
+            Permissions.ShipmentsSimulate,
+            RolePermissionMap.ForRole(ParcelFlowRoles.Administrator));
+        Assert.DoesNotContain(
+            Permissions.ShipmentsSimulate,
+            RolePermissionMap.ForRole(ParcelFlowRoles.ShippingClerk));
+        Assert.DoesNotContain(
+            Permissions.ShipmentsSimulate,
+            RolePermissionMap.ForRole(ParcelFlowRoles.Packer));
+    }
+
+    [Fact]
     public void Multiple_roles_union_permissions()
     {
         var permissions = RolePermissionMap.ForRoles(

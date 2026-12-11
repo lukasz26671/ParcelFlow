@@ -40,8 +40,7 @@ public sealed class ResolveExceptionCaseCommandHandler(
                 ErrorCodes.ExceptionCaseAlreadyClosed);
         }
 
-        exceptionCase.Status = ExceptionCaseStatus.Resolved;
-        exceptionCase.ResolvedAtUtc = DateTimeOffset.UtcNow;
+        exceptionCase.Resolve(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
 
         await audit.WriteAsync(

@@ -1,8 +1,5 @@
 ﻿using Microsoft.UI.Xaml;
 
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
-
 namespace ParcelFlow.Maui.WinUI;
 
 /// <summary>
@@ -10,15 +7,53 @@ namespace ParcelFlow.Maui.WinUI;
 /// </summary>
 public partial class App : MauiWinUIApplication
 {
-	/// <summary>
-	/// Initializes the singleton application object.  This is the first line of authored code
-	/// executed, and as such is the logical equivalent of main() or WinMain().
-	/// </summary>
 	public App()
 	{
+#if DEBUG
+		// WebView2 keeps a persistent profile next to the exe (*.exe.WebView2).
+		// Without clearing it, HybridWebView keeps serving yesterday's React after a rebuild.
+		ClearStaleHybridWebCaches();
+#endif
 		this.InitializeComponent();
 	}
 
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
-}
 
+#if DEBUG
+	private static void ClearStaleHybridWebCaches()
+	{
+		try
+		{
+			var baseDir = AppContext.BaseDirectory;
+			foreach (var dir in Directory.EnumerateDirectories(baseDir, "*.WebView2"))
+			{
+				TryDeleteDirectory(dir);
+			}
+
+			TryDeleteDirectory(Path.Combine(baseDir, "AppX"));
+		}
+		catch (Exception ex)
+		{
+			System.Diagnostics.Debug.WriteLine($"ParcelFlow: failed to clear HybridWebView caches: {ex.Message}");
+		}
+	}
+
+	private static void TryDeleteDirectory(string path)
+	{
+		if (!Directory.Exists(path))
+		{
+			return;
+		}
+
+		try
+		{
+			Directory.Delete(path, recursive: true);
+			System.Diagnostics.Debug.WriteLine($"ParcelFlow: cleared stale cache {path}");
+		}
+		catch (Exception ex)
+		{
+			System.Diagnostics.Debug.WriteLine($"ParcelFlow: could not delete {path}: {ex.Message}");
+		}
+	}
+#endif
+}

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ScanLine, Truck } from 'lucide-react'
+import { FlaskConical, ScanLine, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import { DocumentHeader } from '@/components/DocumentHeader'
 import { WorkstationShell } from '@/components/layout/WorkstationShell'
@@ -52,6 +53,7 @@ function ShippingWorkstationBody() {
   const queryClient = useQueryClient()
   const { session, hasPermission } = useSession()
   const canCreate = hasPermission(Permissions.ShipmentsCreate)
+  const canSimulate = hasPermission(Permissions.ShipmentsSimulate)
   const { openDiagnostics } = useErrorPresenter()
   const scanRef = useRef<HTMLInputElement>(null)
   const [scanValue, setScanValue] = useState('')
@@ -217,11 +219,21 @@ function ShippingWorkstationBody() {
 
   return (
     <div className="grid flex-1 gap-4">
-      {!canCreate ? (
-        <Badge variant="secondary" className="h-8 w-fit px-2.5 text-xs">
-          Tylko podgląd (brak Shipments.Create)
-        </Badge>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {!canCreate ? (
+          <Badge variant="secondary" className="h-8 w-fit px-2.5 text-xs">
+            Tylko podgląd (brak Shipments.Create)
+          </Badge>
+        ) : null}
+        {canSimulate ? (
+          <Button asChild variant="outline" size="sm" className="gap-2">
+            <Link to="/work/shipping-simulator">
+              <FlaskConical className="size-4" />
+              Symulator scenariuszy
+            </Link>
+          </Button>
+        ) : null}
+      </div>
 
       <div className="grid gap-2">
         <Label htmlFor="shipping-scan">Skan paczki do wydania</Label>

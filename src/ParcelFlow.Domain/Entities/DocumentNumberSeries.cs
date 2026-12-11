@@ -1,15 +1,35 @@
 namespace ParcelFlow.Domain.Entities;
 
 /// <summary>
-/// Per-series counter for business document numbers.
-/// <see cref="NextValue"/> is the next value to allocate (gaps allowed after rollback).
+/// Per-series counter for business document numbers
+/// <see cref="NextValue"/> is the next value to allocate (gaps allowed after rollback)
 /// </summary>
 public sealed class DocumentNumberSeries
 {
-    public string Series { get; set; } = string.Empty;
+    private DocumentNumberSeries()
+    {
+    }
 
-    /// <summary>Calendar year for yearly series; 0 for non-yearly (e.g. customer codes).</summary>
-    public int PeriodYear { get; set; }
+    public string Series { get; private set; } = string.Empty;
 
-    public long NextValue { get; set; }
+    /// <summary>Calendar year for yearly series; 0 for non-yearly (e.g. customer codes)</summary>
+    public int PeriodYear { get; private set; }
+
+    public long NextValue { get; private set; }
+
+    public static DocumentNumberSeries Create(string series, int periodYear, long nextValue) =>
+        new()
+        {
+            Series = series,
+            PeriodYear = periodYear,
+            NextValue = nextValue,
+        };
+
+    public void EnsureNextValueAtLeast(long nextValue)
+    {
+        if (NextValue < nextValue)
+        {
+            NextValue = nextValue;
+        }
+    }
 }
