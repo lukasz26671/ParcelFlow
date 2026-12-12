@@ -76,6 +76,7 @@ function SortingWorkstationBody() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => setConveyorStatus(id, status),
+    meta: { suppressGlobalError: true },
     onSuccess: async (line) => {
       toast.success(`${line.name}: ${statusLabel(line.status)}`)
       await queryClient.invalidateQueries({ queryKey: ['conveyors'] })
@@ -87,6 +88,7 @@ function SortingWorkstationBody() {
 
   const sortMutation = useMutation({
     mutationFn: () => simulateSort(selectedPackageId!, selectedZoneId!),
+    meta: { suppressGlobalError: true },
     onSuccess: async (result) => {
       toast.success(`${result.packageNumber} → ${result.sortingZoneCode}`)
       setRecent((prev) => [{ ...result, at: new Date().toISOString() }, ...prev].slice(0, 8))
@@ -124,7 +126,7 @@ function SortingWorkstationBody() {
       return
     }
     if (exact.length > 1) {
-      toast.error('Wiele paczek o tym samym numerze — wybierz z kolejki')
+      toast.error('Wiele paczek o tym samym numerze - wybierz z kolejki')
       setScanValue('')
       return
     }
@@ -138,7 +140,7 @@ function SortingWorkstationBody() {
     <div className="grid flex-1 gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="h-8 px-2.5 text-xs">
-          Symulacja sortowni — nie linia fizyczna
+          Symulacja sortowni - nie linia fizyczna
         </Badge>
         {!canAssign ? (
           <Badge variant="secondary" className="h-8 px-2.5 text-xs">
@@ -293,7 +295,7 @@ function SortingWorkstationBody() {
         <Card>
           <CardHeader className="border-b [.border-b]:pb-3">
             <CardTitle>Linie (symulator)</CardTitle>
-            <CardDescription>Status linii na hali — nie PLC.</CardDescription>
+            <CardDescription>Status linii na hali - nie PLC.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 pt-4">
             {linesQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}

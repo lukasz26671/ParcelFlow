@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
+import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -155,13 +156,11 @@ export function ExceptionsPage() {
     setPage(1)
   }, [debouncedSearch, statusFilter, sortBy, sortDir])
 
-  useEffect(() => {
-    if (!cases.length || selectedId) return
-    setSelectedId(cases[0]!.id)
-  }, [cases, selectedId])
+  useSyncedListSelection(cases, selectedId, setSelectedId)
 
   const createMutation = useMutation({
     mutationFn: createExceptionCase,
+    meta: { suppressGlobalError: true },
     onSuccess: async (created) => {
       setBannerError(null)
       toast.success(`Otwarto ${created.caseNumber}`)
@@ -203,6 +202,7 @@ export function ExceptionsPage() {
 
   const resolveMutation = useMutation({
     mutationFn: resolveExceptionCase,
+    meta: { suppressGlobalError: true },
     onSuccess: async (resolved) => {
       toast.success(`Zamknięto ${resolved.caseNumber}`)
       await queryClient.invalidateQueries({ queryKey: ['exceptions'] })
@@ -300,11 +300,11 @@ export function ExceptionsPage() {
   const detail = detailQuery.data
   const packageOptions = (packagesQuery.data ?? []).map((p) => ({
     value: p.id,
-    label: `${p.packageNumber} — ${p.orderNumber}`,
+    label: `${p.packageNumber} - ${p.orderNumber}`,
   }))
   const shipmentOptions = (shipmentsQuery.data ?? []).map((s) => ({
     value: s.id,
-    label: `${s.trackingNumber} — ${s.packageNumber}`,
+    label: `${s.trackingNumber} - ${s.packageNumber}`,
   }))
   const employeeOptions = (employeesQuery.data ?? []).map((e) => ({
     value: e.id,
@@ -312,7 +312,7 @@ export function ExceptionsPage() {
   }))
   const reasonOptions = (reasonsQuery.data ?? []).map((r) => ({
     value: r.id,
-    label: `${r.code} — ${r.name}`,
+    label: `${r.code} - ${r.name}`,
   }))
 
   const canResolve = detail && detail.status !== 'Resolved' && detail.status !== 'Cancelled'
@@ -465,7 +465,7 @@ export function ExceptionsPage() {
                             <AlertDialogTitle>Zamknąć {detail.caseNumber}?</AlertDialogTitle>
                             <AlertDialogDescription>
                               Potwierdź, że problem został rozwiązany. Status zmieni się na
-                              Zamknięty — bez odliczania SLA (brak reguł SLA w modelu).
+                              Zamknięty - bez odliczania SLA (brak reguł SLA w modelu).
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
@@ -485,7 +485,7 @@ export function ExceptionsPage() {
                   <p className="text-muted-foreground text-xs">Powód</p>
                   <p>
                     <span className="tabular-nums">{detail.reasonCode}</span>
-                    {' — '}
+                    {' - '}
                     {detail.reason}
                   </p>
                   {detail.notes ? (
@@ -501,7 +501,7 @@ export function ExceptionsPage() {
                           {detail.packageNumber}
                         </EntityLink>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </dd>
                   </div>
@@ -513,13 +513,13 @@ export function ExceptionsPage() {
                           {detail.trackingNumber}
                         </EntityLink>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground text-xs">Przypisany</dt>
-                    <dd>{detail.assignedEmployeeName ?? '—'}</dd>
+                    <dd>{detail.assignedEmployeeName ?? '-'}</dd>
                   </div>
                   {detail.resolvedAtUtc ? (
                     <div>

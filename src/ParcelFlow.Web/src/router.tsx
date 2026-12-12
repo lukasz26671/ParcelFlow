@@ -8,30 +8,44 @@ import {
 import { AppShell } from '@/components/layout/AppShell'
 import type { Session } from '@/features/session/types'
 import { canAccessPath } from '@/features/session/workspace-config'
-import { AccessDeniedPage } from '@/routes/access-denied-page'
-import { CustomersPage } from '@/routes/customers-page'
-import { DashboardPage } from '@/routes/dashboard-page'
-import { ConveyorsPage } from '@/routes/conveyors-page'
-import { ExceptionsPage } from '@/routes/exceptions-page'
-import { OrdersPage } from '@/routes/orders-page'
-import { PackagesPage } from '@/routes/packages-page'
-import { PackingPage } from '@/routes/packing-page'
-import { PackingWorkstationPage } from '@/routes/packing-workstation-page'
-import { ProductsPage } from '@/routes/products-page'
-import { ReportsPage } from '@/routes/reports-page'
-import { SettingsPage } from '@/routes/settings-page'
-import { ShipmentsPage } from '@/routes/shipments-page'
-import { ShippingWorkstationPage } from '@/routes/shipping-workstation-page'
-import { ShipmentSimulatorPage } from '@/routes/shipment-simulator-page'
-import { SortingWorkstationPage } from '@/routes/sorting-workstation-page'
-import { SupervisorPage } from '@/routes/supervisor-page'
-import { SystemPage } from '@/routes/system-page'
-import { WorkPage } from '@/routes/work-page'
+import { lazyPage } from '@/lib/lazy-page'
 
 export type RouterContext = {
   session: Session | null
   sessionLoading: boolean
 }
+
+const AccessDeniedPage = lazyPage(() => import('@/routes/access-denied-page'), 'AccessDeniedPage')
+const CustomersPage = lazyPage(() => import('@/routes/customers-page'), 'CustomersPage')
+const DashboardPage = lazyPage(() => import('@/routes/dashboard-page'), 'DashboardPage')
+const ConveyorsPage = lazyPage(() => import('@/routes/conveyors-page'), 'ConveyorsPage')
+const ExceptionsPage = lazyPage(() => import('@/routes/exceptions-page'), 'ExceptionsPage')
+const OrdersPage = lazyPage(() => import('@/routes/orders-page'), 'OrdersPage')
+const PackagesPage = lazyPage(() => import('@/routes/packages-page'), 'PackagesPage')
+const PackingPage = lazyPage(() => import('@/routes/packing-page'), 'PackingPage')
+const PackingWorkstationPage = lazyPage(
+  () => import('@/routes/packing-workstation-page'),
+  'PackingWorkstationPage',
+)
+const ProductsPage = lazyPage(() => import('@/routes/products-page'), 'ProductsPage')
+const ReportsPage = lazyPage(() => import('@/routes/reports-page'), 'ReportsPage')
+const SettingsPage = lazyPage(() => import('@/routes/settings-page'), 'SettingsPage')
+const ShipmentsPage = lazyPage(() => import('@/routes/shipments-page'), 'ShipmentsPage')
+const ShippingWorkstationPage = lazyPage(
+  () => import('@/routes/shipping-workstation-page'),
+  'ShippingWorkstationPage',
+)
+const ShipmentSimulatorPage = lazyPage(
+  () => import('@/routes/shipment-simulator-page'),
+  'ShipmentSimulatorPage',
+)
+const SortingWorkstationPage = lazyPage(
+  () => import('@/routes/sorting-workstation-page'),
+  'SortingWorkstationPage',
+)
+const SupervisorPage = lazyPage(() => import('@/routes/supervisor-page'), 'SupervisorPage')
+const SystemPage = lazyPage(() => import('@/routes/system-page'), 'SystemPage')
+const WorkPage = lazyPage(() => import('@/routes/work-page'), 'WorkPage')
 
 function requirePermission(pathname: string, context: RouterContext) {
   if (context.sessionLoading) return

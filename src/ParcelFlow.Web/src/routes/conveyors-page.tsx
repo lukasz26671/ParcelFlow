@@ -93,6 +93,7 @@ export function ConveyorsPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => setConveyorStatus(id, status),
+    meta: { suppressGlobalError: true },
     onSuccess: async (line) => {
       toast.success(`${line.name}: ${statusLabel(line.status)}`)
       await queryClient.invalidateQueries({ queryKey: ['conveyors'] })
@@ -105,6 +106,7 @@ export function ConveyorsPage() {
 
   const sortMutation = useMutation({
     mutationFn: () => simulateSort(packageId, zoneId),
+    meta: { suppressGlobalError: true },
     onSuccess: async (result) => {
       toast.success(`${result.packageNumber} → ${result.sortingZoneCode}`)
       setPackageId('')
@@ -125,7 +127,7 @@ export function ConveyorsPage() {
         .filter((p) => canSortPackage(p.status))
         .map((p) => ({
           value: p.id,
-          label: `${p.packageNumber} — ${p.orderNumber}`,
+          label: `${p.packageNumber} - ${p.orderNumber}`,
         })),
     [packagesQuery.data],
   )
@@ -133,7 +135,7 @@ export function ConveyorsPage() {
     () =>
       (zonesQuery.data ?? []).map((z) => ({
         value: z.id,
-        label: `${z.code} — ${z.name}`,
+        label: `${z.code} - ${z.name}`,
       })),
     [zonesQuery.data],
   )
@@ -147,7 +149,7 @@ export function ConveyorsPage() {
     <div className="grid gap-6">
       <PageHeader
         title="Sortownia"
-        description="Symulator — bez integracji PLC."
+        description="Symulator - bez integracji PLC."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" size="sm" className="gap-2">
@@ -288,8 +290,9 @@ export function ConveyorsPage() {
           </Alert>
         ) : null}
         <div className="grid gap-2">
-          <Label>Paczka</Label>
+          <Label htmlFor="conveyor-package">Paczka</Label>
           <LookupCombobox
+            id="conveyor-package"
             value={packageId}
             onChange={setPackageId}
             options={packageOptions}
@@ -297,8 +300,9 @@ export function ConveyorsPage() {
           />
         </div>
         <div className="grid gap-2">
-          <Label>Strefa</Label>
+          <Label htmlFor="conveyor-zone">Strefa</Label>
           <LookupCombobox
+            id="conveyor-zone"
             value={zoneId}
             onChange={setZoneId}
             options={zoneOptions}

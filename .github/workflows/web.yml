@@ -1,0 +1,34 @@
+name: ParcelFlow Web
+
+on:
+  push:
+    paths:
+      - 'src/ParcelFlow.Web/**'
+      - '.github/workflows/web.yml'
+  pull_request:
+    paths:
+      - 'src/ParcelFlow.Web/**'
+      - '.github/workflows/web.yml'
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/ParcelFlow.Web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/ParcelFlow.Web/package-lock.json
+      - run: npm ci
+      - run: npm run ci
+      # Packages React into ParcelFlow.Maui/Resources/Raw/wwwroot with base=/ for HybridWebView.
+      - run: npm run build:maui
+      - name: Verify Maui wwwroot linkage
+        run: |
+          test -f ../ParcelFlow.Maui/Resources/Raw/wwwroot/index.html
+          grep -q 'src="/assets/' ../ParcelFlow.Maui/Resources/Raw/wwwroot/index.html
+          test -d ../ParcelFlow.Maui/Resources/Raw/wwwroot/assets

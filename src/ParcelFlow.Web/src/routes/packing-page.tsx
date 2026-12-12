@@ -221,7 +221,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
       setSelectedOrderId(exact[0]!.id)
       toast.message(`Wybrano ${exact[0]!.orderNumber}`)
     } else if (exact.length > 1) {
-      toast.error('Wiele zamówień o tym numerze — wybierz z kolejki')
+      toast.error('Wiele zamówień o tym numerze - wybierz z kolejki')
     } else {
       toast.error('Nie znaleziono zamówienia (wymagany dokładny numer)')
     }
@@ -318,7 +318,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
         </InputGroup>
         {!workstation ? (
           <p className="text-muted-foreground text-xs">
-            Pole utrzymuje fokus pod skaner klinowy. Brak integracji USB/SDK — tylko wejście
+            Pole utrzymuje fokus pod skaner klinowy. Brak integracji USB/SDK - tylko wejście
             klawiaturowe.
           </p>
         ) : null}
@@ -455,7 +455,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
         <Card>
           <CardHeader className="border-b [.border-b]:pb-3">
             <CardTitle>Pakowanie</CardTitle>
-            <CardDescription>Stanowisko, typ, operator — potem etykieta.</CardDescription>
+            <CardDescription>Stanowisko, typ, operator - potem etykieta.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 pt-4">
             {bannerError ? (

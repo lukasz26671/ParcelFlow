@@ -147,6 +147,7 @@ export function SupervisorPage() {
 
   const resolveMutation = useMutation({
     mutationFn: resolveExceptionCase,
+    meta: { suppressGlobalError: true },
     onSuccess: async (resolved) => {
       toast.success(`Zamknięto ${resolved.caseNumber}`)
       await queryClient.invalidateQueries({ queryKey: ['exceptions'] })
@@ -256,7 +257,7 @@ export function SupervisorPage() {
                                 Zamknąć incydent {item.caseNumber}?
                               </AlertDialogTitle>
                               <AlertDialogDescription>
-                                Potwierdź rozwiązanie — wpis trafi do audytu.
+                                Potwierdź rozwiązanie - wpis trafi do audytu.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>

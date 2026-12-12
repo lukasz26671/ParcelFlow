@@ -51,7 +51,7 @@
 }
 
 /*
-  ParcelFlow visual system — warehouse ops console
+  ParcelFlow visual system - warehouse ops console
   Inspired by Datapel WMS / CondorAlto logistics: one accent, status colour reserved,
   high-contrast neutrals. Blaze orange + admiral ink. Not purple, not cream-serif.
 */
@@ -62,7 +62,7 @@
     --card-foreground: oklch(0.22 0.03 255);
     --popover: oklch(0.995 0.003 85);
     --popover-foreground: oklch(0.22 0.03 255);
-    /* Blaze orange — actions / active only */
+    /* Blaze orange - actions / active only */
     --primary: oklch(0.62 0.19 45);
     --primary-foreground: oklch(0.99 0.01 85);
     --secondary: oklch(0.93 0.01 250);

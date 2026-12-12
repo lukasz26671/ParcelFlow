@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createColumnHelper, type SortingState } from '@tanstack/react-table'
 import { z } from 'zod'
@@ -13,13 +13,13 @@ import { EntityDataTable, PaginationBar } from '@/components/data-table/EntityDa
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
 import { EntityLink } from '@/components/EntityLink'
 import { ListToolbar } from '@/components/ListToolbar'
-import { LookupCombobox } from '@/components/LookupCombobox'
 import { PageHeader } from '@/components/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge'
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
+import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -29,27 +29,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Label } from '@/components/ui/label'
 import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
-import { Textarea } from '@/components/ui/textarea'
-import { fetchEmployeeLookups } from '@/features/packages/api'
+  fetchCarrierLookups,
+  fetchEmployeeLookups,
+  fetchPackageLookups,
+  fetchSortingZoneLookups,
+} from '@/features/lookups/api'
 import {
   createShipment,
-  fetchCarrierLookups,
-  fetchPackageLookups,
   fetchShipment,
   fetchShipments,
-  fetchSortingZoneLookups,
 } from '@/features/shipments/api'
+import { CreateShipmentSheet } from '@/features/shipments/create-shipment-sheet'
 import type { ShipmentListItem } from '@/features/shipments/types'
+import { queryKeys } from '@/lib/query-keys'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
@@ -103,30 +97,30 @@ export function ShipmentsPage() {
   }
 
   const shipmentsQuery = useQuery({
-    queryKey: ['shipments', listQuery],
+    queryKey: queryKeys.shipments.list(listQuery),
     queryFn: () => fetchShipments(listQuery),
   })
   const shipments = shipmentsQuery.data?.items ?? []
   const totalCount = shipmentsQuery.data?.totalCount ?? 0
 
   const packagesQuery = useQuery({
-    queryKey: ['lookups', 'packages'],
+    queryKey: queryKeys.lookups.packages,
     queryFn: fetchPackageLookups,
   })
   const carriersQuery = useQuery({
-    queryKey: ['lookups', 'carriers'],
+    queryKey: queryKeys.lookups.carriers,
     queryFn: fetchCarrierLookups,
   })
   const zonesQuery = useQuery({
-    queryKey: ['lookups', 'sorting-zones'],
+    queryKey: queryKeys.lookups.sortingZones,
     queryFn: fetchSortingZoneLookups,
   })
   const employeesQuery = useQuery({
-    queryKey: ['lookups', 'employees'],
+    queryKey: queryKeys.lookups.employees,
     queryFn: fetchEmployeeLookups,
   })
   const detailQuery = useQuery({
-    queryKey: ['shipments', selectedId],
+    queryKey: queryKeys.shipments.detail(selectedId ?? ''),
     queryFn: () => fetchShipment(selectedId!),
     enabled: !!selectedId,
   })
@@ -147,19 +141,17 @@ export function ShipmentsPage() {
     setPage(1)
   }, [debouncedSearch, statusFilter, sortBy, sortDir])
 
-  useEffect(() => {
-    if (!shipments.length || selectedId) return
-    setSelectedId(shipments[0]!.id)
-  }, [shipments, selectedId])
+  useSyncedListSelection(shipments, selectedId, setSelectedId)
 
   const createMutation = useMutation({
     mutationFn: createShipment,
+    meta: { suppressGlobalError: true },
     onSuccess: async (created) => {
       setBannerError(null)
       toast.success(`Utworzono wysyłkę ${created.trackingNumber}`)
-      await queryClient.invalidateQueries({ queryKey: ['shipments'] })
-      await queryClient.invalidateQueries({ queryKey: ['lookups', 'packages'] })
-      await queryClient.invalidateQueries({ queryKey: ['lookups', 'shipments'] })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.shipments.all })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.lookups.packages })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.lookups.shipments })
       setSelectedId(created.id)
       setCreateOpen(false)
       form.reset({
@@ -261,7 +253,7 @@ export function ShipmentsPage() {
     .filter((p) => canShipPackage(p.status, p.hasActiveShipment))
     .map((p) => ({
       value: p.id,
-      label: `${p.packageNumber} — ${p.orderNumber}`,
+      label: `${p.packageNumber} - ${p.orderNumber}`,
     }))
   const carrierOptions = (carriersQuery.data ?? []).map((c) => ({
     value: c.id,
@@ -291,7 +283,7 @@ export function ShipmentsPage() {
     <div className="grid gap-5">
       <PageHeader
         title="Wysyłki"
-        description="Przekaż paczkę przewoźnikowi — tracking nadamy automatycznie."
+        description="Przekaż paczkę przewoźnikowi - tracking nadamy automatycznie."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" size="sm" className="gap-2">
@@ -437,7 +429,7 @@ export function ShipmentsPage() {
                   </div>
                   <div>
                     <dt className="text-muted-foreground text-xs">Strefa</dt>
-                    <dd>{detail.sortingZoneName ?? '—'}</dd>
+                    <dd>{detail.sortingZoneName ?? '-'}</dd>
                   </div>
                 </dl>
                 <div>
@@ -466,115 +458,26 @@ export function ShipmentsPage() {
         </Card>
       </div>
 
-      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
-        <SheetContent side="right" className="w-full gap-0 sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>Nowa wysyłka</SheetTitle>
-            <SheetDescription>
-              Numer tracking nadamy automatycznie. Wybierz paczkę i przewoźnika.
-            </SheetDescription>
-          </SheetHeader>
-          <form
-            className="flex min-h-0 flex-1 flex-col"
-            onSubmit={form.handleSubmit((values) =>
-              createMutation.mutate({
-                packageId: values.packageId,
-                carrierId: values.carrierId,
-                sortingZoneId: values.sortingZoneId || null,
-                employeeId: values.employeeId || null,
-                eventNotes: values.eventNotes || null,
-              }),
-            )}
-          >
-            <div className="grid flex-1 gap-4 overflow-y-auto px-4 pb-2">
-              {bannerError ? (
-                <Alert variant="destructive">
-                  <AlertTitle>{bannerError.title}</AlertTitle>
-                  <AlertDescription>{bannerError.detail}</AlertDescription>
-                </Alert>
-              ) : null}
-              <div className="grid gap-2">
-                <Label>Paczka</Label>
-                <Controller
-                  control={form.control}
-                  name="packageId"
-                  render={({ field }) => (
-                    <LookupCombobox
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={packageOptions}
-                      placeholder={
-                        packageOptions.length
-                          ? 'Wybierz paczkę…'
-                          : 'Brak paczek bez aktywnej wysyłki'
-                      }
-                      emptyText="Najpierw spakuj paczkę."
-                      invalid={!!form.formState.errors.packageId}
-                    />
-                  )}
-                />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-2">
-                  <Label>Przewoźnik</Label>
-                  <Controller
-                    control={form.control}
-                    name="carrierId"
-                    render={({ field }) => (
-                      <LookupCombobox
-                        value={field.value}
-                        onChange={field.onChange}
-                        options={carrierOptions}
-                        placeholder="Przewoźnik…"
-                        invalid={!!form.formState.errors.carrierId}
-                      />
-                    )}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label>Strefa sortowania</Label>
-                  <Controller
-                    control={form.control}
-                    name="sortingZoneId"
-                    render={({ field }) => (
-                      <LookupCombobox
-                        value={field.value ?? ''}
-                        onChange={field.onChange}
-                        options={zoneOptions}
-                        placeholder="Opcjonalnie…"
-                      />
-                    )}
-                  />
-                </div>
-              </div>
-              <div className="grid gap-2">
-                <Label>Pracownik</Label>
-                <Controller
-                  control={form.control}
-                  name="employeeId"
-                  render={({ field }) => (
-                    <LookupCombobox
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      options={employeeOptions}
-                      placeholder="Opcjonalnie…"
-                    />
-                  )}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="eventNotes">Notatka</Label>
-                <Textarea id="eventNotes" rows={3} {...form.register('eventNotes')} />
-              </div>
-            </div>
-            <SheetFooter className="border-border border-t">
-              <Button type="submit" disabled={createMutation.isPending || !packageOptions.length}>
-                {createMutation.isPending ? 'Zapisywanie…' : 'Zapisz wysyłkę'}
-              </Button>
-            </SheetFooter>
-          </form>
-        </SheetContent>
-      </Sheet>
+      <CreateShipmentSheet
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        form={form}
+        packageOptions={packageOptions}
+        carrierOptions={carrierOptions}
+        zoneOptions={zoneOptions}
+        employeeOptions={employeeOptions}
+        bannerError={bannerError}
+        isPending={createMutation.isPending}
+        onSubmit={(values) =>
+          createMutation.mutate({
+            packageId: values.packageId,
+            carrierId: values.carrierId,
+            sortingZoneId: values.sortingZoneId || null,
+            employeeId: values.employeeId || null,
+            eventNotes: values.eventNotes || null,
+          })
+        }
+      />
     </div>
   )
 }

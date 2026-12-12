@@ -8,7 +8,7 @@ export function isHybridWebView(): boolean {
 }
 
 /**
- * Deep paths like /settings are only in the History API — a hard reload 404s.
+ * Deep paths like /settings are only in the History API - a hard reload 404s.
  * Bounce through index.html and restore the path after React boots.
  */
 export function softHybridReload(): void {

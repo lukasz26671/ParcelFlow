@@ -34,7 +34,7 @@ export function WorkstationShell({
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-semibold">{title}</p>
           <p className="text-muted-foreground truncate text-xs">
-            {session?.displayName ?? '—'}
+            {session?.displayName ?? '-'}
             {session?.jobTitle ? ` · ${session.jobTitle}` : ''}
           </p>
         </div>

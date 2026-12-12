@@ -1,0 +1,1 @@
+import{t as e}from"./client-CEpCXEsj.js";function t(){return e(`/api/conveyors`)}function n(t,n){return e(`/api/conveyors/${t}/status`,{method:`POST`,body:JSON.stringify({status:n})})}function r(t,n){return e(`/api/conveyors/simulate/sort`,{method:`POST`,body:JSON.stringify({packageId:t,sortingZoneId:n})})}export{n,r,t};

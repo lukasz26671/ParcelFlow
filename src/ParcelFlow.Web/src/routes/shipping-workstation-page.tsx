@@ -168,7 +168,7 @@ function ShippingWorkstationBody() {
     [carriersQuery.data],
   )
   const zoneOptions = useMemo(
-    () => (zonesQuery.data ?? []).map((z) => ({ value: z.id, label: `${z.code} — ${z.name}` })),
+    () => (zonesQuery.data ?? []).map((z) => ({ value: z.id, label: `${z.code} - ${z.name}` })),
     [zonesQuery.data],
   )
   const employeeOptions = useMemo(
@@ -198,7 +198,7 @@ function ShippingWorkstationBody() {
       form.setValue('packageId', hit.id)
       toast.message(`Wybrano ${hit.packageNumber}`)
     } else if (exact.length > 1) {
-      toast.error('Wiele dopasowań — wybierz z kolejki')
+      toast.error('Wiele dopasowań - wybierz z kolejki')
     } else {
       toast.error('Nie znaleziono paczki (wymagany dokładny numer)')
     }
@@ -302,7 +302,7 @@ function ShippingWorkstationBody() {
           <CardHeader className="border-b [.border-b]:pb-3">
             <CardTitle>Utwórz wysyłkę</CardTitle>
             <CardDescription>
-              Tracking wewnętrzny — bez integracji z zewnętrznym przewoźnikiem.
+              Tracking wewnętrzny - bez integracji z zewnętrznym przewoźnikiem.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 pt-4">

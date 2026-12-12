@@ -9,6 +9,7 @@ import {
   Siren,
   Truck,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   Area,
   AreaChart,
@@ -54,9 +55,11 @@ import { ReportChartTooltip } from '@/features/reports/report-chart-tooltip'
 import { ReportKpiCard } from '@/features/reports/report-kpi-card'
 import { defaultReportRange, formatPlDate, formatPlRange, rangeEndingToday } from '@/features/reports/range'
 import { ordersExportUrl } from '@/features/orders/api'
-import { resolveApiPath } from '@/lib/api/client'
+import { apiFetchBlob } from '@/lib/api/client'
 import { isApiProblemError } from '@/lib/api/errors'
+import { downloadBlob } from '@/lib/blobs'
 import { formatNumber } from '@/lib/format'
+import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
 
 const CHART_COLORS = [
@@ -72,11 +75,6 @@ const PRESETS = [
   { label: '30 dni', days: 30 },
   { label: '60 dni', days: 60 },
 ] as const
-
-function apiHref(path: string) {
-  const base = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
-  return `${base}${resolveApiPath(path)}`
-}
 
 function errorMessage(error: unknown) {
   if (isApiProblemError(error)) {
@@ -97,24 +95,25 @@ export function ReportsPage() {
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
   const [brush, setBrush] = useState<BrushSelection | null>(null)
+  const [exporting, setExporting] = useState<'fulfillment' | 'orders' | null>(null)
 
   const fulfillmentQuery = useQuery({
-    queryKey: ['reports', 'fulfillment', from, to],
+    queryKey: queryKeys.reports.fulfillment(from, to),
     queryFn: () => fetchFulfillmentReport(from, to),
     staleTime: 60_000,
   })
   const packingQuery = useQuery({
-    queryKey: ['reports', 'packing', from, to],
+    queryKey: queryKeys.reports.packing(from, to),
     queryFn: () => fetchPackingStationReport(from, to),
     staleTime: 60_000,
   })
   const conveyorQuery = useQuery({
-    queryKey: ['reports', 'conveyor', from, to],
+    queryKey: queryKeys.reports.conveyor(from, to),
     queryFn: () => fetchConveyorReport(from, to),
     staleTime: 60_000,
   })
   const exceptionsQuery = useQuery({
-    queryKey: ['reports', 'exceptions-sla', from, to],
+    queryKey: queryKeys.reports.exceptionsSla(from, to),
     queryFn: () => fetchExceptionSlaReport(from, to),
     staleTime: 60_000,
   })
@@ -207,6 +206,25 @@ export function ReportsPage() {
     conveyorQuery.isError ||
     exceptionsQuery.isError
 
+  async function downloadCsv(kind: 'fulfillment' | 'orders') {
+    if (exporting) return
+    setExporting(kind)
+    try {
+      const path =
+        kind === 'fulfillment' ? fulfillmentCsvUrl(from, to) : ordersExportUrl()
+      const fileName =
+        kind === 'fulfillment'
+          ? `realizacja-${from}_${to}.csv`
+          : `zamowienia-${from}_${to}.csv`
+      const blob = await apiFetchBlob(path, { headers: { Accept: 'text/csv' } })
+      downloadBlob(blob, fileName)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setExporting(null)
+    }
+  }
+
   return (
     <div className="grid gap-6">
       <PageHeader
@@ -214,17 +232,25 @@ export function ReportsPage() {
         description="Pulpit hali: realizacja, pakowanie, sortownia i SLA incydentów z danych SQL Server."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
-              <a href={apiHref(fulfillmentCsvUrl(from, to))}>
-                <Download className="size-4" />
-                CSV realizacji
-              </a>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={exporting !== null}
+              onClick={() => void downloadCsv('fulfillment')}
+            >
+              <Download className="size-4" />
+              {exporting === 'fulfillment' ? 'Pobieranie…' : 'CSV realizacji'}
             </Button>
-            <Button asChild variant="outline" size="sm">
-              <a href={apiHref(ordersExportUrl())}>
-                <Download className="size-4" />
-                CSV zamówienia
-              </a>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={exporting !== null}
+              onClick={() => void downloadCsv('orders')}
+            >
+              <Download className="size-4" />
+              {exporting === 'orders' ? 'Pobieranie…' : 'CSV zamówienia'}
             </Button>
           </div>
         }
@@ -288,12 +314,12 @@ export function ReportsPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <ReportKpiCard
           label="Przyjęte"
-          value={fulfillment ? formatNumber(fulfillment.ordersReceived) : '—'}
+          value={fulfillment ? formatNumber(fulfillment.ordersReceived) : '-'}
           hint="Zamówienia w zakresie"
         />
         <ReportKpiCard
           label="Ukończone"
-          value={completionPct == null ? '—' : `${formatNumber(completionPct, 0)}%`}
+          value={completionPct == null ? '-' : `${formatNumber(completionPct, 0)}%`}
           hint={
             fulfillment
               ? `${formatNumber(fulfillment.ordersCompleted)} spakowanych/wysłanych`
@@ -305,7 +331,7 @@ export function ReportsPage() {
           label="Śr. czas"
           value={
             fulfillment?.averageOrderToPackageHours == null
-              ? '—'
+              ? '-'
               : `${formatNumber(fulfillment.averageOrderToPackageHours, 1)} h`
           }
           hint="Zamówienie → paczka"
@@ -317,7 +343,7 @@ export function ReportsPage() {
         />
         <ReportKpiCard
           label="Incydenty"
-          value={exceptions ? formatNumber(openExceptions) : '—'}
+          value={exceptions ? formatNumber(openExceptions) : '-'}
           hint={
             exceptions
               ? `${formatNumber(exceptions.resolvedCount)} zamkniętych`
@@ -327,7 +353,7 @@ export function ReportsPage() {
         />
         <ReportKpiCard
           label="Po SLA"
-          value={exceptions ? formatNumber(exceptions.overdueOpenCount) : '—'}
+          value={exceptions ? formatNumber(exceptions.overdueOpenCount) : '-'}
           hint={
             exceptions?.averageResolutionHours != null
               ? `śr. rozwiązanie ${formatNumber(exceptions.averageResolutionHours, 1)} h`
@@ -495,7 +521,7 @@ export function ReportsPage() {
                     {packing!.stations.map((station) => (
                       <TableRow key={station.stationId}>
                         <TableCell className="font-medium">{station.stationName}</TableCell>
-                        <TableCell>{station.operatorName ?? '—'}</TableCell>
+                        <TableCell>{station.operatorName ?? '-'}</TableCell>
                         <TableCell>
                           <Progress
                             value={(station.packageCount / maxStationPackages) * 100}
@@ -507,7 +533,7 @@ export function ReportsPage() {
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {station.averagePackMinutes == null
-                            ? '—'
+                            ? '-'
                             : formatNumber(station.averagePackMinutes, 1)}
                         </TableCell>
                       </TableRow>
@@ -544,7 +570,7 @@ export function ReportsPage() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">
-                      {line.code} — {line.name}
+                      {line.code} - {line.name}
                     </p>
                     <p className="text-muted-foreground text-xs tabular-nums">
                       {formatNumber(line.zoneCount)} stref · {formatNumber(line.shipmentCount)}{' '}
@@ -571,7 +597,7 @@ export function ReportsPage() {
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="truncate">
                       {zone.lineCode}/{zone.code}{' '}
-                      <span className="text-muted-foreground">— {zone.name}</span>
+                      <span className="text-muted-foreground">- {zone.name}</span>
                     </span>
                     <span className="tabular-nums">{formatNumber(zone.shipmentCount)}</span>
                   </div>
@@ -644,7 +670,7 @@ export function ReportsPage() {
               <CardDescription>
                 Śr. rozwiązanie:{' '}
                 {exceptions?.averageResolutionHours == null
-                  ? '—'
+                  ? '-'
                   : `${formatNumber(exceptions.averageResolutionHours, 1)} h`}
               </CardDescription>
             </CardHeader>

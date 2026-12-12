@@ -513,13 +513,9 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
         var shipment = await dbContext.Shipments.FirstOrDefaultAsync(x => x.Id == ShipmentId, cancellationToken);
         if (shipment is not null)
         {
-            shipment.UpdateFrom(Shipment.Create(
-                "152600000001",
-                shipment.PackageId,
-                shipment.CarrierId,
-                SortingZoneId,
-                ShipmentStatus.Created,
-                ShipmentId));
+            // Align business keys only — do not clobber lifecycle status left by simulation/lab work.
+            shipment.Rename("152600000001");
+            shipment.AssignSortingZone(SortingZoneId);
         }
 
         var exceptionCase = await dbContext.ExceptionCases.FirstOrDefaultAsync(x => x.Id == ExceptionCaseId, cancellationToken);

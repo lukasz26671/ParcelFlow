@@ -29,7 +29,7 @@ export function shouldSuppressGlobalError(error: unknown, suppressGlobalError?: 
     return true
   }
 
-  // Expected RBAC denials — pages should gate UI; avoid toast spam on 401/403.
+  // Expected RBAC denials - pages should gate UI; avoid toast spam on 401/403.
   if (isApiProblemError(error) && (error.status === 401 || error.status === 403)) {
     return true
   }

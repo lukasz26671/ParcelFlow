@@ -6,7 +6,7 @@ const IMPERSONATE_HEADER = 'X-ParcelFlow-Impersonate'
 export const DEMO_PERSONA_HEADER = PERSONA_HEADER
 export const DEMO_IMPERSONATE_HEADER = IMPERSONATE_HEADER
 
-/** Local Development preference only — never a source of truth for permissions. */
+/** Local Development preference only - never a source of truth for permissions. */
 export function loadDemoPersonaKey(): string {
   try {
     return localStorage.getItem(PERSONA_KEY)?.trim() || 'admin'
@@ -51,7 +51,7 @@ export function demoPersonaHeaders(): Record<string, string> {
   return headers
 }
 
-/** SignalR WebSockets cannot send custom headers — use accessTokenFactory with this value. */
+/** SignalR WebSockets cannot send custom headers - use accessTokenFactory with this value. */
 export function demoSignalRAccessToken(): string {
   const key = loadDemoPersonaKey() || 'admin'
   if (key === 'anonymous') return 'anonymous'

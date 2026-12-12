@@ -17,7 +17,7 @@ export function ImpersonationBanner() {
           Impersonacja: {session.displayName}
           {session.jobTitle ? ` (${session.jobTitle})` : ''}
           {session.impersonatorDisplayName
-            ? ` — przez ${session.impersonatorDisplayName}`
+            ? ` - przez ${session.impersonatorDisplayName}`
             : ''}
         </span>
       </p>

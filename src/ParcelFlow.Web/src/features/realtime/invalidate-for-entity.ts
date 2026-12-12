@@ -1,37 +1,47 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query-keys'
 
-/** Query-key prefixes to refresh for a given domain entity change. Never includes session. */
 const ENTITY_INVALIDATIONS: Record<string, readonly (readonly string[])[]> = {
-  Order: [['orders'], ['dashboard'], ['lookups', 'packages']],
-  Package: [['packages'], ['orders'], ['lookups', 'packages'], ['shipments']],
-  Shipment: [
-    ['shipments'],
-    ['packages'],
-    ['lookups', 'packages'],
-    ['lookups', 'shipments'],
-    ['shipment-simulation'],
+  Order: [queryKeys.orders.all, queryKeys.dashboard, queryKeys.lookups.packages],
+  Package: [
+    queryKeys.packages.all,
+    queryKeys.orders.all,
+    queryKeys.lookups.packages,
+    queryKeys.shipments.all,
   ],
-  ShipmentSimulationRun: [['shipment-simulation'], ['shipments'], ['exceptions']],
-  ExceptionCase: [['exceptions'], ['packages'], ['audit'], ['shipment-simulation']],
-  ConveyorLine: [['conveyors'], ['audit']],
-  Customer: [['customers'], ['lookups', 'customers'], ['dashboard']],
-  Product: [['products'], ['lookups', 'products']],
-  ProductCategory: [['lookups', 'product-categories']],
+  Shipment: [
+    queryKeys.shipments.all,
+    queryKeys.packages.all,
+    queryKeys.lookups.packages,
+    queryKeys.lookups.shipments,
+    queryKeys.shipmentSimulation.all,
+  ],
+  ShipmentSimulationRun: [
+    queryKeys.shipmentSimulation.all,
+    queryKeys.shipments.all,
+    queryKeys.exceptions.all,
+  ],
+  ExceptionCase: [
+    queryKeys.exceptions.all,
+    queryKeys.packages.all,
+    queryKeys.audit.all,
+    queryKeys.shipmentSimulation.all,
+  ],
+  ConveyorLine: [queryKeys.conveyors.all, queryKeys.audit.all],
+  Customer: [queryKeys.customers.all, queryKeys.lookups.customers, queryKeys.dashboard],
+  Product: [queryKeys.products.all, queryKeys.lookups.products],
+  ProductCategory: [queryKeys.lookups.productCategories],
 }
 
 const FALLBACK_INVALIDATIONS: readonly (readonly string[])[] = [
-  ['orders'],
-  ['packages'],
-  ['shipments'],
-  ['exceptions'],
-  ['dashboard'],
-  ['audit'],
+  queryKeys.orders.all,
+  queryKeys.packages.all,
+  queryKeys.shipments.all,
+  queryKeys.exceptions.all,
+  queryKeys.dashboard,
+  queryKeys.audit.all,
 ]
 
-/**
- * Targeted cache refresh for SignalR `operationsChanged`.
- * Avoids blanket invalidateQueries() which storms GETs (and trips API rate limits).
- */
 export function invalidateForEntity(queryClient: QueryClient, entityType?: string) {
   const prefixes =
     entityType && ENTITY_INVALIDATIONS[entityType]

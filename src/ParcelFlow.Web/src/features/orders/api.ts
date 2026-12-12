@@ -1,12 +1,8 @@
 import { apiFetch } from '@/lib/api/client'
 import { toQueryString, type ListQuery, type PagedResult } from '@/lib/api/paging'
-import type {
-  CreateOrderPayload,
-  CustomerLookup,
-  OrderDetail,
-  OrderListItem,
-  ProductLookup,
-} from './types'
+import type { CreateOrderPayload, OrderDetail, OrderListItem } from './types'
+
+export { fetchCustomerLookups, fetchProductLookups } from '@/features/lookups/api'
 
 export function fetchOrders(query: ListQuery = {}) {
   return apiFetch<PagedResult<OrderListItem>>(
@@ -28,16 +24,7 @@ export function createOrder(payload: CreateOrderPayload) {
   return apiFetch<OrderDetail>('/api/orders', {
     method: 'POST',
     body: JSON.stringify(payload),
-    suppressGlobalError: true,
   })
-}
-
-export function fetchCustomerLookups() {
-  return apiFetch<CustomerLookup[]>('/api/lookups/customers')
-}
-
-export function fetchProductLookups() {
-  return apiFetch<ProductLookup[]>('/api/lookups/products')
 }
 
 export function ordersExportUrl(query: ListQuery = {}) {

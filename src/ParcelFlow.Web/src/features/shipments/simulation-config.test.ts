@@ -1,32 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { StartShipmentSimulationPayload } from './simulation-types'
-
-function buildStartPayload(input: {
-  enabled: boolean
-  mode: 'Live' | 'Historical'
-  rangeFrom: string
-  rangeTo: string
-  seed: string
-  speed: string
-  maxPerTick: string
-}): StartShipmentSimulationPayload | null {
-  if (!input.enabled) return null
-  const speedMultiplier = Number(input.speed) || 1
-  const maxShipmentsPerTick = Number(input.maxPerTick) || 25
-  const seed = input.seed.trim() ? Number(input.seed) : null
-  return {
-    mode: input.mode,
-    rangeFromUtc: input.mode === 'Historical' && input.rangeFrom ? `${input.rangeFrom}T00:00:00.000Z` : null,
-    rangeToUtc: input.mode === 'Historical' && input.rangeTo ? `${input.rangeTo}T00:00:00.000Z` : null,
-    seed: seed != null && Number.isFinite(seed) ? seed : null,
-    speedMultiplier,
-    maxShipmentsPerTick,
-  }
-}
+import { buildSimulationStartPayload } from './simulation-start-payload'
 
 describe('shipment simulation start payload', () => {
   it('builds live payload without range', () => {
-    const payload = buildStartPayload({
+    const payload = buildSimulationStartPayload({
       enabled: true,
       mode: 'Live',
       rangeFrom: '2026-01-01',
@@ -47,7 +24,7 @@ describe('shipment simulation start payload', () => {
   })
 
   it('builds historical payload with dates', () => {
-    const payload = buildStartPayload({
+    const payload = buildSimulationStartPayload({
       enabled: true,
       mode: 'Historical',
       rangeFrom: '2026-02-01',
@@ -65,7 +42,7 @@ describe('shipment simulation start payload', () => {
 
   it('returns null when simulation switch is off', () => {
     expect(
-      buildStartPayload({
+      buildSimulationStartPayload({
         enabled: false,
         mode: 'Live',
         rangeFrom: '',

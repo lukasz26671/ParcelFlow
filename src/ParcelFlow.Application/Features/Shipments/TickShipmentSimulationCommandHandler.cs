@@ -75,6 +75,17 @@ public sealed class TickShipmentSimulationCommandHandler(
                     break;
                 }
 
+                // Historical calendar can precede real creation — never invent pre-birth events.
+                if (!ShipmentSimulationEligibility.ExistsAtVirtualTime(
+                        virtualTime,
+                        shipment.CreatedAtUtc,
+                        shipment.Events
+                            .Where(e => e.EventType == ShipmentEventType.Created)
+                            .Select(e => e.OccurredAtUtc)))
+                {
+                    continue;
+                }
+
                 if (shipment.Events.Any(e => e.EventType == ShipmentEventType.Exception))
                 {
                     continue;

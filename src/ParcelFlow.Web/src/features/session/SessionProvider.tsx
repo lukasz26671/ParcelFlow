@@ -14,7 +14,8 @@ import {
   saveDemoPersonaKey,
   saveImpersonationKey,
 } from '@/lib/demo-persona'
-import type { DemoPersonaOption, Session } from './types'
+import { queryKeys } from '@/lib/query-keys'
+import type { DemoPersonaOption, Permission, Session } from './types'
 import { canAccessPath, markPendingHomeRedirect } from './workspace-config'
 import { Permissions } from './types'
 
@@ -22,7 +23,7 @@ type SessionContextValue = {
   session: Session | null
   isLoading: boolean
   isError: boolean
-  hasPermission: (permission: string) => boolean
+  hasPermission: (permission: Permission) => boolean
   canAccess: (pathname: string) => boolean
   canImpersonate: boolean
   demoPersonas: DemoPersonaOption[]
@@ -45,18 +46,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const impersonationKey = loadImpersonationKey()
 
   const sessionQuery = useQuery({
-    queryKey: ['session', personaKey, impersonationKey, authEpoch],
+    queryKey: queryKeys.session(personaKey, impersonationKey, authEpoch),
     queryFn: fetchSession,
     staleTime: 30_000,
     retry: 1,
   })
 
   const personasQuery = useQuery({
-    queryKey: ['session', 'personas', personaKey, impersonationKey, authEpoch],
+    queryKey: [...queryKeys.personas, personaKey, impersonationKey, authEpoch],
     queryFn: fetchDemoPersonas,
     staleTime: 60_000,
     retry: false,
-    // Soft persona switch is a demo login tool — any authenticated demo session may list personas.
+    // Soft persona switch is a demo login tool - any authenticated demo session may list personas.
     // Impersonation UI stays gated by Users.Manage below.
     enabled:
       !sessionQuery.isLoading &&

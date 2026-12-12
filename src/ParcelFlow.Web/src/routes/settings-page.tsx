@@ -66,7 +66,7 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle>Użytkownicy demo (Development)</CardTitle>
             <CardDescription>
-              Soft login — „Zaloguj” zmienia personę (
+              Soft login - „Zaloguj” zmienia personę (
               <code className="text-xs">X-ParcelFlow-Demo-Persona</code>). Dostępne dla każdej
               persony demo, żeby dało się wrócić np. z kierownika zmiany. Uprawnienia egzekwuje
               API.
@@ -99,7 +99,7 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle>Sesja demo</CardTitle>
             <CardDescription>
-              {session.displayName ?? 'Operator'} · {session.jobTitle ?? '—'} — zakończ
+              {session.displayName ?? 'Operator'} · {session.jobTitle ?? '-'} - zakończ
               impersonację, żeby przełączyć personę soft loginem.
             </CardDescription>
           </CardHeader>
@@ -164,7 +164,7 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Wygląd</CardTitle>
-          <CardDescription>Motyw i gęstość list — tylko lokalnie w przeglądarce.</CardDescription>
+          <CardDescription>Motyw i gęstość list - tylko lokalnie w przeglądarce.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
           <div className="grid gap-2">

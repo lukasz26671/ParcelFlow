@@ -19,6 +19,10 @@ import {
   startShipmentSimulation,
   stopShipmentSimulation,
 } from '@/features/shipments/api'
+import {
+  buildSimulationStartPayload,
+  toDateInputValue,
+} from '@/features/shipments/simulation-start-payload'
 import type {
   ShipmentSimulationMode,
   ShipmentSimulationStatus,
@@ -26,22 +30,11 @@ import type {
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
 import { isApiProblemError } from '@/lib/api/errors'
+import { queryKeys } from '@/lib/query-keys'
 import { statusLabel } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
-const SIM_QUERY_KEY = ['shipment-simulation', 'status'] as const
-
-function toDateInputValue(iso: string | null | undefined) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toISOString().slice(0, 10)
-}
-
-function fromDateInputValue(value: string) {
-  if (!value) return null
-  return `${value}T00:00:00.000Z`
-}
+const SIM_QUERY_KEY = queryKeys.shipmentSimulation.status
 
 export function ShipmentSimulatorPage() {
   return (
@@ -116,6 +109,7 @@ function ShipmentSimulatorBody() {
 
   const startMutation = useMutation({
     mutationFn: startShipmentSimulation,
+    meta: { suppressGlobalError: true },
     onSuccess: (data) => {
       queryClient.setQueryData(SIM_QUERY_KEY, data)
       syncFromStatus(data, true)
@@ -132,6 +126,7 @@ function ShipmentSimulatorBody() {
 
   const pauseMutation = useMutation({
     mutationFn: pauseShipmentSimulation,
+    meta: { suppressGlobalError: true },
     onSuccess: (data) => {
       queryClient.setQueryData(SIM_QUERY_KEY, data)
       toast.message('Symulacja wstrzymana')
@@ -143,6 +138,7 @@ function ShipmentSimulatorBody() {
 
   const resumeMutation = useMutation({
     mutationFn: resumeShipmentSimulation,
+    meta: { suppressGlobalError: true },
     onSuccess: (data) => {
       queryClient.setQueryData(SIM_QUERY_KEY, data)
       toast.message('Symulacja wznowiona')
@@ -154,6 +150,7 @@ function ShipmentSimulatorBody() {
 
   const stopMutation = useMutation({
     mutationFn: stopShipmentSimulation,
+    meta: { suppressGlobalError: true },
     onSuccess: (data) => {
       queryClient.setQueryData(SIM_QUERY_KEY, data)
       toast.message('Symulacja zatrzymana')
@@ -185,31 +182,25 @@ function ShipmentSimulatorBody() {
     ]
   }, [status])
 
-  function buildStartPayload() {
-    const speedValue = Number(speed) || 1
-    const maxValue = Number(maxPerTick) || 25
-    const seedValue = seed.trim() ? Number(seed) : null
+  function startRun() {
+    if (!canStart) return
     if (mode === 'Historical' && (!rangeFrom || !rangeTo)) {
       toast.error('Dla zakresu historycznego ustaw daty Od i Do.')
-      return null
+      return
     }
     if (mode === 'Historical' && rangeFrom > rangeTo) {
       toast.error('Data Od nie może być późniejsza niż Do.')
-      return null
+      return
     }
-    return {
+    const payload = buildSimulationStartPayload({
+      enabled: true,
       mode,
-      rangeFromUtc: mode === 'Historical' ? fromDateInputValue(rangeFrom) : null,
-      rangeToUtc: mode === 'Historical' ? fromDateInputValue(rangeTo) : null,
-      seed: seedValue != null && Number.isFinite(seedValue) ? seedValue : null,
-      speedMultiplier: speedValue,
-      maxShipmentsPerTick: maxValue,
-    }
-  }
-
-  function startRun() {
-    if (!canStart) return
-    const payload = buildStartPayload()
+      rangeFrom,
+      rangeTo,
+      seed,
+      speed,
+      maxPerTick,
+    })
     if (!payload) return
     startMutation.mutate(payload)
   }
@@ -242,7 +233,7 @@ function ShipmentSimulatorBody() {
               Symulacja scenariuszy
             </CardTitle>
             <CardDescription>
-              Po historii wróć do „Na żywo” i Start — czas wraca do realtime UTC. Po zakończeniu możesz
+              Po historii wróć do „Na żywo” i Start - czas wraca do realtime UTC. Po zakończeniu możesz
               też zmienić zakres/seed i odpalić kolejny przebieg.
             </CardDescription>
           </div>
@@ -314,7 +305,7 @@ function ShipmentSimulatorBody() {
             ) : (
               <div className="text-muted-foreground grid gap-1 text-sm md:col-span-2">
                 Realtime: bieżący czas UTC, bez zakresu historycznego. Po historii kliknij „Na żywo” i
-                Start — wirtualny kalendarz wraca do teraz.
+                Start - wirtualny kalendarz wraca do teraz.
               </div>
             )}
 
@@ -460,7 +451,7 @@ function ShipmentSimulatorBody() {
                     <dd className="font-medium">
                       {status.currentVirtualDateUtc
                         ? new Date(status.currentVirtualDateUtc).toLocaleString('pl-PL')
-                        : '—'}
+                        : '-'}
                     </dd>
                   </div>
                   <div>
@@ -504,7 +495,7 @@ function ShipmentSimulatorBody() {
           </CardHeader>
           <CardContent className="max-h-[28rem] overflow-y-auto px-0 pt-0">
             {(status?.recentDecisions.length ?? 0) === 0 ? (
-              <p className="text-muted-foreground px-6 py-4 text-sm">Brak kroków — uruchom symulację.</p>
+              <p className="text-muted-foreground px-6 py-4 text-sm">Brak kroków - uruchom symulację.</p>
             ) : (
               <ul className="divide-y">
                 {status!.recentDecisions.map((log) => (

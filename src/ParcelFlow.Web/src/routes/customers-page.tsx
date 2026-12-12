@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { createColumnHelper, type SortingState } from '@tanstack/react-table'
+import { createColumnHelper } from '@tanstack/react-table'
 import { MoreHorizontal, Plus, Users } from 'lucide-react'
 import { CreateCustomerDialog } from '@/components/CreateCustomerDialog'
 import { EntityDataTable, PaginationBar } from '@/components/data-table/EntityDataTable'
@@ -20,9 +20,10 @@ import {
 import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
 import { fetchCustomers } from '@/features/customers/api'
 import type { CustomerListItem } from '@/features/customers/types'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { useFocusId } from '@/hooks/useFocusId'
+import { useEntityListState } from '@/hooks/useEntityListState'
+import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { formatDateTime } from '@/lib/format'
+import { queryKeys } from '@/lib/query-keys'
 
 const activityChips = [
   { id: 'all', label: 'Wszyscy' },
@@ -31,42 +32,44 @@ const activityChips = [
 ]
 
 export function CustomersPage() {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 300)
   const [activityFilter, setActivityFilter] = useState('all')
-  const [page, setPage] = useState(1)
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  useFocusId(setSelectedId)
+  const list = useEntityListState({
+    defaultSorting: [{ id: 'name', desc: false }],
+    filterDeps: [activityFilter],
+  })
+  const {
+    selectedId,
+    setSelectedId,
+    search,
+    setSearch,
+    debouncedSearch,
+    page,
+    setPage,
+    pageSize,
+    sorting,
+    setSorting,
+    sortBy,
+    sortDir,
+  } = list
 
-  const sortBy = sorting[0]?.id ?? 'name'
-  const sortDir = sorting[0]?.desc ? 'desc' : 'asc'
   const listQuery = {
     search: debouncedSearch.trim() || undefined,
     isActive:
       activityFilter === 'active' ? true : activityFilter === 'inactive' ? false : undefined,
     page,
-    pageSize: 20,
-    sortBy,
-    sortDir: sortDir as 'asc' | 'desc',
+    pageSize,
+    sortBy: sortBy ?? 'name',
+    sortDir,
   }
 
   const customersQuery = useQuery({
-    queryKey: ['customers', listQuery],
+    queryKey: queryKeys.customers.list(listQuery),
     queryFn: () => fetchCustomers(listQuery),
   })
   const customers = customersQuery.data?.items ?? []
   const totalCount = customersQuery.data?.totalCount ?? 0
-
-  useEffect(() => {
-    setPage(1)
-  }, [debouncedSearch, activityFilter, sortBy, sortDir])
-
-  useEffect(() => {
-    if (!customers.length || selectedId) return
-    setSelectedId(customers[0]!.id)
-  }, [customers, selectedId])
+  useSyncedListSelection(customers, selectedId, setSelectedId)
 
   const customerColumns = useMemo(() => {
     const helper = createColumnHelper<CustomerListItem>()
@@ -82,7 +85,7 @@ export function CustomersPage() {
       helper.accessor('city', {
         header: 'Miasto',
         cell: (info) => (
-          <span className="text-muted-foreground">{info.getValue() ?? '—'}</span>
+          <span className="text-muted-foreground">{info.getValue() ?? '-'}</span>
         ),
       }),
       helper.accessor('isActive', {
@@ -126,7 +129,7 @@ export function CustomersPage() {
         ),
       }),
     ]
-  }, [])
+  }, [setSelectedId])
 
   const selected = customers.find((c) => c.id === selectedId) ?? null
 
@@ -134,7 +137,7 @@ export function CustomersPage() {
     <div className="grid gap-5">
       <PageHeader
         title="Klienci"
-        description="Kartoteka odbiorców — dane do zamówień i etykiet."
+        description="Kartoteka odbiorców - dane do zamówień i etykiet."
         actions={
           <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
@@ -205,7 +208,7 @@ export function CustomersPage() {
             ) : null}
             <PaginationBar
               page={page}
-              pageSize={20}
+              pageSize={pageSize}
               total={totalCount}
               onPageChange={setPage}
               hasActiveFilters={!!search || activityFilter !== 'all'}
@@ -246,12 +249,12 @@ export function CustomersPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <dt className="text-muted-foreground text-xs">E-mail</dt>
-                    <dd>{selected.email ?? '—'}</dd>
+                    <dd>{selected.email ?? '-'}</dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground text-xs">Lokalizacja</dt>
                     <dd>
-                      {selected.city ?? '—'}
+                      {selected.city ?? '-'}
                       {selected.country ? `, ${selected.country}` : ''}
                     </dd>
                   </div>

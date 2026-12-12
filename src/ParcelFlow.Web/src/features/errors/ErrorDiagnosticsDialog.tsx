@@ -50,16 +50,16 @@ export function ErrorDiagnosticsDialog({
         <dl className="grid gap-3 text-sm">
           <div>
             <dt className="text-muted-foreground">Status HTTP</dt>
-            <dd className="font-medium">{problem.status ?? '—'}</dd>
+            <dd className="font-medium">{problem.status ?? '-'}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Kod błędu</dt>
-            <dd className="font-mono text-xs">{problem.code ?? '—'}</dd>
+            <dd className="font-mono text-xs">{problem.code ?? '-'}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Identyfikator śledzenia</dt>
             <dd className="flex items-center gap-2 font-mono text-xs break-all">
-              <span>{problem.traceId ?? '—'}</span>
+              <span>{problem.traceId ?? '-'}</span>
               {problem.traceId ? (
                 <Button type="button" size="icon-sm" variant="ghost" onClick={copyTraceId}>
                   <Copy className="size-3.5" />
@@ -70,11 +70,11 @@ export function ErrorDiagnosticsDialog({
           </div>
           <div>
             <dt className="text-muted-foreground">Ścieżka</dt>
-            <dd className="font-mono text-xs break-all">{problem.instance ?? '—'}</dd>
+            <dd className="font-mono text-xs break-all">{problem.instance ?? '-'}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Opis</dt>
-            <dd>{problem.detail ?? problem.title ?? '—'}</dd>
+            <dd>{problem.detail ?? problem.title ?? '-'}</dd>
           </div>
         </dl>
         <AlertDialogFooter>

@@ -77,7 +77,7 @@ export function DocumentActivityTimeline({
       <div>
         <h3 className="font-heading text-base font-semibold tracking-wide">Aktywność</h3>
         <p className="text-muted-foreground text-xs">
-          Zdarzenia biznesowe z dziennika audytu — bez logów diagnostycznych.
+          Zdarzenia biznesowe z dziennika audytu - bez logów diagnostycznych.
         </p>
       </div>
       {query.isLoading ? <FeedListSkeleton rows={4} /> : null}

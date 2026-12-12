@@ -26,7 +26,6 @@ export function setConveyorStatus(conveyorLineId: string, status: string) {
   return apiFetch<ConveyorLine>(`/api/conveyors/${conveyorLineId}/status`, {
     method: 'POST',
     body: JSON.stringify({ status }),
-    suppressGlobalError: true,
   })
 }
 
@@ -34,6 +33,5 @@ export function simulateSort(packageId: string, sortingZoneId: string) {
   return apiFetch<AssignSortResult>('/api/conveyors/simulate/sort', {
     method: 'POST',
     body: JSON.stringify({ packageId, sortingZoneId }),
-    suppressGlobalError: true,
   })
 }

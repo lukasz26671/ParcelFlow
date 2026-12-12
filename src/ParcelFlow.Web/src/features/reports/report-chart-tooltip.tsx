@@ -33,7 +33,7 @@ export function ReportChartTooltip({
                 {item.name}
               </span>
               <span className="tabular-nums">
-                {Number.isFinite(numeric) ? formatNumber(numeric, 2) : String(item.value ?? '—')}
+                {Number.isFinite(numeric) ? formatNumber(numeric, 2) : String(item.value ?? '-')}
               </span>
             </li>
           )

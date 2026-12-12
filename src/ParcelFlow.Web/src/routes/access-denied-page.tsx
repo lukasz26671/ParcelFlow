@@ -17,10 +17,10 @@ export function AccessDeniedPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldOff className="size-5" />
-            403 — zabronione
+            403 - zabronione
           </CardTitle>
           <CardDescription>
-            Zalogowano jako {session?.displayName ?? '—'}
+            Zalogowano jako {session?.displayName ?? '-'}
             {session?.jobTitle ? ` · ${session.jobTitle}` : ''}. API odrzuci tę operację niezależnie
             od menu.
           </CardDescription>

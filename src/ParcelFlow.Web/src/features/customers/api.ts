@@ -12,6 +12,5 @@ export function createCustomer(payload: CreateCustomerPayload) {
   return apiFetch<CustomerDetail>('/api/customers', {
     method: 'POST',
     body: JSON.stringify(payload),
-    suppressGlobalError: true,
   })
 }

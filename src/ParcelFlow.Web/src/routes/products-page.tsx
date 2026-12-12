@@ -40,6 +40,7 @@ import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
+import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatMoney } from '@/lib/format'
 
@@ -126,10 +127,7 @@ export function ProductsPage() {
     setPage(1)
   }, [debouncedSearch, activityFilter, sortBy, sortDir])
 
-  useEffect(() => {
-    if (!products.length || selectedId) return
-    setSelectedId(products[0]!.id)
-  }, [products, selectedId])
+  useSyncedListSelection(products, selectedId, setSelectedId)
 
   const createMutation = useMutation({
     mutationFn: createProduct,
@@ -252,7 +250,7 @@ export function ProductsPage() {
     <div className="grid gap-5">
       <PageHeader
         title="Produkty"
-        description="Katalog SKU — cena, waga i kategoria do zamówień."
+        description="Katalog SKU - cena, waga i kategoria do zamówień."
         actions={
           <Button type="button" size="sm" onClick={openCreate}>
             <Plus className="size-4" />

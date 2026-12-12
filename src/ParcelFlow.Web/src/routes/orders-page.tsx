@@ -58,6 +58,7 @@ import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
+import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatDateTime, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -157,10 +158,7 @@ export function OrdersPage() {
     setPage(1)
   }, [debouncedSearch, statusFilter, sortBy, sortDir])
 
-  useEffect(() => {
-    if (!orders.length || selectedOrderId) return
-    setSelectedOrderId(orders[0]!.id)
-  }, [orders, selectedOrderId])
+  useSyncedListSelection(orders, selectedOrderId, setSelectedOrderId)
 
   const createMutation = useMutation({
     mutationFn: createOrder,

@@ -102,7 +102,7 @@ export function SystemPage() {
               {APP_NAME} {APP_VERSION}
             </p>
             <p className="text-muted-foreground mt-2 text-xs">
-              {typeof window === 'undefined' ? '—' : window.location.origin}
+              {typeof window === 'undefined' ? '-' : window.location.origin}
             </p>
           </CardContent>
         </Card>
@@ -113,7 +113,7 @@ export function SystemPage() {
           <div>
             <CardTitle>Narzędzia deweloperskie</CardTitle>
             <CardDescription>
-              Symulacja błędów API — tylko do testów w Development.
+              Symulacja błędów API - tylko do testów w Development.
             </CardDescription>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={() => setDevOpen((v) => !v)}>

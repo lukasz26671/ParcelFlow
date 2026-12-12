@@ -4,9 +4,12 @@ import type {
   CreateExceptionCasePayload,
   ExceptionCaseDetail,
   ExceptionCaseListItem,
-  ExceptionReasonLookup,
-  ShipmentLookup,
 } from './types'
+
+export {
+  fetchExceptionReasonLookups,
+  fetchShipmentLookups,
+} from '@/features/lookups/api'
 
 export function fetchExceptionCases(query: ListQuery = {}) {
   return apiFetch<PagedResult<ExceptionCaseListItem>>(
@@ -22,21 +25,11 @@ export function createExceptionCase(payload: CreateExceptionCasePayload) {
   return apiFetch<ExceptionCaseDetail>('/api/exceptions', {
     method: 'POST',
     body: JSON.stringify(payload),
-    suppressGlobalError: true,
   })
 }
 
 export function resolveExceptionCase(id: string) {
   return apiFetch<ExceptionCaseDetail>(`/api/exceptions/${id}/resolve`, {
     method: 'POST',
-    suppressGlobalError: true,
   })
-}
-
-export function fetchShipmentLookups() {
-  return apiFetch<ShipmentLookup[]>('/api/lookups/shipments')
-}
-
-export function fetchExceptionReasonLookups() {
-  return apiFetch<ExceptionReasonLookup[]>('/api/lookups/exception-reasons')
 }

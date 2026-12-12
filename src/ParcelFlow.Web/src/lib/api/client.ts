@@ -32,18 +32,17 @@ export async function apiFetch<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { suppressGlobalError: _suppress, ...init } = options
   const url = `${getApiBaseUrl()}${resolveApiPath(path)}`
 
   let response: Response
   try {
     response = await fetch(url, {
-      ...init,
+      ...options,
       headers: {
         Accept: 'application/json, application/problem+json',
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...demoPersonaHeaders(),
-        ...init.headers,
+        ...options.headers,
       },
     })
   } catch {
@@ -70,6 +69,34 @@ export async function apiFetch<T>(
   const payload = await readErrorPayload(response)
   const problem = parseProblemDetails(payload, response.status)
   throw new ApiProblemError(problem, response.status)
+}
+
+/** Binary/CSV downloads for HybridWebView - must send demo persona headers (unlike `<a href>`). */
+export async function apiFetchBlob(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<Blob> {
+  const url = `${getApiBaseUrl()}${resolveApiPath(path)}`
+
+  let response: Response
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: {
+        ...demoPersonaHeaders(),
+        ...options.headers,
+      },
+    })
+  } catch {
+    throw new ApiNetworkError()
+  }
+
+  if (!response.ok) {
+    const payload = await readErrorPayload(response)
+    throw new ApiProblemError(parseProblemDetails(payload, response.status), response.status)
+  }
+
+  return response.blob()
 }
 
 export function getApiBaseUrlForDisplay(): string {

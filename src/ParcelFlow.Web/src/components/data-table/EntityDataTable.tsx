@@ -95,12 +95,23 @@ export function EntityDataTable<TData>({
       <TableBody>
         {table.getRowModel().rows.map((row) => {
           const id = getRowId(row.original)
+          const selected = selectedId === id
+          const interactive = Boolean(onRowClick)
           return (
             <TableRow
               key={row.id}
-              data-state={selectedId === id ? 'selected' : undefined}
-              className={cn(onRowClick && 'cursor-pointer')}
+              data-state={selected ? 'selected' : undefined}
+              aria-selected={interactive ? selected : undefined}
+              tabIndex={interactive ? 0 : undefined}
+              className={cn(interactive && 'cursor-pointer')}
               onClick={() => onRowClick?.(row.original)}
+              onKeyDown={(event) => {
+                if (!onRowClick) return
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  onRowClick(row.original)
+                }
+              }}
             >
               {row.getVisibleCells().map((cell) => (
                 <TableCell key={cell.id} className="px-4">

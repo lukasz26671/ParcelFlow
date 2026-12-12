@@ -9,6 +9,4 @@ export type ApiProblemDetails = {
   errors?: Record<string, string[]>
 }
 
-export type ApiRequestOptions = RequestInit & {
-  suppressGlobalError?: boolean
-}
+export type ApiRequestOptions = RequestInit

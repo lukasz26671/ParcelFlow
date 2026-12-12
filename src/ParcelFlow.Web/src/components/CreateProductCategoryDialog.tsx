@@ -108,7 +108,7 @@ export function CreateProductCategoryDialog({
       <DialogContent className="flex max-h-[min(90vh,28rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
         <DialogHeader className="border-border gap-1 border-b px-4 py-3 pr-12">
           <DialogTitle>Nowa kategoria</DialogTitle>
-          <DialogDescription>Kod i nazwa — potem wybierzesz ją przy produkcie.</DialogDescription>
+          <DialogDescription>Kod i nazwa - potem wybierzesz ją przy produkcie.</DialogDescription>
         </DialogHeader>
         <form
           className="flex min-h-0 flex-1 flex-col"

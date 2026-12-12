@@ -24,7 +24,7 @@ const OperationsHubContext = createContext<OperationsHubValue>({ state: 'disconn
 function hubUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL
   if (typeof configured !== 'string' || !configured.trim()) {
-    throw new Error('Brak VITE_API_BASE_URL — SignalR nie może połączyć się z hubem.')
+    throw new Error('Brak VITE_API_BASE_URL - SignalR nie może połączyć się z hubem.')
   }
   return `${configured.replace(/\/$/, '')}/hubs/operations`
 }

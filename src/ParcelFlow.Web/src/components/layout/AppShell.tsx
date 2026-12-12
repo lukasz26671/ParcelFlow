@@ -187,7 +187,7 @@ export function AppShell() {
         <SidebarFooter className="border-sidebar-border border-t px-3 py-3 group-data-[collapsible=icon]:hidden">
           <div className="space-y-1">
             <p className="text-sidebar-foreground truncate text-xs font-medium">
-              {session?.displayName ?? '—'}
+              {session?.displayName ?? '-'}
             </p>
             <p className="text-sidebar-foreground/45 truncate text-[11px]">
               {session?.jobTitle ?? 'Sesja'} · v{APP_VERSION}

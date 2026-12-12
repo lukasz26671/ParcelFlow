@@ -30,7 +30,7 @@ export const workspaces: WorkspaceDef[] = [
   {
     id: 'packing',
     label: 'Pakowanie',
-    description: 'Stanowisko pakowania — kolejka zamówień i etykiety.',
+    description: 'Stanowisko pakowania - kolejka zamówień i etykiety.',
     path: '/work/packing',
     anyOf: [Permissions.PackagesPack],
   },

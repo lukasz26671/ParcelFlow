@@ -1,4 +1,6 @@
-/** Mirrors API FulfillmentRules — gate UI actions by domain status. */
+import type { OrderStatus, PackageStatus } from '@/lib/domain-status'
+
+/** Mirrors API FulfillmentRules - gate UI actions by domain status. */
 
 export function canPackOrder(status: string | null | undefined): boolean {
   return status === 'Received' || status === 'Packing'
@@ -14,6 +16,27 @@ export function canShipPackage(
 ): boolean {
   if (hasActiveShipment) return false
   return status === 'ReadyForHandover'
+}
+
+export function isOrderStatus(value: string): value is OrderStatus {
+  return (
+    value === 'Received' ||
+    value === 'Packing' ||
+    value === 'Packed' ||
+    value === 'Shipped' ||
+    value === 'Cancelled'
+  )
+}
+
+export function isPackageStatus(value: string): value is PackageStatus {
+  return (
+    value === 'Created' ||
+    value === 'Packed' ||
+    value === 'Sorting' ||
+    value === 'ReadyForHandover' ||
+    value === 'Shipped' ||
+    value === 'Exception'
+  )
 }
 
 export function packOrderBlockedReason(status: string): string {

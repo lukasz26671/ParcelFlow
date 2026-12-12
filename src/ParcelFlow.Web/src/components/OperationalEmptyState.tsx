@@ -15,7 +15,6 @@ type OperationalEmptyStateProps = {
   action?: ReactNode
 }
 
-/** Empty state for registers/workstations — no demo wording. */
 export function OperationalEmptyState({
   icon,
   title,
@@ -33,5 +32,3 @@ export function OperationalEmptyState({
     </Empty>
   )
 }
-
-/** @deprecated Use OperationalEmptyState */

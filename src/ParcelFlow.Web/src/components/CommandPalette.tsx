@@ -33,7 +33,7 @@ import { fetchOrder, fetchOrders } from '@/features/orders/api'
 import { fetchPackage, fetchPackages } from '@/features/packages/api'
 import { fetchProducts } from '@/features/products/api'
 import { useSession } from '@/features/session/SessionProvider'
-import { Permissions } from '@/features/session/types'
+import { Permissions, type Permission } from '@/features/session/types'
 import { fetchShipment, fetchShipments } from '@/features/shipments/api'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { ApiProblemError } from '@/lib/api/errors'
@@ -43,7 +43,7 @@ type PaletteItem = {
   label: string
   icon: typeof LayoutDashboard
   keywords?: string
-  permission?: string | null
+  permission?: Permission | null
   usePathAccess?: boolean
 }
 
@@ -58,7 +58,7 @@ type EntityHit = {
 const GUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Core destinations — one entry per area (no /work/* duplicates). */
+/** Core destinations - one entry per area (no /work/* duplicates). */
 const destinations: PaletteItem[] = [
   { to: '/', label: 'Pulpit', icon: LayoutDashboard, keywords: 'dashboard home', usePathAccess: true },
   { to: '/work', label: 'Workspace', icon: LayoutDashboard, keywords: 'tablet work packing sorting shipping supervisor', usePathAccess: true },
@@ -82,7 +82,7 @@ const destinations: PaletteItem[] = [
   { to: '/settings', label: 'Ustawienia', icon: Settings, keywords: 'theme density', usePathAccess: true },
 ]
 
-/** Shown on empty open — keep short. */
+/** Shown on empty open - keep short. */
 const idleShortcuts: PaletteItem[] = [
   { to: '/orders', label: 'Zamówienia', icon: ShoppingCart, usePathAccess: true },
   { to: '/packing', label: 'Pakowanie', icon: PackageCheck, permission: Permissions.PackagesPack },
@@ -136,7 +136,11 @@ async function tryById<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-function allowed(item: PaletteItem, canAccess: (p: string) => boolean, hasPermission: (p: string) => boolean) {
+function allowed(
+  item: PaletteItem,
+  canAccess: (p: string) => boolean,
+  hasPermission: (p: Permission) => boolean,
+) {
   if (item.usePathAccess) return canAccess(item.to)
   if (item.permission) return hasPermission(item.permission)
   return true

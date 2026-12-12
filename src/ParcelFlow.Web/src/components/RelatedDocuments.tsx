@@ -28,7 +28,7 @@ export function RelatedDocuments({ packages, className }: RelatedDocumentsProps)
         </p>
       </div>
       {packages.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Brak paczek — spakuj zamówienie na stanowisku.</p>
+        <p className="text-muted-foreground text-sm">Brak paczek - spakuj zamówienie na stanowisku.</p>
       ) : (
         <ul className="grid gap-2">
           {packages.map((pkg) => (

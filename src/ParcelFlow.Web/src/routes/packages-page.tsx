@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
+import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -129,7 +130,7 @@ export function PackagesPage() {
   const packages = packagesQuery.data?.items ?? []
   const totalCount = packagesQuery.data?.totalCount ?? 0
 
-  // Packing lookups / orders are only for the create sheet — sorter must not hit 403.
+  // Packing lookups / orders are only for the create
   const packLookupsEnabled = canPack && createOpen
   const ordersQuery = useQuery({
     queryKey: ['orders'],
@@ -195,19 +196,31 @@ export function PackagesPage() {
     setPage(1)
   }, [debouncedSearch, statusFilter, sortBy, sortDir])
 
-  useEffect(() => {
-    if (!packages.length || selectedId) return
-    setSelectedId(packages[0]!.id)
-  }, [packages, selectedId])
+  useSyncedListSelection(packages, selectedId, setSelectedId)
 
+  const orderDetailId = orderDetailQuery.data?.id
   useEffect(() => {
-    const items = orderDetailQuery.data?.items
-    if (!items?.length) return
-    replace(items.map((item) => ({ orderItemId: item.id, quantity: item.quantity })))
-  }, [orderDetailQuery.data, replace])
+    if (!watchedOrderId || !z.guid().safeParse(watchedOrderId).success) {
+      replace([{ orderItemId: '', quantity: 1 }])
+      return
+    }
+
+    if (orderDetailId !== watchedOrderId) {
+      replace([{ orderItemId: '', quantity: 1 }])
+      return
+    }
+
+    const items = orderDetailQuery.data?.items ?? []
+    replace(
+      items.length
+        ? items.map((item) => ({ orderItemId: item.id, quantity: item.quantity }))
+        : [{ orderItemId: '', quantity: 1 }],
+    )
+  }, [watchedOrderId, orderDetailId, replace])
 
   const createMutation = useMutation({
     mutationFn: createPackage,
+    meta: { suppressGlobalError: true },
     onSuccess: async (created) => {
       setBannerError(null)
       toast.success(`Spakowano ${created.packageNumber}`)
@@ -281,7 +294,7 @@ export function PackagesPage() {
           const value = info.getValue()
           return (
             <span className="text-muted-foreground">
-              {value ? formatDateTime(value) : '—'}
+              {value ? formatDateTime(value) : '-'}
             </span>
           )
         },
@@ -328,7 +341,7 @@ export function PackagesPage() {
     .filter((o) => canPackOrder(o.status))
     .map((o) => ({
       value: o.id,
-      label: `${o.orderNumber} — ${o.customerName}`,
+      label: `${o.orderNumber} - ${o.customerName}`,
     }))
   const typeOptions = (typesQuery.data ?? []).map((t) => ({
     value: t.id,
@@ -361,7 +374,7 @@ export function PackagesPage() {
         description={
           canPack
             ? 'Spakuj zamówienie na stanowisku i wydrukuj etykietę.'
-            : 'Rejestr paczek — podgląd bez pakowania.'
+            : 'Rejestr paczek - podgląd bez pakowania.'
         }
         actions={
           canPack ? (
@@ -514,7 +527,7 @@ export function PackagesPage() {
                   <div>
                     <dt className="text-muted-foreground text-xs">Waga</dt>
                     <dd className="tabular-nums">
-                      {detail.weightKg != null ? `${detail.weightKg.toFixed(3)} kg` : '—'}
+                      {detail.weightKg != null ? `${detail.weightKg.toFixed(3)} kg` : '-'}
                     </dd>
                   </div>
                 </dl>

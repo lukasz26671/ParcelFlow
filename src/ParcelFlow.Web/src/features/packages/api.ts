@@ -1,13 +1,12 @@
 import { apiFetch } from '@/lib/api/client'
 import { toQueryString, type ListQuery, type PagedResult } from '@/lib/api/paging'
-import type {
-  CreatePackagePayload,
-  EmployeeLookup,
-  PackageDetail,
-  PackageListItem,
-  PackageTypeLookup,
-  PackingStationLookup,
-} from './types'
+import type { CreatePackagePayload, PackageDetail, PackageListItem } from './types'
+
+export {
+  fetchEmployeeLookups,
+  fetchPackageTypeLookups,
+  fetchPackingStationLookups,
+} from '@/features/lookups/api'
 
 export function fetchPackages(query: ListQuery = {}) {
   return apiFetch<PagedResult<PackageListItem>>(
@@ -23,20 +22,7 @@ export function createPackage(payload: CreatePackagePayload) {
   return apiFetch<PackageDetail>('/api/packages', {
     method: 'POST',
     body: JSON.stringify(payload),
-    suppressGlobalError: true,
   })
-}
-
-export function fetchPackageTypeLookups() {
-  return apiFetch<PackageTypeLookup[]>('/api/lookups/package-types')
-}
-
-export function fetchPackingStationLookups() {
-  return apiFetch<PackingStationLookup[]>('/api/lookups/packing-stations')
-}
-
-export function fetchEmployeeLookups() {
-  return apiFetch<EmployeeLookup[]>('/api/lookups/employees')
 }
 
 export function packageLabelUrl(packageId: string) {
