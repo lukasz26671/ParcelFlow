@@ -1,11 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
 <Shell
     x:Class="ParcelFlow.Maui.AppShell"
-    xmlns:local="clr-namespace:ParcelFlow.Maui"
-    Title="ParcelFlow.Maui">
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    FlyoutBehavior="Flyout"
+    FlyoutBackgroundColor="#101827"
+    Shell.BackgroundColor="#101827"
+    Shell.ForegroundColor="#F4F7FB"
+    Shell.TitleColor="#F4F7FB"
+    Shell.UnselectedColor="#AAB6C7"
+    Title="ParcelFlow Native">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
-
+    <Shell.Resources>
+        <Style TargetType="ShellContent">
+            <Setter Property="Shell.TabBarIsVisible" Value="False" />
+        </Style>
+    </Shell.Resources>
 </Shell>

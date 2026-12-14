@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="ParcelFlow.Maui.LabTablePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="#0B1220">
+
+    <Grid Padding="24" RowDefinitions="Auto,Auto,*" RowSpacing="16">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <VerticalStackLayout Spacing="3">
+                <Label
+                    x:Name="PageTitleLabel"
+                    FontAttributes="Bold"
+                    FontSize="27"
+                    TextColor="#F8FAFC" />
+                <Label
+                    x:Name="PageSubtitleLabel"
+                    FontSize="13"
+                    TextColor="#91A0B5" />
+            </VerticalStackLayout>
+            <Button
+                x:Name="AddButton"
+                Grid.Column="1"
+                Clicked="OnAddClicked"
+                Text="＋ Dodaj rekord"
+                BackgroundColor="#2563EB"
+                TextColor="White"
+                VerticalOptions="Center" />
+        </Grid>
+
+        <SearchBar
+            x:Name="SearchInput"
+            Grid.Row="1"
+            Placeholder="Filtruj widoczne rekordy..."
+            TextChanged="OnSearchTextChanged"
+            BackgroundColor="#172337"
+            TextColor="#F8FAFC"
+            PlaceholderColor="#91A0B5" />
+
+        <Border
+            Grid.Row="2"
+            Padding="12"
+            BackgroundColor="#111C2D"
+            Stroke="#27364B"
+            StrokeShape="RoundRectangle 12">
+            <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                <ScrollView Orientation="Horizontal">
+                    <HorizontalStackLayout
+                        x:Name="HeaderLayout"
+                        Spacing="8"
+                        BindableLayout.ItemsSource="{Binding Columns}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Label
+                                    FontAttributes="Bold"
+                                    FontSize="12"
+                                    Text="{Binding Header}"
+                                    TextColor="#60A5FA"
+                                    WidthRequest="150" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+
+                <CollectionView
+                    x:Name="TableRows"
+                    Grid.Row="1"
+                    ItemsLayout="VerticalList"
+                    SelectionMode="None">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Margin="0,3"
+                                Padding="8"
+                                BackgroundColor="#172337"
+                                Stroke="#27364B"
+                                StrokeShape="RoundRectangle 8">
+                                <ScrollView Orientation="Horizontal">
+                                    <HorizontalStackLayout
+                                        Spacing="8"
+                                        BindableLayout.ItemsSource="{Binding Cells}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate>
+                                                <Label
+                                                    FontSize="12"
+                                                    Text="{Binding Value}"
+                                                    TextColor="#E2E8F0"
+                                                    VerticalTextAlignment="Center"
+                                                    WidthRequest="150" />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </HorizontalStackLayout>
+                                </ScrollView>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Padding="20">
+                            <Label
+                                HorizontalTextAlignment="Center"
+                                Text="Brak rekordów do wyświetlenia."
+                                TextColor="#91A0B5" />
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
+                </CollectionView>
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>

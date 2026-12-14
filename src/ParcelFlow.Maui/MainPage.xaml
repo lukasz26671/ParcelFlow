@@ -1,12 +1,78 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="ParcelFlow.Maui.MainPage">
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="ParcelFlow.Maui.MainPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="#0B1220"
+    Title="Pulpit">
 
-    <HybridWebView x:Name="RootWebView"
-                   HybridRoot="wwwroot"
-                   DefaultFile="index.html"
-                   Loaded="OnHybridWebViewLoaded"
-                   SemanticProperties.Description="ParcelFlow local web application" />
+    <ScrollView>
+        <VerticalStackLayout Padding="36" Spacing="22">
+            <Label
+                FontAttributes="Bold"
+                FontSize="13"
+                Text="PARCELFLOW / DESKTOP"
+                TextColor="#60A5FA" />
+            <Label
+                FontAttributes="Bold"
+                FontSize="34"
+                Text="Centrum operacyjne"
+                TextColor="#F8FAFC" />
+            <Label
+                FontSize="15"
+                LineBreakMode="WordWrap"
+                Text="Natywna wersja aplikacji w .NET MAUI i XAML. Widoki korzystają bezpośrednio z modelu EF Core ParcelFlow i tej samej bazy SQL Server."
+                TextColor="#AAB6C7" />
 
+            <Border
+                Padding="20"
+                BackgroundColor="#121D2E"
+                Stroke="#27364B"
+                StrokeShape="RoundRectangle 14">
+                <VerticalStackLayout Spacing="12">
+                    <Label
+                        FontAttributes="Bold"
+                        FontSize="17"
+                        Text="Połączenie z bazą danych"
+                        TextColor="#F8FAFC" />
+                    <Label
+                        x:Name="ConnectionStatusLabel"
+                        FontSize="14"
+                        Text="Sprawdzanie połączenia nie zostało jeszcze uruchomione."
+                        TextColor="#AAB6C7" />
+                    <HorizontalStackLayout Spacing="10">
+                        <Button
+                            Clicked="OnCheckConnectionClicked"
+                            Text="Sprawdź połączenie"
+                            BackgroundColor="#2563EB"
+                            TextColor="White" />
+                        <Button
+                            Clicked="OnConfigureConnectionClicked"
+                            Text="Ustaw connection string"
+                            BackgroundColor="#27364B"
+                            TextColor="White" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border
+                Padding="20"
+                BackgroundColor="#121D2E"
+                Stroke="#27364B"
+                StrokeShape="RoundRectangle 14">
+                <VerticalStackLayout Spacing="8">
+                    <Label
+                        FontAttributes="Bold"
+                        FontSize="17"
+                        Text="Nawigacja"
+                        TextColor="#F8FAFC" />
+                    <Label
+                        FontSize="14"
+                        LineBreakMode="WordWrap"
+                        Text="Otwórz menu aplikacji, aby przejść do tabel podstawowych, operacji magazynowych albo widoków systemowych. Tabele z relacjami pokazują również czytelne nazwy powiązanych rekordów."
+                        TextColor="#AAB6C7" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

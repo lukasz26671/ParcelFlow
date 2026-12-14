@@ -1,31 +1,59 @@
-﻿namespace ParcelFlow.Maui;
+using Microsoft.Maui.Storage;
+
+namespace ParcelFlow.Maui;
 
 public partial class MainPage : ContentPage
 {
-	public MainPage()
-	{
-		InitializeComponent();
-	}
+    private readonly LabDataService _dataService;
 
-	private async void OnHybridWebViewLoaded(object? sender, EventArgs e)
-	{
-		try
-		{
-			await Task.Delay(1500);
-			var origin = await RootWebView.EvaluateJavaScriptAsync("window.location.origin");
-			origin = origin?.Trim().Trim('"');
-			if (string.IsNullOrWhiteSpace(origin))
-			{
-				return;
-			}
+    public MainPage(LabDataService dataService)
+    {
+        InitializeComponent();
+        _dataService = dataService;
+    }
 
-			var path = Path.Combine(Path.GetTempPath(), "parcelflow-hwv-origin.txt");
-			await File.WriteAllTextAsync(path, origin);
-			System.Diagnostics.Debug.WriteLine($"ParcelFlow HybridWebView origin: {origin}");
-		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine($"Failed to capture HybridWebView origin: {ex}");
-		}
-	}
+    private async void OnCheckConnectionClicked(object? sender, EventArgs e)
+    {
+        ConnectionStatusLabel.Text = "Łączenie z SQL Server...";
+        try
+        {
+            var connected = await _dataService.CanConnectAsync();
+            ConnectionStatusLabel.Text = connected
+                ? "Połączenie z bazą ParcelFlow działa."
+                : "Nie udało się połączyć z bazą. Sprawdź SQL Server i connection string.";
+            ConnectionStatusLabel.TextColor = connected ? Color.FromArgb("#4ADE80") : Color.FromArgb("#FCA5A5");
+        }
+        catch (Exception exception)
+        {
+            ConnectionStatusLabel.Text = $"Błąd połączenia: {exception.GetBaseException().Message}";
+            ConnectionStatusLabel.TextColor = Color.FromArgb("#FCA5A5");
+        }
+    }
+
+    private async void OnConfigureConnectionClicked(object? sender, EventArgs e)
+    {
+        var current = Environment.GetEnvironmentVariable("ConnectionStrings__ParcelFlow")
+            ?? Preferences.Default.Get(
+                "ParcelFlow.ConnectionString",
+                @"Server=(localdb)\MSSQLLocalDB;Database=ParcelFlow;Trusted_Connection=True;TrustServerCertificate=True;");
+
+        var connectionString = await DisplayPromptAsync(
+            "SQL Server",
+            "Podaj connection string ParcelFlow. Zmiana zacznie działać po ponownym uruchomieniu aplikacji.",
+            "Zapisz",
+            "Anuluj",
+            initialValue: current,
+            maxLength: 1000);
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return;
+        }
+
+        Preferences.Default.Set("ParcelFlow.ConnectionString", connectionString.Trim());
+        await DisplayAlert(
+            "Zapisano",
+            "Connection string zapisano lokalnie. Uruchom ponownie aplikację, aby użyć nowego połączenia.",
+            "OK");
+    }
 }
