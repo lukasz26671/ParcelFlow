@@ -9,7 +9,7 @@ using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
-public partial class NativeToolsPage
+public abstract partial class NativeToolsPage
 {
     protected void AddSection(string title, string subtitle)
     {
