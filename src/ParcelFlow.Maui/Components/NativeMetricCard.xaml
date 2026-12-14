@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    x:Class="ParcelFlow.Maui.NativeMetricCard"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <Border Padding="14"
+            BackgroundColor="{DynamicResource AppSurface}"
+            Stroke="{DynamicResource AppBorder}"
+            StrokeThickness="1"
+            StrokeShape="RoundRectangle 12">
+        <Grid ColumnDefinitions="Auto,*"
+              ColumnSpacing="12">
+            <Border WidthRequest="40"
+                    HeightRequest="40"
+                    Padding="0"
+                    BackgroundColor="{AppThemeBinding Dark=#172F4C, Light=#E8F1FF}"
+                    Stroke="{AppThemeBinding Dark=#29496B, Light=#C8DDFB}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 11"
+                    VerticalOptions="Center">
+                <Label Text="{Binding IconGlyph, Source={x:Reference Root}}"
+                       FontFamily="Segoe MDL2 Assets"
+                       FontSize="16"
+                       TextColor="{AppThemeBinding Dark=#8CC4FF, Light=#2563EB}"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1"
+                                 Spacing="4"
+                                 VerticalOptions="Center">
+                <Label Text="{Binding Caption, Source={x:Reference Root}}"
+                       FontSize="10"
+                       TextColor="{DynamicResource AppMuted}" />
+                <Label Text="{Binding Value, Source={x:Reference Root}}"
+                       FontSize="21"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource AppText}"
+                       LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+        </Grid>
+    </Border>
+</ContentView>
