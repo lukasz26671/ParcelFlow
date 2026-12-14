@@ -12,6 +12,19 @@ Gałąź feature/native-xaml-labs zawiera natywnego klienta .NET MAUI dla aplika
 - Persony developerskie są przekazywane w nagłówkach X-ParcelFlow-Demo-Persona oraz X-ParcelFlow-Impersonate. Uprawnienia są egzekwowane po stronie API i wykorzystywane do filtrowania nawigacji oraz akcji.
 - Adres API, motyw, gęstość, ustawienia błędów i persona są przechowywane lokalnie przez MAUI Preferences.
 
+## Struktura projektu MAUI
+
+Kod klienta natywnego jest podzielony według odpowiedzialności:
+
+- `Pages/Dashboard`: ekran pulpitu i jego XAML.
+- `Pages/Resources`: osobne strony Klienci, Produkty, Zamówienia, Paczki, Wysyłki, Incydenty i Sortownia. Wspólna implementacja rejestru jest rozbita na layout, pobieranie danych, akcje i formularze tworzenia.
+- `Pages/Tools`: osobne strony Obszaru pracy, Pakowania, Sortowania, Wysyłek, Nadzoru, Symulatora, Raportów, Systemu i Ustawień. `NativeToolsPage` udostępnia wspólną bazę, obsługę ładowania i komponenty pomocnicze.
+- `Components`: współdzielone ikony, nagłówek strony, nagłówki sekcji, karty KPI i badge statusów.
+- `Models`: modele sesji, person, wierszy list i obszarów roboczych.
+- `Services`: klient HTTP do ParcelFlow API, obsługa sesji, mapowanie JSON i definicje obszarów roboczych.
+
+Nawigacja Shell tworzy konkretne klasy stron. Dzięki temu przepływy stanowisk i narzędzi mają własne pliki, a wspólne elementy wyglądu są utrzymywane w jednym miejscu.
+
 ## Widoki
 
 Nawigacja Shell odzwierciedla główne trasy aplikacji React. Każdy ekran ma oddzielną pozycję w menu i ikonę:
