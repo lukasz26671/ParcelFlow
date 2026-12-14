@@ -12,6 +12,7 @@ public partial class NativeToolsPage : ContentPage
     protected Grid? _metricGrid;
     protected int _metricCount;
     protected Label _feedback => FeedbackLabel;
+    private bool _loading;
 
     public NativeToolsPage(string mode, ParcelFlowApiClient api, NativeSessionService session)
     {
@@ -31,6 +32,8 @@ public partial class NativeToolsPage : ContentPage
 
     protected async Task LoadAsync()
     {
+        if (_loading) return;
+        _loading = true;
         _body.Children.Clear();
         _metricGrid = null;
         _metricCount = 0;
@@ -51,6 +54,7 @@ public partial class NativeToolsPage : ContentPage
         {
             LoadingIndicator.IsRunning = false;
             LoadingIndicator.IsVisible = false;
+            _loading = false;
         }
     }
 

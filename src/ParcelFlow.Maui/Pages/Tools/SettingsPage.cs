@@ -140,7 +140,7 @@ public sealed class SettingsPage : NativeToolsPage
         await _session.RefreshAsync();
         if (Shell.Current is AppShell shell)
         {
-            await shell.RefreshNavigationAsync(navigateToDefault: true);
+            await shell.RefreshNavigationAsync(navigateToDefault: false);
         }
     }
 }
