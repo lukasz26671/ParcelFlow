@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Globalization;
 
 namespace ParcelFlow.Maui;
 
@@ -176,13 +177,36 @@ public partial class NativeResourcePage
         if (orderResult is null) return false;
 
         var orderId = StringValue(orderResult, "orderId");
-        var order = await _api.GetAsync("/api/orders/" + Uri.EscapeDataString(orderId ?? string.Empty)) as JsonObject;
+        if (string.IsNullOrWhiteSpace(orderId)) return false;
+
+        var order = await _api.GetAsync("/api/orders/" + Uri.EscapeDataString(orderId)) as JsonObject;
         var orderItems = order?["items"] as JsonArray ?? new JsonArray();
         var itemOptions = ToOptions(orderItems, obj =>
             NativeJson.GetText(obj, "productSku") + " · " + NativeJson.GetText(obj, "productName") +
             " (ilość: " + NativeJson.GetText(obj, "quantity") + ")");
         if (itemOptions.Count == 0)
             throw new InvalidOperationException("Wybrane zamówienie nie zawiera pozycji do spakowania.");
+
+        var itemResult = await ShowFormAsync(
+            "Wybierz pozycję",
+            "Wybierz pozycję zamówienia, która ma zostać umieszczona w paczce.",
+            "orders",
+            [FormChoice("orderItemId", "Pozycja zamówienia", itemOptions, required: true)],
+            submitText: "Dalej");
+        if (itemResult is null) return false;
+
+        var orderItemId = StringValue(itemResult, "orderItemId");
+        if (string.IsNullOrWhiteSpace(orderItemId)) return false;
+
+        var selectedItem = orderItems.OfType<JsonObject>()
+            .FirstOrDefault(obj => NativeJson.GetText(obj, "id") == orderItemId);
+        if (selectedItem is null)
+            throw new InvalidOperationException("Wybrana pozycja nie należy już do tego zamówienia. Odśwież listę i spróbuj ponownie.");
+
+        var quantityText = NativeJson.GetText(selectedItem, "quantity", "1");
+        var defaultQuantity = int.TryParse(quantityText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed.ToString(CultureInfo.InvariantCulture)
+            : "1";
 
         var types = ToOptions(await _api.GetArrayAsync("/api/lookups/package-types"), obj => NativeJson.GetText(obj, "name"));
         var stations = ToOptions(await _api.GetArrayAsync("/api/lookups/packing-stations"), obj => NativeJson.GetText(obj, "name"));
@@ -192,22 +216,18 @@ public partial class NativeResourcePage
 
         var fields = new[]
         {
-            FormChoice("orderItemId", "Pozycja zamówienia", itemOptions, required: true),
             FormChoice("packageTypeId", "Typ paczki", types, required: true),
             FormChoice("packingStationId", "Stanowisko pakowania", stations, required: true),
             FormChoice("packedByEmployeeId", "Operator", employees, required: true),
-            FormNumber("quantity", "Ilość do spakowania", "1", required: true),
+            FormNumber("quantity", "Ilość do spakowania", defaultQuantity, required: true),
             FormNumber("weightKg", "Waga paczki w kg", string.Empty, isDecimal: true),
         };
-        var values = await ShowFormAsync("Nowa paczka", "Wybierz pozycję i parametry pakowania.", "packages", fields);
+        var values = await ShowFormAsync(
+            "Nowa paczka",
+            "Wybierz parametry pakowania. Domyślna ilość odpowiada całej wybranej pozycji.",
+            "packages",
+            fields);
         if (values is null) return false;
-
-        var selectedItemId = StringValue(values, "orderItemId");
-        var selectedItem = orderItems.OfType<JsonObject>()
-            .FirstOrDefault(obj => NativeJson.GetText(obj, "id") == selectedItemId);
-        var quantityText = selectedItem is null ? "1" : NativeJson.GetText(selectedItem, "quantity", "1");
-        var defaultQuantity = int.TryParse(quantityText, out var parsed) ? parsed : 1;
-        var quantity = IntValue(values, "quantity") ?? defaultQuantity;
 
         await _api.PostAsync("/api/packages", new
         {
@@ -216,7 +236,14 @@ public partial class NativeResourcePage
             packingStationId = StringValue(values, "packingStationId"),
             packedByEmployeeId = StringValue(values, "packedByEmployeeId"),
             weightKg = DecimalValue(values, "weightKg"),
-            items = new[] { new { orderItemId = selectedItemId, quantity } },
+            items = new[]
+            {
+                new
+                {
+                    orderItemId,
+                    quantity = IntValue(values, "quantity") ?? int.Parse(defaultQuantity, CultureInfo.InvariantCulture),
+                },
+            },
         });
         return true;
     }
