@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Mail;
 using Microsoft.Maui.Controls;
 
 namespace ParcelFlow.Maui;
@@ -53,7 +54,7 @@ public partial class NativeEntityFormPage : ContentPage
             var rawValue = field.Value.Trim();
 
             if (field.IsRequired &&
-                (field.Kind is NativeFormFieldKind.Text or NativeFormFieldKind.Multiline) &&
+                (field.Kind is NativeFormFieldKind.Text or NativeFormFieldKind.Email or NativeFormFieldKind.Multiline) &&
                 string.IsNullOrWhiteSpace(rawValue))
             {
                 field.Error = "To pole jest wymagane.";
@@ -71,7 +72,22 @@ public partial class NativeEntityFormPage : ContentPage
             switch (field.Kind)
             {
                 case NativeFormFieldKind.Text:
+                case NativeFormFieldKind.Email:
                 case NativeFormFieldKind.Multiline:
+                    if (field.Kind == NativeFormFieldKind.Email &&
+                        !string.IsNullOrWhiteSpace(rawValue) &&
+                        !MailAddress.TryCreate(rawValue, out _))
+                    {
+                        field.Error = "Wprowadź poprawny adres e-mail.";
+                        hasErrors = true;
+                        break;
+                    }
+                    if (rawValue.Length > field.MaxLength)
+                    {
+                        field.Error = $"Maksymalna długość tego pola to {field.MaxLength} znaków.";
+                        hasErrors = true;
+                        break;
+                    }
                     values[field.Key] = string.IsNullOrWhiteSpace(rawValue) ? null : rawValue;
                     break;
 

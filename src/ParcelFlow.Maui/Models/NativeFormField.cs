@@ -7,6 +7,7 @@ namespace ParcelFlow.Maui;
 public enum NativeFormFieldKind
 {
     Text,
+    Email,
     Multiline,
     Decimal,
     Integer,
@@ -34,6 +35,7 @@ public sealed class NativeFormField : INotifyPropertyChanged
     public string Placeholder { get; init; } = string.Empty;
     public string HelpText { get; init; } = string.Empty;
     public bool IsRequired { get; init; }
+    public int MaxLength { get; init; } = 512;
     public NativeFormFieldKind Kind { get; init; }
     public IReadOnlyList<NativeFormOption> Options { get; init; } = [];
 
@@ -65,7 +67,7 @@ public sealed class NativeFormField : INotifyPropertyChanged
         }
     }
 
-    public bool IsTextInput => Kind is NativeFormFieldKind.Text or NativeFormFieldKind.Decimal or NativeFormFieldKind.Integer;
+    public bool IsTextInput => Kind is NativeFormFieldKind.Text or NativeFormFieldKind.Email or NativeFormFieldKind.Decimal or NativeFormFieldKind.Integer;
     public bool IsMultiline => Kind == NativeFormFieldKind.Multiline;
     public bool IsChoice => Kind is NativeFormFieldKind.Choice or NativeFormFieldKind.OptionalChoice;
     public bool IsToggle => Kind == NativeFormFieldKind.Toggle;
@@ -73,9 +75,12 @@ public sealed class NativeFormField : INotifyPropertyChanged
     public bool HasError => !string.IsNullOrWhiteSpace(Error);
     public bool ShowsRequiredMarker => IsRequired;
 
-    public Keyboard Keyboard => Kind is NativeFormFieldKind.Decimal or NativeFormFieldKind.Integer
-        ? Keyboard.Numeric
-        : Keyboard.Default;
+    public Keyboard Keyboard => Kind switch
+    {
+        NativeFormFieldKind.Decimal or NativeFormFieldKind.Integer => Keyboard.Numeric,
+        NativeFormFieldKind.Email => Keyboard.Email,
+        _ => Keyboard.Default,
+    };
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

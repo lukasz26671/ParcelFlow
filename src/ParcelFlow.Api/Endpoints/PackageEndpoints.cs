@@ -108,6 +108,6 @@ public sealed class PackageEndpoints : IEndpointMapper
                 context,
                 await queries.Query(new GetEmployeeLookupsQuery(), cancellationToken),
                 Results.Ok))
-            .RequireAuthorization(Permissions.PackagesPack);
+            .RequireAnyPermission(Permissions.PackagesPack, Permissions.ShipmentsCreate);
     }
 }

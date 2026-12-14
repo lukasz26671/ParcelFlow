@@ -43,11 +43,13 @@
                                     <Entry Text="{Binding Value, Mode=TwoWay}"
                                            Placeholder="{Binding Placeholder}"
                                            Keyboard="{Binding Keyboard}"
+                                           MaxLength="{Binding MaxLength}"
                                            IsVisible="{Binding IsTextInput}" />
                                     <Editor Text="{Binding Value, Mode=TwoWay}"
                                             Placeholder="{Binding Placeholder}"
                                             HeightRequest="108"
                                             AutoSize="TextChanges"
+                                            MaxLength="{Binding MaxLength}"
                                             IsVisible="{Binding IsMultiline}" />
                                     <Picker ItemsSource="{Binding Options}"
                                             ItemDisplayBinding="{Binding Label}"

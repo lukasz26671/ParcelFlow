@@ -64,12 +64,12 @@ public partial class NativeResourcePage
         {
             FormText("name", "Nazwa firmy", required: true, placeholder: "Nazwa klienta"),
             FormText("code", "Kod klienta", placeholder: "Opcjonalny kod"),
-            FormText("email", "Adres e-mail", placeholder: "kontakt@firma.pl"),
-            FormText("phone", "Telefon", placeholder: "+48 ..."),
-            FormText("addressLine1", "Ulica i numer"),
-            FormText("city", "Miasto"),
-            FormText("postalCode", "Kod pocztowy"),
-            FormText("country", "Kraj", defaultValue: "Polska"),
+            FormText("email", "Adres e-mail", placeholder: "kontakt@firma.pl", kind: NativeFormFieldKind.Email, maxLength: 256),
+            FormText("phone", "Telefon", placeholder: "+48 ...", maxLength: 64),
+            FormText("addressLine1", "Ulica i numer", maxLength: 256),
+            FormText("city", "Miasto", maxLength: 128),
+            FormText("postalCode", "Kod pocztowy", maxLength: 32),
+            FormText("country", "Kraj", defaultValue: "PL", maxLength: 64),
             FormToggle("isActive", "Klient aktywny", true),
         };
         var values = await ShowFormAsync("Nowy klient", "Uzupełnij dane firmy i dane kontaktowe.", "customers", fields);
@@ -290,11 +290,11 @@ public partial class NativeResourcePage
 
     private static NativeFormField FormText(
         string key, string label, bool required = false, string? defaultValue = null,
-        string? placeholder = null, NativeFormFieldKind kind = NativeFormFieldKind.Text) =>
+        string? placeholder = null, NativeFormFieldKind kind = NativeFormFieldKind.Text, int maxLength = 512) =>
         new()
         {
             Key = key, Label = label, IsRequired = required, Kind = kind,
-            Value = defaultValue ?? string.Empty, Placeholder = placeholder ?? string.Empty,
+            Value = defaultValue ?? string.Empty, Placeholder = placeholder ?? string.Empty, MaxLength = maxLength,
         };
 
     private static NativeFormField FormNumber(
