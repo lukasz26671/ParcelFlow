@@ -192,46 +192,10 @@ public partial class NativeResourcePage
                 continue;
             }
 
-            var label = new Label
-            {
-                Text = FormatPropertyName(property.Key),
-                FontSize = 10,
-                FontAttributes = FontAttributes.Bold,
-            };
-            label.SetDynamicResource(Label.TextColorProperty, "AppMuted");
-            var value = new Label
-            {
-                Text = FormatDetailValue(property.Key, property.Value),
-                FontSize = 13,
-                LineBreakMode = LineBreakMode.WordWrap,
-            };
-            value.SetDynamicResource(Label.TextColorProperty, "AppText");
-            var fieldContent = new VerticalStackLayout
-            {
-                Spacing = 4,
-                Children =
-                {
-                    new HorizontalStackLayout
-                    {
-                        Spacing = 7,
-                        Children =
-                        {
-                            NativeIcons.Label(GetFieldIcon(property.Key), Color.FromArgb("#60A5FA"), 11),
-                            label,
-                        },
-                    },
-                    value,
-                },
-            };
-            var fieldCard = new Border
-            {
-                Padding = new Thickness(10, 8),
-                StrokeShape = new RoundRectangle { CornerRadius = 9 },
-                Content = fieldContent,
-            };
-            fieldCard.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurfaceRaised");
-            fieldCard.SetDynamicResource(Border.StrokeProperty, "AppBorder");
-            _detail.Add(fieldCard);
+            _detail.Add(new NativeDetailField(
+                FormatPropertyName(property.Key),
+                FormatDetailValue(property.Key, property.Value),
+                GetFieldIcon(property.Key)));
         }
     }
 
