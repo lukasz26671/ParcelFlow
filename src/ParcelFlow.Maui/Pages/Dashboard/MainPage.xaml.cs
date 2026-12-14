@@ -147,6 +147,7 @@ public partial class MainPage : ContentPage
         }).ToArray() ?? [];
 
         BindableLayout.SetItemsSource(RecentOrdersLayout, rows);
+        RecentOrdersEmptyLabel.IsVisible = rows.Length == 0;
     }
 
     private void BindRecentCustomers(JsonArray? customers)
@@ -165,6 +166,7 @@ public partial class MainPage : ContentPage
         }).ToArray() ?? [];
 
         BindableLayout.SetItemsSource(RecentCustomersLayout, rows);
+        RecentCustomersEmptyLabel.IsVisible = rows.Length == 0;
     }
 }
 
