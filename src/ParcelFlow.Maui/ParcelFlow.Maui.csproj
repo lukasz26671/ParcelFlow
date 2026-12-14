@@ -9,8 +9,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
 
-        <ApplicationTitle>ParcelFlow Native</ApplicationTitle>
-        <ApplicationId>com.companyname.parcelflow.native</ApplicationId>
+        <ApplicationTitle>ParcelFlow</ApplicationTitle>
+        <ApplicationId>com.parcelflow.native</ApplicationId>
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
         <ApplicationVersion>1</ApplicationVersion>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -22,12 +22,17 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+        <MauiIcon Include="Resources\AppIcon\appicon.svg"
+                  ForegroundFile="Resources\AppIcon\appiconfg.svg"
+                  Color="#0B1422" />
+        <MauiSplashScreen Include="Resources\Splash\splash.svg"
+                          Color="#0B1422"
+                          BaseSize="128,128" />
         <MauiImage Include="Resources\Images\*" />
         <MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="222,185" />
         <MauiFont Include="Resources\Fonts\*" />
-        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="Resources\Raw\**"
+                   LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
         <MauiAsset Remove="Resources\Raw\wwwroot\**" />
     </ItemGroup>
 
@@ -37,7 +42,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
+        <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
     </ItemGroup>
 
 </Project>

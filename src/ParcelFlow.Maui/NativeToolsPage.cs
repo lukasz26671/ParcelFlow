@@ -15,6 +15,8 @@ public sealed class NativeToolsPage : ContentPage
     private readonly ParcelFlowApiClient _api;
     private readonly NativeSessionService _session;
     private readonly VerticalStackLayout _body = new() { Spacing = 14 };
+    private Grid? _metricGrid;
+    private int _metricCount;
     private readonly Label _feedback = new() { FontSize = 12, TextColor = Color.FromArgb("#94A3B8") };
     private DatePicker? _fromDate;
     private DatePicker? _toDate;
@@ -37,16 +39,36 @@ public sealed class NativeToolsPage : ContentPage
         Title = TitleFor(mode);
         BackgroundColor = Color.FromArgb("#0B1220");
 
-        var header = new VerticalStackLayout
+        var titleStack = new VerticalStackLayout
         {
-            Padding = new Thickness(22, 18, 22, 8),
             Spacing = 4,
+            VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label { Text = Title, FontSize = 28, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
-                new Label { Text = DescriptionFor(mode), FontSize = 13, TextColor = Color.FromArgb("#94A3B8") },
+                new Label
+                {
+                    Text = "PARCELFLOW / WORKSPACE",
+                    FontSize = 9,
+                    FontAttributes = FontAttributes.Bold,
+                    CharacterSpacing = 1.5,
+                    TextColor = Color.FromArgb("#60A5FA"),
+                },
+                new Label { Text = Title, FontSize = 29, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
+                new Label { Text = DescriptionFor(mode), FontSize = 12, TextColor = Color.FromArgb("#91A3BC") },
             },
         };
+        var header = new Grid
+        {
+            Padding = new Thickness(22, 18, 22, 8),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 14,
+            Children =
+            {
+                NativeIcons.Badge(NativeIcons.ForRoute(mode), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 26, 17),
+                titleStack,
+            },
+        };
+        Grid.SetColumn(titleStack, 1);
 
         _body.Padding = new Thickness(22, 4, 22, 24);
         _body.Children.Add(_feedback);
@@ -69,7 +91,10 @@ public sealed class NativeToolsPage : ContentPage
     private async Task LoadAsync()
     {
         _body.Children.Clear();
+        _metricGrid = null;
+        _metricCount = 0;
         _feedback.Text = "Ładowanie...";
+        _feedback.TextColor = Color.FromArgb("#91A3BC");
         try
         {
             switch (_mode)
@@ -122,33 +147,18 @@ public sealed class NativeToolsPage : ContentPage
 
         foreach (var workspace in available)
         {
-            var button = new Button
-            {
-                Text = workspace.Title + "    ›",
-                HorizontalOptions = LayoutOptions.Fill,
-                BackgroundColor = Color.FromArgb("#111C2D"),
-                BorderColor = Color.FromArgb("#263449"),
-                BorderWidth = 1,
-                TextColor = Colors.White,
-                CornerRadius = 10,
-                HeightRequest = 64,
-                FontAttributes = FontAttributes.Bold,
-            };
-            button.Clicked += async (_, _) => await Shell.Current.GoToAsync(workspace.Route);
-            _body.Add(button);
-            _body.Add(new Label
-            {
-                Text = workspace.Description,
-                FontSize = 12,
-                TextColor = Color.FromArgb("#94A3B8"),
-                Margin = new Thickness(4, -8, 4, 6),
-            });
+            AddRowCard(
+                workspace.Title,
+                workspace.Description,
+                "Otwórz obszar pracy",
+                async () => await Shell.Current.GoToAsync(workspace.Route),
+                workspace.Id);
         }
 
         if (available.Length == 0)
         {
             AddText("Brak dostępnych obszarów dla tej persony.", true);
-            AddButton("Otwórz ustawienia", async () => await Shell.Current.GoToAsync("//settings"));
+            AddButton("Otwórz ustawienia", async () => await Shell.Current.GoToAsync("//tools/settings-section/settings"));
         }
 
         _feedback.Text = "Dostępne obszary: " + available.Length;
@@ -174,7 +184,8 @@ public sealed class NativeToolsPage : ContentPage
                 NativeJson.GetText(order, "orderNumber"),
                 NativeJson.GetText(order, "customerName") + " · " + NativeStatusLabel.Translate(NativeJson.GetText(order, "status", string.Empty)),
                 "Pozycje: " + NativeJson.GetText(order, "itemCount"),
-                async () => await PackOrderAsync(id));
+                async () => await PackOrderAsync(id),
+                "orders");
         }
 
         _feedback.Text = "Kolejka pobrana z API. Odśwież, aby zobaczyć nowe zamówienia.";
@@ -227,7 +238,7 @@ public sealed class NativeToolsPage : ContentPage
             var subtitle = "Status: " + NativeStatusLabel.Translate(NativeJson.GetText(line, "status", string.Empty));
             var meta = "Strefy: " + NativeJson.GetText(line, "zoneCount");
             if (_session.Can("Sortation.Assign"))
-                AddRowCard(name, subtitle, meta, async () => await ChangeLineStatusAsync(id));
+                AddRowCard(name, subtitle, meta, async () => await ChangeLineStatusAsync(id), "conveyors");
             else
                 AddStaticRow(name, subtitle, meta);
         }
@@ -278,9 +289,9 @@ public sealed class NativeToolsPage : ContentPage
             var subtitle = "Zamówienie " + NativeJson.GetText(package, "orderNumber");
             var meta = NativeStatusLabel.Translate(NativeJson.GetText(package, "status", string.Empty));
             if (_session.Can("Shipments.Create"))
-                AddRowCard(title, subtitle, meta, async () => await ShipPackageAsync(packageId));
+                AddRowCard(title, subtitle, meta, async () => await ShipPackageAsync(packageId), "packages");
             else
-                AddStaticRow(title, subtitle, meta);
+                AddStaticRow(title, subtitle, meta, "packages");
         }
 
         if (_session.Can("Shipments.Create"))
@@ -357,7 +368,8 @@ public sealed class NativeToolsPage : ContentPage
                 {
                     await _api.PostAsync("/api/exceptions/" + id + "/resolve");
                     await LoadAsync();
-                });
+                },
+                "exceptions");
         }
 
         AddSection("Ostatnie wysyłki", "Najnowsze rekordy przesyłek.");
@@ -463,6 +475,7 @@ public sealed class NativeToolsPage : ContentPage
         AddMetric("Zamówienia przyjęte", NativeJson.GetText(fulfillment, "ordersReceived"));
         AddMetric("Zamówienia ukończone", NativeJson.GetText(fulfillment, "ordersCompleted"));
         AddMetric("Średni czas realizacji (h)", NativeJson.GetText(fulfillment, "averageOrderToPackageHours"));
+        AddThroughputChart(fulfillment["throughputByDay"] as JsonArray);
 
         var packing = await _api.GetAsync("/api/reports/packing-stations?from=" + from + "&to=" + to) as JsonObject;
         AddSection("Stanowiska pakowania", "Wydajność operatorów i stanowisk.");
@@ -516,6 +529,139 @@ public sealed class NativeToolsPage : ContentPage
         });
         _feedback.Text = "Raporty pobrane z API.";
     }
+
+    private void AddThroughputChart(JsonArray? throughput)
+    {
+        AddSection("Przepływ dzienny", "Liczba zamówień przyjętych i paczek spakowanych.");
+
+        var points = throughput?.OfType<JsonObject>().TakeLast(14).ToArray() ?? [];
+        if (points.Length == 0)
+        {
+            AddText("Brak danych dziennych dla wybranego zakresu.", false);
+            return;
+        }
+
+        static double ReadCount(JsonObject item, string key) =>
+            double.TryParse(
+                NativeJson.GetText(item, key, "0"),
+                NumberStyles.Any,
+                CultureInfo.InvariantCulture,
+                out var value)
+                ? Math.Max(0, value)
+                : 0;
+
+        var maximum = Math.Max(1, points.Max(item =>
+            Math.Max(ReadCount(item, "ordersReceived"), ReadCount(item, "packagesPacked"))));
+
+        var chartContent = new VerticalStackLayout { Spacing = 10 };
+        var legend = new HorizontalStackLayout
+        {
+            Spacing = 18,
+            Children =
+            {
+                BuildLegendItem("#60A5FA", "Przyjęte"),
+                BuildLegendItem("#34D399", "Spakowane"),
+            },
+        };
+        chartContent.Children.Add(legend);
+
+        foreach (var point in points)
+        {
+            var day = NativeJson.GetText(point, "day", string.Empty);
+            var received = ReadCount(point, "ordersReceived");
+            var packed = ReadCount(point, "packagesPacked");
+
+            var labels = new VerticalStackLayout
+            {
+                Spacing = 2,
+                WidthRequest = 88,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = day.Length >= 10 ? day[5..10] : day,
+                        FontSize = 10,
+                        FontAttributes = FontAttributes.Bold,
+                        TextColor = Color.FromArgb("#C5D6EB"),
+                    },
+                    new Label
+                    {
+                        Text = $"{received:0} / {packed:0}",
+                        FontSize = 9,
+                        TextColor = Color.FromArgb("#7188A6"),
+                    },
+                },
+            };
+
+            var bars = new VerticalStackLayout
+            {
+                Spacing = 5,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new ProgressBar
+                    {
+                        Progress = Math.Clamp(received / maximum, 0, 1),
+                        ProgressColor = Color.FromArgb("#60A5FA"),
+                        BackgroundColor = Color.FromArgb("#263B55"),
+                        HeightRequest = 7,
+                    },
+                    new ProgressBar
+                    {
+                        Progress = Math.Clamp(packed / maximum, 0, 1),
+                        ProgressColor = Color.FromArgb("#34D399"),
+                        BackgroundColor = Color.FromArgb("#263B55"),
+                        HeightRequest = 7,
+                    },
+                },
+            };
+
+            var row = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+                ColumnSpacing = 12,
+                Children = { labels, bars },
+            };
+            Grid.SetColumn(bars, 1);
+            chartContent.Children.Add(row);
+        }
+
+        _body.Add(new Border
+        {
+            Padding = 14,
+            BackgroundColor = Color.FromArgb("#111C2D"),
+            Stroke = Color.FromArgb("#273B55"),
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Content = chartContent,
+        });
+    }
+
+    private static View BuildLegendItem(string color, string label) =>
+        new HorizontalStackLayout
+        {
+            Spacing = 6,
+            Children =
+            {
+                new Border
+                {
+                    WidthRequest = 9,
+                    HeightRequest = 9,
+                    Padding = 0,
+                    BackgroundColor = Color.FromArgb(color),
+                    Stroke = Colors.Transparent,
+                    StrokeShape = new RoundRectangle { CornerRadius = 3 },
+                    VerticalOptions = LayoutOptions.Center,
+                },
+                new Label
+                {
+                    Text = label,
+                    FontSize = 10,
+                    TextColor = Color.FromArgb("#A8BAD1"),
+                    VerticalTextAlignment = TextAlignment.Center,
+                },
+            },
+        };
 
     private async Task DownloadFulfillmentCsvAsync()
     {
@@ -753,85 +899,224 @@ public sealed class NativeToolsPage : ContentPage
 
     private void AddSection(string title, string subtitle)
     {
-        _body.Add(new Label
+        FlushMetricGrid();
+        var iconName = title.Contains("incydent", StringComparison.OrdinalIgnoreCase) ? "exceptions"
+            : title.Contains("pak", StringComparison.OrdinalIgnoreCase) ? "packing"
+            : title.Contains("sort", StringComparison.OrdinalIgnoreCase) ? "conveyors"
+            : title.Contains("wysy", StringComparison.OrdinalIgnoreCase) ? "shipments"
+            : title.Contains("raport", StringComparison.OrdinalIgnoreCase) ? "reports"
+            : title.Contains("symul", StringComparison.OrdinalIgnoreCase) ? "simulator"
+            : title.Contains("system", StringComparison.OrdinalIgnoreCase) ? "system"
+            : title.Contains("ustaw", StringComparison.OrdinalIgnoreCase) ? "settings"
+            : title.Contains("połąc", StringComparison.OrdinalIgnoreCase) ? "network"
+            : NativeIcons.ForRoute(_mode);
+
+        var textStack = new VerticalStackLayout
         {
-            Text = title,
-            FontSize = 17,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = Colors.White,
-            Margin = new Thickness(0, 10, 0, 0),
-        });
-        _body.Add(new Label { Text = subtitle, FontSize = 12, TextColor = Color.FromArgb("#94A3B8") });
+            Spacing = 3,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label
+                {
+                    Text = title,
+                    FontSize = 16,
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor = Colors.White,
+                },
+                new Label
+                {
+                    Text = subtitle,
+                    FontSize = 11,
+                    TextColor = Color.FromArgb("#91A3BC"),
+                    LineBreakMode = LineBreakMode.WordWrap,
+                },
+            },
+        };
+
+        var header = new Grid
+        {
+            Margin = new Thickness(0, 12, 0, 3),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 12,
+            Children =
+            {
+                NativeIcons.Badge(iconName, Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 20, 12),
+                textStack,
+            },
+        };
+        Grid.SetColumn(textStack, 1);
+        _body.Add(header);
     }
 
     private void AddMetric(string label, string value)
     {
-        var card = new Border
+        if (_metricGrid is null)
         {
-            Padding = 14,
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            Stroke = Color.FromArgb("#263449"),
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = new VerticalStackLayout
+            _metricGrid = new Grid
             {
-                Spacing = 4,
-                Children =
+                ColumnDefinitions =
                 {
-                    new Label { Text = label, FontSize = 11, TextColor = Color.FromArgb("#94A3B8") },
-                    new Label { Text = value, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
+                    new ColumnDefinition(new GridLength(1, GridUnitType.Star)),
+                    new ColumnDefinition(new GridLength(1, GridUnitType.Star)),
                 },
+                ColumnSpacing = 10,
+                RowSpacing = 10,
+            };
+            _body.Add(_metricGrid);
+        }
+
+        var iconName = label.Contains("zamów", StringComparison.OrdinalIgnoreCase) ? "orders"
+            : label.Contains("klient", StringComparison.OrdinalIgnoreCase) ? "customers"
+            : label.Contains("produkt", StringComparison.OrdinalIgnoreCase) ? "products"
+            : label.Contains("paczk", StringComparison.OrdinalIgnoreCase) ? "packages"
+            : label.Contains("incydent", StringComparison.OrdinalIgnoreCase) ? "exceptions"
+            : label.Contains("lini", StringComparison.OrdinalIgnoreCase) ? "conveyors"
+            : label.Contains("API", StringComparison.OrdinalIgnoreCase) ? "cloud"
+            : label.Contains("status", StringComparison.OrdinalIgnoreCase) ? "activity"
+            : "chart";
+
+        var textStack = new VerticalStackLayout
+        {
+            Spacing = 4,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = label, FontSize = 10, TextColor = Color.FromArgb("#91A3BC") },
+                new Label { Text = value, FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
             },
         };
-        _body.Add(card);
+
+        var content = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 11,
+            Children =
+            {
+                NativeIcons.Badge(iconName, Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 18, 11),
+                textStack,
+            },
+        };
+        Grid.SetColumn(textStack, 1);
+
+        var card = new Border
+        {
+            Padding = 12,
+            BackgroundColor = Color.FromArgb("#111C2D"),
+            Stroke = Color.FromArgb("#273B55"),
+            StrokeShape = new RoundRectangle { CornerRadius = 11 },
+            Content = content,
+        };
+
+        var row = _metricCount / 2;
+        var column = _metricCount % 2;
+        while (_metricGrid.RowDefinitions.Count <= row)
+        {
+            _metricGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        }
+
+        _metricGrid.Children.Add(card);
+        Grid.SetRow(card, row);
+        Grid.SetColumn(card, column);
+        _metricCount++;
+    }
+
+    private void FlushMetricGrid()
+    {
+        _metricGrid = null;
+        _metricCount = 0;
     }
 
     private void AddText(string text, bool isWarning)
     {
-        _body.Add(new Label
-        {
-            Text = text,
-            FontSize = 13,
-            TextColor = isWarning ? Color.FromArgb("#FCA5A5") : Color.FromArgb("#CBD5E1"),
-            LineBreakMode = LineBreakMode.WordWrap,
-        });
-    }
-
-    private void AddStaticRow(string title, string subtitle, string meta)
-    {
+        FlushMetricGrid();
         _body.Add(new Border
         {
-            Padding = 12,
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            Stroke = Color.FromArgb("#263449"),
-            StrokeShape = new RoundRectangle { CornerRadius = 9 },
-            Content = new VerticalStackLayout
+            Padding = new Thickness(12, 10),
+            BackgroundColor = isWarning ? Color.FromArgb("#321D2B") : Color.FromArgb("#13263B"),
+            Stroke = isWarning ? Color.FromArgb("#77404D") : Color.FromArgb("#25486E"),
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Content = new Label
             {
-                Spacing = 3,
-                Children =
-                {
-                    new Label { Text = title, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
-                    new Label { Text = subtitle, FontSize = 12, TextColor = Color.FromArgb("#94A3B8") },
-                    new Label { Text = meta, FontSize = 11, TextColor = Color.FromArgb("#60A5FA") },
-                },
+                Text = text,
+                FontSize = 12,
+                TextColor = isWarning ? Color.FromArgb("#FCA5A5") : Color.FromArgb("#C5D6EB"),
+                LineBreakMode = LineBreakMode.WordWrap,
             },
         });
     }
 
-    private void AddRowCard(string title, string subtitle, string meta, Func<Task> onClick)
+    private void AddStaticRow(string title, string subtitle, string meta, string? iconKey = null)
     {
-        var button = new Button
+        FlushMetricGrid();
+        var textStack = new VerticalStackLayout
         {
-            Text = title + Environment.NewLine + subtitle + Environment.NewLine + meta,
-            FontSize = 12,
-            HorizontalOptions = LayoutOptions.Fill,
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            BorderColor = Color.FromArgb("#263449"),
-            BorderWidth = 1,
-            TextColor = Colors.White,
-            CornerRadius = 9,
-            Padding = new Thickness(14, 10),
+            Spacing = 3,
+            Children =
+            {
+                new Label { Text = title, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
+                new Label { Text = subtitle, FontSize = 11, TextColor = Color.FromArgb("#91A3BC") },
+                new Label { Text = meta, FontSize = 10, TextColor = Color.FromArgb("#60A5FA") },
+            },
         };
-        button.Clicked += async (_, _) =>
+        var grid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 11,
+            Children = { NativeIcons.Badge(iconKey ?? NativeIcons.ForRoute(_mode), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 17, 10), textStack },
+        };
+        Grid.SetColumn(textStack, 1);
+        _body.Add(new Border
+        {
+            Padding = 12,
+            BackgroundColor = Color.FromArgb("#111C2D"),
+            Stroke = Color.FromArgb("#273B55"),
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Content = grid,
+        });
+    }
+
+    private void AddRowCard(string title, string subtitle, string meta, Func<Task> onClick, string? iconKey = null)
+    {
+        FlushMetricGrid();
+        var textStack = new VerticalStackLayout
+        {
+            Spacing = 4,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = title, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
+                new Label { Text = subtitle, FontSize = 11, TextColor = Color.FromArgb("#91A3BC"), LineBreakMode = LineBreakMode.WordWrap },
+                new Label { Text = meta, FontSize = 10, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#60A5FA") },
+            },
+        };
+        var arrow = NativeIcons.Label("arrow", Color.FromArgb("#6684A8"), 15);
+        var grid = new Grid
+        {
+            Padding = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact"
+                ? new Thickness(10, 8)
+                : new Thickness(13),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 12,
+            Children =
+            {
+                NativeIcons.Badge(iconKey ?? NativeIcons.ForRoute(_mode), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 19, 12),
+                textStack,
+                arrow,
+            },
+        };
+        Grid.SetColumn(textStack, 1);
+        Grid.SetColumn(arrow, 2);
+
+        var card = new Border
+        {
+            BackgroundColor = Color.FromArgb("#111C2D"),
+            Stroke = Color.FromArgb("#273B55"),
+            StrokeShape = new RoundRectangle { CornerRadius = 11 },
+            Content = grid,
+        };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) =>
         {
             try
             {
@@ -842,18 +1127,37 @@ public sealed class NativeToolsPage : ContentPage
                 await DisplayAlert("Operacja nieudana", exception.GetBaseException().Message, "OK");
             }
         };
-        _body.Add(button);
+        card.GestureRecognizers.Add(tap);
+        var pointer = new PointerGestureRecognizer();
+        pointer.PointerEntered += (_, _) =>
+        {
+            card.BackgroundColor = Color.FromArgb("#172A42");
+            card.Stroke = Color.FromArgb("#3B5D84");
+        };
+        pointer.PointerExited += (_, _) =>
+        {
+            card.BackgroundColor = Color.FromArgb("#111C2D");
+            card.Stroke = Color.FromArgb("#273B55");
+        };
+        card.GestureRecognizers.Add(pointer);
+        _body.Add(card);
     }
 
     private void AddButton(string title, Func<Task> onClick)
     {
-        var button = new Button
-        {
-            Text = title,
-            BackgroundColor = Color.FromArgb("#1D4ED8"),
-            TextColor = Colors.White,
-            CornerRadius = 9,
-        };
+        FlushMetricGrid();
+        var lower = title.ToLowerInvariant();
+        var icon = lower.Contains("start") ? "play"
+            : lower.Contains("pauz") ? "pause"
+            : lower.Contains("wzn") ? "play"
+            : lower.Contains("zatrzy") || lower.Contains("stop") ? "stop"
+            : lower.Contains("eksport") || lower.Contains("pobierz") ? "download"
+            : lower.Contains("odświe") ? "refresh"
+            : lower.Contains("zapisz") ? "check"
+            : lower.Contains("ustaw") ? "settings"
+            : "arrow";
+        var button = new Button { Text = title, HorizontalOptions = LayoutOptions.Start };
+        NativeIcons.Apply(button, icon, primary: true);
         button.Clicked += async (_, _) =>
         {
             try
@@ -870,13 +1174,21 @@ public sealed class NativeToolsPage : ContentPage
 
     private void AddLabeledControl(string label, View control)
     {
-        _body.Add(new VerticalStackLayout
+        FlushMetricGrid();
+        _body.Add(new Border
         {
-            Spacing = 5,
-            Children =
+            Padding = 12,
+            BackgroundColor = Color.FromArgb("#111C2D"),
+            Stroke = Color.FromArgb("#273B55"),
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Content = new VerticalStackLayout
             {
-                new Label { Text = label, FontSize = 12, TextColor = Color.FromArgb("#CBD5E1") },
-                control,
+                Spacing = 7,
+                Children =
+                {
+                    new Label { Text = label, FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#B9C9DE") },
+                    control,
+                },
             },
         });
     }

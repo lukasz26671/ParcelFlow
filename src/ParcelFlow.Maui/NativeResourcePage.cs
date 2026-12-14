@@ -54,30 +54,48 @@ public sealed class NativeResourcePage : ContentPage
             ColumnSpacing = 12,
         };
 
-        var heading = new VerticalStackLayout { Spacing = 4 };
-        heading.Children.Add(new Label
+        var titleStack = new VerticalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+        titleStack.Children.Add(new Label
+        {
+            Text = "ZARZĄDZANIE DANYMI",
+            FontSize = 9,
+            FontAttributes = FontAttributes.Bold,
+            CharacterSpacing = 1.5,
+            TextColor = Color.FromArgb("#60A5FA"),
+        });
+        titleStack.Children.Add(new Label
         {
             Text = _definition.Title,
             FontSize = 28,
             FontAttributes = FontAttributes.Bold,
             TextColor = Colors.White,
         });
-        heading.Children.Add(new Label
+        titleStack.Children.Add(new Label
         {
             Text = _definition.Description,
             FontSize = 13,
             TextColor = Color.FromArgb("#94A3B8"),
         });
-        header.Add(heading);
-        var refresh = new Button
+
+        var heading = new Grid
         {
-            Text = "Odśwież",
-            BackgroundColor = Color.FromArgb("#1E293B"),
-            TextColor = Colors.White,
-            VerticalOptions = LayoutOptions.Center,
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 15,
+            Children = { NativeIcons.Badge(NativeIcons.ForRoute(_kind), Color.FromArgb("#8CC4FF"), Color.FromArgb("#162F4D"), 26, 17), titleStack },
         };
+        Grid.SetColumn(titleStack, 1);
+        header.Add(heading);
+
+        var refresh = new Button { Text = "Odśwież", VerticalOptions = LayoutOptions.Center };
+        NativeIcons.Apply(refresh, "refresh");
         refresh.Clicked += async (_, _) => await LoadAsync();
         header.Add(refresh, 1);
+
+        _searchBar.BackgroundColor = Color.FromArgb("#17253A");
+        _searchBar.TextColor = Colors.White;
+        _searchBar.PlaceholderColor = Color.FromArgb("#71839C");
+        _count.VerticalTextAlignment = TextAlignment.Center;
+        _count.Margin = new Thickness(8, 0, 3, 0);
 
         var toolbar = new Grid
         {
@@ -90,34 +108,84 @@ public sealed class NativeResourcePage : ContentPage
         _collection.ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Vertical) { ItemSpacing = 7 };
         _collection.ItemTemplate = new DataTemplate(() =>
         {
-            var title = new Label { FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Colors.White };
+            var title = new Label { FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Colors.White };
             title.SetBinding(Label.TextProperty, nameof(NativeListRow.Title));
-            var subtitle = new Label { FontSize = 12, TextColor = Color.FromArgb("#94A3B8"), LineBreakMode = LineBreakMode.TailTruncation };
+            var subtitle = new Label
+            {
+                FontSize = 11,
+                TextColor = Color.FromArgb("#91A3BC"),
+                LineBreakMode = LineBreakMode.TailTruncation,
+            };
             subtitle.SetBinding(Label.TextProperty, nameof(NativeListRow.Subtitle));
-            var status = new Label { FontSize = 11, TextColor = Color.FromArgb("#60A5FA"), HorizontalTextAlignment = TextAlignment.End };
+
+            var status = new Label
+            {
+                FontSize = 10,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Color.FromArgb("#93C5FD"),
+            };
             status.SetBinding(Label.TextProperty, nameof(NativeListRow.Status));
-            var meta = new Label { FontSize = 11, TextColor = Color.FromArgb("#CBD5E1"), HorizontalTextAlignment = TextAlignment.End };
+            var statusPill = new Border
+            {
+                Padding = new Thickness(8, 4),
+                BackgroundColor = Color.FromArgb("#183453"),
+                Stroke = Color.FromArgb("#25486E"),
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = 20 },
+                Content = status,
+                HorizontalOptions = LayoutOptions.End,
+            };
+            var meta = new Label
+            {
+                FontSize = 11,
+                TextColor = Color.FromArgb("#CBD5E1"),
+                HorizontalTextAlignment = TextAlignment.End,
+            };
             meta.SetBinding(Label.TextProperty, nameof(NativeListRow.Meta));
 
-            var left = new VerticalStackLayout { Spacing = 3, Children = { title, subtitle } };
-            var right = new VerticalStackLayout { Spacing = 3, HorizontalOptions = LayoutOptions.End, Children = { status, meta } };
-            var compact = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact";
+            var left = new VerticalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center, Children = { title, subtitle } };
+            var right = new VerticalStackLayout { Spacing = 5, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center, Children = { statusPill, meta } };
+            var icon = NativeIcons.Badge(NativeIcons.ForRoute(_kind), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172E49"), 18, 11);
+            var arrow = NativeIcons.Label("arrow", Color.FromArgb("#536C8B"), 13);
             var row = new Grid
             {
-                Padding = compact ? new Thickness(8, 5) : new Thickness(12, 9),
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+                Padding = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact"
+                    ? new Thickness(9, 6)
+                    : new Thickness(12, 10),
+                ColumnDefinitions =
+                {
+                    new ColumnDefinition(GridLength.Auto),
+                    new ColumnDefinition(GridLength.Star),
+                    new ColumnDefinition(GridLength.Auto),
+                    new ColumnDefinition(GridLength.Auto),
+                },
                 ColumnSpacing = 12,
-                Children = { left, right },
+                Children = { icon, left, right, arrow },
             };
-            Grid.SetColumn(right, 1);
-            return new Border
+            Grid.SetColumn(left, 1);
+            Grid.SetColumn(right, 2);
+            Grid.SetColumn(arrow, 3);
+            var card = new Border
             {
-                Stroke = Color.FromArgb("#263449"),
+                Stroke = Color.FromArgb("#273B55"),
                 StrokeThickness = 1,
                 BackgroundColor = Color.FromArgb("#111C2D"),
-                StrokeShape = new RoundRectangle { CornerRadius = 9 },
+                StrokeShape = new RoundRectangle { CornerRadius = 10 },
                 Content = row,
             };
+            var pointer = new PointerGestureRecognizer();
+            pointer.PointerEntered += (_, _) =>
+            {
+                card.BackgroundColor = Color.FromArgb("#172A42");
+                card.Stroke = Color.FromArgb("#3B5D84");
+            };
+            pointer.PointerExited += (_, _) =>
+            {
+                card.BackgroundColor = Color.FromArgb("#111C2D");
+                card.Stroke = Color.FromArgb("#273B55");
+            };
+            card.GestureRecognizers.Add(pointer);
+            return card;
         });
 
         // The list lives in a star-sized Grid row so CollectionView gets a bounded viewport.
@@ -159,8 +227,20 @@ public sealed class NativeResourcePage : ContentPage
                 Spacing = 8,
                 Children =
                 {
-                    new Label { Text = "Szczegóły rekordu", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
-                    _detail,
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 9,
+                        Children =
+                        {
+                            NativeIcons.Label("open", Color.FromArgb("#60A5FA"), 16),
+                            new Label { Text = "Szczegóły rekordu", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalTextAlignment = TextAlignment.Center },
+                        },
+                    },
+                    new ScrollView
+                    {
+                        VerticalOptions = LayoutOptions.FillAndExpand,
+                        Content = _detail,
+                    },
                     _detailActions,
                 },
             },
@@ -169,11 +249,9 @@ public sealed class NativeResourcePage : ContentPage
         var create = new Button
         {
             Text = _definition.CreateLabel,
-            BackgroundColor = Color.FromArgb("#2563EB"),
-            TextColor = Colors.White,
-            CornerRadius = 9,
             IsVisible = _definition.CanCreate && HasPermission(CreatePermission),
         };
+        NativeIcons.Apply(create, "add", primary: true);
         create.Clicked += async (_, _) => await CreateAsync();
 
         var topActions = new HorizontalStackLayout
@@ -184,13 +262,8 @@ public sealed class NativeResourcePage : ContentPage
 
         if (_kind == "products" && HasPermission("Orders.Create"))
         {
-            var categoryButton = new Button
-            {
-                Text = "Nowa kategoria",
-                BackgroundColor = Color.FromArgb("#1E293B"),
-                TextColor = Colors.White,
-                CornerRadius = 9,
-            };
+            var categoryButton = new Button { Text = "Nowa kategoria" };
+            NativeIcons.Apply(categoryButton, "add");
             categoryButton.Clicked += async (_, _) => await CreateProductCategoryAsync();
             topActions.Children.Add(categoryButton);
         }
@@ -401,7 +474,8 @@ public sealed class NativeResourcePage : ContentPage
             {
                 Text = FormatPropertyName(property.Key),
                 FontSize = 10,
-                TextColor = Color.FromArgb("#94A3B8"),
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Color.FromArgb("#91A3BC"),
             };
             var value = new Label
             {
@@ -410,8 +484,45 @@ public sealed class NativeResourcePage : ContentPage
                 TextColor = Colors.White,
                 LineBreakMode = LineBreakMode.WordWrap,
             };
-            _detail.Add(new VerticalStackLayout { Spacing = 2, Children = { label, value } });
+            var fieldContent = new VerticalStackLayout
+            {
+                Spacing = 4,
+                Children =
+                {
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 7,
+                        Children =
+                        {
+                            NativeIcons.Label(GetFieldIcon(property.Key), Color.FromArgb("#60A5FA"), 11),
+                            label,
+                        },
+                    },
+                    value,
+                },
+            };
+            _detail.Add(new Border
+            {
+                Padding = new Thickness(10, 8),
+                BackgroundColor = Color.FromArgb("#142239"),
+                Stroke = Color.FromArgb("#263B55"),
+                StrokeShape = new RoundRectangle { CornerRadius = 9 },
+                Content = fieldContent,
+            });
         }
+    }
+
+    private static string GetFieldIcon(string propertyName)
+    {
+        if (propertyName.Contains("status", StringComparison.OrdinalIgnoreCase)) return "activity";
+        if (propertyName.Contains("date", StringComparison.OrdinalIgnoreCase) ||
+            propertyName.EndsWith("AtUtc", StringComparison.OrdinalIgnoreCase)) return "calendar";
+        if (propertyName.Contains("amount", StringComparison.OrdinalIgnoreCase) ||
+            propertyName.Contains("price", StringComparison.OrdinalIgnoreCase)) return "money";
+        if (propertyName.Contains("name", StringComparison.OrdinalIgnoreCase)) return "customers";
+        if (propertyName.Contains("number", StringComparison.OrdinalIgnoreCase) ||
+            propertyName.Contains("code", StringComparison.OrdinalIgnoreCase)) return "orders";
+        return "open";
     }
 
     private static string FormatDetailValue(string key, JsonNode? value)
@@ -439,13 +550,13 @@ public sealed class NativeResourcePage : ContentPage
 
     private void AddAction(string title, Func<Task> action)
     {
-        var button = new Button
-        {
-            Text = title,
-            FontSize = 12,
-            BackgroundColor = Color.FromArgb("#1D4ED8"),
-            TextColor = Colors.White,
-        };
+        var icon = title.Contains("PDF", StringComparison.OrdinalIgnoreCase) ? "download"
+            : title.Contains("status", StringComparison.OrdinalIgnoreCase) ? "activity"
+            : title.Contains("sort", StringComparison.OrdinalIgnoreCase) ? "conveyors"
+            : title.Contains("odświe", StringComparison.OrdinalIgnoreCase) ? "refresh"
+            : "check";
+        var button = new Button { Text = title };
+        NativeIcons.Apply(button, icon, primary: true);
         button.Clicked += async (_, _) =>
         {
             try

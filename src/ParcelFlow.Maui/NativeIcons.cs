@@ -1,0 +1,136 @@
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
+
+namespace ParcelFlow.Maui;
+
+public static class NativeIcons
+{
+    public const string FontFamily = "Segoe MDL2 Assets";
+
+    private static readonly IReadOnlyDictionary<string, string> Glyphs =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["home"] = "\uE80F",
+            ["dashboard"] = "\uE80F",
+            ["orders"] = "\uE7BF",
+            ["customers"] = "\uE77B",
+            ["products"] = "\uE719",
+            ["packages"] = "\uE7B8",
+            ["packing"] = "\uE8F7",
+            ["shipments"] = "\uE7C1",
+            ["exceptions"] = "\uE7BA",
+            ["conveyors"] = "\uE9D5",
+            ["work"] = "\uE821",
+            ["supervisor"] = "\uE9D9",
+            ["simulator"] = "\uE768",
+            ["reports"] = "\uE9F9",
+            ["system"] = "\uE9CE",
+            ["settings"] = "\uE713",
+            ["search"] = "\uE721",
+            ["refresh"] = "\uE72C",
+            ["add"] = "\uE710",
+            ["arrow"] = "\uE76C",
+            ["check"] = "\uE73E",
+            ["calendar"] = "\uE787",
+            ["chart"] = "\uE9D2",
+            ["clock"] = "\uE823",
+            ["money"] = "\uE8C7",
+            ["people"] = "\uE716",
+            ["activity"] = "\uE9D9",
+            ["filter"] = "\uE71C",
+            ["warning"] = "\uE7BA",
+            ["cloud"] = "\uE753",
+            ["database"] = "\uE80E",
+            ["network"] = "\uE968",
+            ["play"] = "\uE768",
+            ["pause"] = "\uE769",
+            ["stop"] = "\uE71A",
+            ["download"] = "\uE896",
+            ["open"] = "\uE8A7",
+            ["more"] = "\uE712",
+            ["package-add"] = "\uE710",
+        };
+
+    public static string Glyph(string name) =>
+        Glyphs.TryGetValue(name, out var glyph) ? glyph : "\uE10C";
+
+    public static FontImageSource Source(
+        string name,
+        Color? color = null,
+        double size = 18) =>
+        new()
+        {
+            FontFamily = FontFamily,
+            Glyph = Glyph(name),
+            Color = color ?? Color.FromArgb("#9FB2CE"),
+            Size = size,
+        };
+
+    public static Label Label(
+        string name,
+        Color? color = null,
+        double size = 18) =>
+        new()
+        {
+            Text = Glyph(name),
+            FontFamily = FontFamily,
+            FontSize = size,
+            TextColor = color ?? Color.FromArgb("#9FB2CE"),
+            VerticalTextAlignment = TextAlignment.Center,
+            HorizontalTextAlignment = TextAlignment.Center,
+        };
+
+    public static Border Badge(
+        string name,
+        Color? foreground = null,
+        Color? background = null,
+        double size = 18,
+        double padding = 10) =>
+        new()
+        {
+            Padding = new Thickness(padding),
+            BackgroundColor = background ?? Color.FromArgb("#1A2E49"),
+            Stroke = Colors.Transparent,
+            StrokeShape = new RoundRectangle { CornerRadius = 11 },
+            Content = Label(name, foreground ?? Color.FromArgb("#60A5FA"), size),
+        };
+
+    public static void Apply(Button button, string icon, bool primary = false)
+    {
+        button.ImageSource = Source(
+            icon,
+            primary ? Colors.White : Color.FromArgb("#AFC3E0"),
+            16);
+        button.CornerRadius = 9;
+        button.FontSize = 13;
+        button.Padding = new Thickness(14, 10);
+        button.BackgroundColor = primary
+            ? Color.FromArgb("#2563EB")
+            : Color.FromArgb("#1A2A40");
+        button.TextColor = Colors.White;
+        button.BorderColor = primary
+            ? Color.FromArgb("#3B82F6")
+            : Color.FromArgb("#30445F");
+        button.BorderWidth = 1;
+    }
+
+    public static string ForRoute(string route) => route switch
+    {
+        "dashboard" or "office" => "dashboard",
+        "orders" => "orders",
+        "customers" => "customers",
+        "products" => "products",
+        "packages" => "packages",
+        "packing" or "packing-workstation" => "packing",
+        "shipments" or "shipping-workstation" => "shipments",
+        "exceptions" => "exceptions",
+        "conveyors" or "sorting-workstation" => "conveyors",
+        "work" => "work",
+        "supervisor" => "supervisor",
+        "simulator" => "simulator",
+        "reports" => "reports",
+        "system" => "system",
+        "settings" => "settings",
+        _ => "work",
+    };
+}

@@ -16,6 +16,10 @@ public partial class MainPage : ContentPage
         InitializeComponent();
         _api = api;
         _session = session;
+
+        NativeIcons.Apply(OrdersButton, "orders");
+        NativeIcons.Apply(PackingButton, "packing");
+        NativeIcons.Apply(RefreshButton, "refresh");
     }
 
     protected override async void OnAppearing()
@@ -26,6 +30,15 @@ public partial class MainPage : ContentPage
 
     private async void OnRefreshClicked(object? sender, EventArgs e) =>
         await RefreshDashboardAsync();
+
+    private async void OnOrdersClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync("//operations/orders-section/orders");
+
+    private async void OnCustomersClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync("//operations/customers-section/customers");
+
+    private async void OnPackingClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync("//workstations/packing-workstation-section/packing-workstation");
 
     private async Task RefreshDashboardAsync()
     {
@@ -80,50 +93,78 @@ public partial class MainPage : ContentPage
 
         foreach (var order in orders.OfType<JsonObject>())
         {
-            var line = new Grid
+            var number = NativeJson.GetText(order, "orderNumber");
+            var statusText = NativeJson.GetText(order, "status", string.Empty);
+            var (statusBackground, statusForeground) = GetStatusColors(statusText);
+
+            var main = new VerticalStackLayout
             {
-                Padding = new Thickness(0, 9),
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-                ColumnSpacing = 10,
+                Spacing = 4,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = number,
+                        FontAttributes = FontAttributes.Bold,
+                        FontSize = 13,
+                        TextColor = Colors.White,
+                    },
+                    new Label
+                    {
+                        Text = NativeJson.GetText(order, "customerName") + "  ·  " +
+                            NativeJson.FormatDate(NativeJson.GetText(order, "orderedAtUtc")),
+                        FontSize = 11,
+                        TextColor = Color.FromArgb("#91A3BC"),
+                    },
+                },
             };
 
-            var main = new VerticalStackLayout { Spacing = 3 };
-            main.Children.Add(new Label
+            var status = new Label
             {
-                Text = NativeJson.GetText(order, "orderNumber"),
+                Text = NativeStatusLabel.Translate(statusText),
+                FontSize = 10,
                 FontAttributes = FontAttributes.Bold,
-                FontSize = 13,
-                TextColor = Colors.White,
-            });
-            main.Children.Add(new Label
+                TextColor = statusForeground,
+            };
+            var statusPill = new Border
             {
-                Text = NativeJson.GetText(order, "customerName") + " · " +
-                    NativeJson.FormatDate(NativeJson.GetText(order, "orderedAtUtc")),
-                FontSize = 11,
-                TextColor = Color.FromArgb("#94A3B8"),
-            });
+                Padding = new Thickness(8, 4),
+                BackgroundColor = statusBackground,
+                Stroke = Colors.Transparent,
+                StrokeShape = new RoundRectangle { CornerRadius = 20 },
+                Content = status,
+                HorizontalOptions = LayoutOptions.End,
+            };
+            var side = new VerticalStackLayout
+            {
+                Spacing = 5,
+                HorizontalOptions = LayoutOptions.End,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    statusPill,
+                    new Label
+                    {
+                        Text = NativeJson.FormatMoney(NativeJson.GetText(order, "totalAmount")),
+                        FontSize = 12,
+                        FontAttributes = FontAttributes.Bold,
+                        TextColor = Colors.White,
+                        HorizontalTextAlignment = TextAlignment.End,
+                    },
+                },
+            };
 
-            var side = new VerticalStackLayout { Spacing = 3, HorizontalOptions = LayoutOptions.End };
-            side.Children.Add(new Label
+            var line = new Grid
             {
-                Text = NativeStatusLabel.Translate(NativeJson.GetText(order, "status", string.Empty)),
-                FontSize = 11,
-                TextColor = Color.FromArgb("#60A5FA"),
-                HorizontalTextAlignment = TextAlignment.End,
-            });
-            side.Children.Add(new Label
-            {
-                Text = NativeJson.FormatMoney(NativeJson.GetText(order, "totalAmount")),
-                FontSize = 12,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Colors.White,
-                HorizontalTextAlignment = TextAlignment.End,
-            });
-
-            line.Add(main);
-            line.Add(side, 1);
+                Padding = new Thickness(0, 10),
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+                ColumnSpacing = 12,
+                Children = { main, side },
+            };
+            Grid.SetColumn(side, 1);
             RecentOrdersLayout.Children.Add(line);
-            RecentOrdersLayout.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#263449") });
+            RecentOrdersLayout.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#24364D") });
         }
     }
 
@@ -138,30 +179,81 @@ public partial class MainPage : ContentPage
 
         foreach (var customer in customers.OfType<JsonObject>())
         {
-            var line = new VerticalStackLayout { Padding = new Thickness(0, 9), Spacing = 3 };
-            line.Children.Add(new Label
+            var name = NativeJson.GetText(customer, "name");
+            var initial = string.IsNullOrWhiteSpace(name) || name == "—"
+                ? "?"
+                : name[..1].ToUpperInvariant();
+            var active = NativeJson.GetText(customer, "isActive", "false") == "true";
+            var details = new VerticalStackLayout
             {
-                Text = NativeJson.GetText(customer, "name"),
-                FontAttributes = FontAttributes.Bold,
-                FontSize = 13,
-                TextColor = Colors.White,
-            });
-            line.Children.Add(new Label
+                Spacing = 3,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = name,
+                        FontAttributes = FontAttributes.Bold,
+                        FontSize = 12,
+                        TextColor = Colors.White,
+                        LineBreakMode = LineBreakMode.TailTruncation,
+                    },
+                    new Label
+                    {
+                        Text = NativeJson.GetText(customer, "code") + "  ·  " + (active ? "Aktywny" : "Nieaktywny"),
+                        FontSize = 10,
+                        TextColor = active ? Color.FromArgb("#6EE7B7") : Color.FromArgb("#94A3B8"),
+                    },
+                },
+            };
+            var avatar = new Border
             {
-                Text = NativeJson.GetText(customer, "code") + " · " +
-                    (NativeJson.GetText(customer, "isActive", "false") == "true" ? "Aktywny" : "Nieaktywny"),
-                FontSize = 11,
-                TextColor = Color.FromArgb("#94A3B8"),
-            });
+                WidthRequest = 34,
+                HeightRequest = 34,
+                Padding = 0,
+                BackgroundColor = Color.FromArgb("#163D3A"),
+                Stroke = Color.FromArgb("#27675C"),
+                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                Content = new Label
+                {
+                    Text = initial,
+                    FontAttributes = FontAttributes.Bold,
+                    FontSize = 13,
+                    TextColor = Color.FromArgb("#6EE7B7"),
+                    HorizontalTextAlignment = TextAlignment.Center,
+                    VerticalTextAlignment = TextAlignment.Center,
+                },
+            };
+            var line = new Grid
+            {
+                Padding = new Thickness(0, 9),
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+                ColumnSpacing = 10,
+                Children = { avatar, details },
+            };
+            Grid.SetColumn(details, 1);
             RecentCustomersLayout.Children.Add(line);
-            RecentCustomersLayout.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#263449") });
+            RecentCustomersLayout.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#24364D") });
         }
     }
+
+    private static (Color Background, Color Foreground) GetStatusColors(string status) =>
+        status switch
+        {
+            "Received" or "Packed" or "Delivered" or "Resolved" =>
+                (Color.FromArgb("#153C34"), Color.FromArgb("#6EE7B7")),
+            "Packing" or "InTransit" or "HandedOver" or "InProgress" =>
+                (Color.FromArgb("#183453"), Color.FromArgb("#93C5FD")),
+            "Returned" or "Faulted" =>
+                (Color.FromArgb("#3A2028"), Color.FromArgb("#FCA5A5")),
+            _ => (Color.FromArgb("#273448"), Color.FromArgb("#CBD5E1")),
+        };
 
     private static Label EmptyLabel(string text) => new()
     {
         Text = text,
         FontSize = 12,
-        TextColor = Color.FromArgb("#94A3B8"),
+        TextColor = Color.FromArgb("#91A3BC"),
+        Padding = new Thickness(0, 8),
     };
 }

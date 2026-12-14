@@ -1,4 +1,12 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <rect x="0" y="0" width="456" height="456" fill="#512BD4" />
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1422"/>
+      <stop offset="1" stop-color="#17375A"/>
+    </linearGradient>
+  </defs>
+  <rect width="456" height="456" rx="104" fill="url(#background)"/>
+  <circle cx="345" cy="106" r="118" fill="#2563EB" opacity=".12"/>
+  <circle cx="82" cy="376" r="124" fill="#38BDF8" opacity=".08"/>
 </svg>

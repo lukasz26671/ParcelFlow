@@ -7,60 +7,270 @@
     Title="Pulpit">
 
     <ScrollView>
-        <VerticalStackLayout Padding="28,22" Spacing="22">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                <VerticalStackLayout Spacing="4">
-                    <Label Text="PARCELFLOW / DESKTOP" FontSize="11" FontAttributes="Bold" TextColor="#60A5FA" />
-                    <Label Text="Centrum operacyjne" FontSize="30" FontAttributes="Bold" TextColor="#F8FAFC" />
-                    <Label x:Name="GreetingLabel" Text="Przegląd operacji logistycznych." FontSize="13" TextColor="#94A3B8" />
+        <VerticalStackLayout Padding="30,24" Spacing="22">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
+                <VerticalStackLayout Spacing="5" VerticalOptions="Center">
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="&#xE80F;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="12"
+                               TextColor="#60A5FA"
+                               VerticalTextAlignment="Center" />
+                        <Label Text="CENTRUM OPERACYJNE"
+                               FontSize="10"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.6"
+                               TextColor="#60A5FA" />
+                    </HorizontalStackLayout>
+                    <Label Text="Pulpit"
+                           FontSize="31"
+                           FontAttributes="Bold"
+                           TextColor="#F8FAFC" />
+                    <Label x:Name="GreetingLabel"
+                           Text="Przegląd operacji logistycznych."
+                           FontSize="13"
+                           TextColor="#94A3B8" />
                 </VerticalStackLayout>
-                <Button Grid.Column="1" Text="Odśwież" Clicked="OnRefreshClicked"
-                        VerticalOptions="Center" BackgroundColor="#1E293B" TextColor="White" />
+
+                <HorizontalStackLayout Grid.Column="1"
+                                       Spacing="9"
+                                       VerticalOptions="Center">
+                    <Button x:Name="OrdersButton"
+                            Text="Zamówienia"
+                            Clicked="OnOrdersClicked" />
+                    <Button x:Name="PackingButton"
+                            Text="Pakowanie"
+                            Clicked="OnPackingClicked" />
+                    <Button x:Name="RefreshButton"
+                            Text="Odśwież"
+                            Clicked="OnRefreshClicked" />
+                </HorizontalStackLayout>
             </Grid>
 
-            <Label x:Name="FeedbackLabel" Text="Łączenie z ParcelFlow API..." FontSize="12" TextColor="#94A3B8" />
+            <Border Padding="12,10"
+                    BackgroundColor="#10243A"
+                    Stroke="#24466B"
+                    StrokeShape="RoundRectangle 10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Label Text="&#xE753;"
+                           FontFamily="Segoe MDL2 Assets"
+                           FontSize="15"
+                           TextColor="#60A5FA"
+                           VerticalTextAlignment="Center" />
+                    <Label x:Name="FeedbackLabel"
+                           Grid.Column="1"
+                           Text="Łączenie z ParcelFlow API..."
+                           FontSize="12"
+                           TextColor="#B8CAE0"
+                           VerticalTextAlignment="Center" />
+                </Grid>
+            </Border>
 
-            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
-                <Border Grid.Column="0" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
-                    <VerticalStackLayout Spacing="7">
-                        <Label Text="Zamówienia" FontSize="12" TextColor="#94A3B8" />
-                        <Label x:Name="OrdersValueLabel" Text="-" FontSize="27" FontAttributes="Bold" TextColor="White" />
-                        <Label x:Name="PendingOrdersLabel" Text="W toku: -" FontSize="11" TextColor="#60A5FA" />
-                    </VerticalStackLayout>
-                </Border>
-                <Border Grid.Column="1" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
-                    <VerticalStackLayout Spacing="7">
-                        <Label Text="Klienci" FontSize="12" TextColor="#94A3B8" />
-                        <Label x:Name="CustomersValueLabel" Text="-" FontSize="27" FontAttributes="Bold" TextColor="White" />
-                        <Label x:Name="ActiveCustomersLabel" Text="Aktywni: -" FontSize="11" TextColor="#60A5FA" />
-                    </VerticalStackLayout>
-                </Border>
-                <Border Grid.Column="2" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
-                    <VerticalStackLayout Spacing="7">
-                        <Label Text="Produkty" FontSize="12" TextColor="#94A3B8" />
-                        <Label x:Name="ProductsValueLabel" Text="-" FontSize="27" FontAttributes="Bold" TextColor="White" />
-                        <Label x:Name="ActiveProductsLabel" Text="Aktywne: -" FontSize="11" TextColor="#60A5FA" />
-                    </VerticalStackLayout>
-                </Border>
-                <Border Grid.Column="3" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
-                    <VerticalStackLayout Spacing="7">
-                        <Label Text="Wartość zamówień" FontSize="12" TextColor="#94A3B8" />
-                        <Label x:Name="OrderValueLabel" Text="-" FontSize="23" FontAttributes="Bold" TextColor="White" />
-                        <Label Text="Łączna wartość" FontSize="11" TextColor="#60A5FA" />
-                    </VerticalStackLayout>
-                </Border>
-            </Grid>
-
-            <Grid ColumnDefinitions="1.5*,*" ColumnSpacing="18">
-                <Border Grid.Column="0" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+            <Grid ColumnDefinitions="*,*,*,*"
+                  ColumnSpacing="12">
+                <Border Grid.Column="0"
+                        Padding="16"
+                        BackgroundColor="#111C2D"
+                        Stroke="#273B55"
+                        StrokeShape="RoundRectangle 13">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="Ostatnie zamówienia" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="ZAMÓWIENIA"
+                                   FontSize="9"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="1.1"
+                                   TextColor="#91A3BC" />
+                            <Border Grid.Column="1"
+                                    Padding="9"
+                                    BackgroundColor="#18365A"
+                                    Stroke="Transparent"
+                                    StrokeShape="RoundRectangle 9">
+                                <Label Text="&#xE7BF;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="17"
+                                       TextColor="#7CB9FF" />
+                            </Border>
+                        </Grid>
+                        <Label x:Name="OrdersValueLabel"
+                               Text="-"
+                               FontSize="29"
+                               FontAttributes="Bold"
+                               TextColor="#F8FAFC" />
+                        <Label x:Name="PendingOrdersLabel"
+                               Text="W toku: -"
+                               FontSize="11"
+                               TextColor="#7CB9FF" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Column="1"
+                        Padding="16"
+                        BackgroundColor="#111C2D"
+                        Stroke="#273B55"
+                        StrokeShape="RoundRectangle 13">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="KLIENCI"
+                                   FontSize="9"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="1.1"
+                                   TextColor="#91A3BC" />
+                            <Border Grid.Column="1"
+                                    Padding="9"
+                                    BackgroundColor="#163D3A"
+                                    Stroke="Transparent"
+                                    StrokeShape="RoundRectangle 9">
+                                <Label Text="&#xE77B;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="17"
+                                       TextColor="#6EE7B7" />
+                            </Border>
+                        </Grid>
+                        <Label x:Name="CustomersValueLabel"
+                               Text="-"
+                               FontSize="29"
+                               FontAttributes="Bold"
+                               TextColor="#F8FAFC" />
+                        <Label x:Name="ActiveCustomersLabel"
+                               Text="Aktywni: -"
+                               FontSize="11"
+                               TextColor="#6EE7B7" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Column="2"
+                        Padding="16"
+                        BackgroundColor="#111C2D"
+                        Stroke="#273B55"
+                        StrokeShape="RoundRectangle 13">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="PRODUKTY"
+                                   FontSize="9"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="1.1"
+                                   TextColor="#91A3BC" />
+                            <Border Grid.Column="1"
+                                    Padding="9"
+                                    BackgroundColor="#33264D"
+                                    Stroke="Transparent"
+                                    StrokeShape="RoundRectangle 9">
+                                <Label Text="&#xE719;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="17"
+                                       TextColor="#C4A7FF" />
+                            </Border>
+                        </Grid>
+                        <Label x:Name="ProductsValueLabel"
+                               Text="-"
+                               FontSize="29"
+                               FontAttributes="Bold"
+                               TextColor="#F8FAFC" />
+                        <Label x:Name="ActiveProductsLabel"
+                               Text="Aktywne: -"
+                               FontSize="11"
+                               TextColor="#C4A7FF" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Column="3"
+                        Padding="16"
+                        BackgroundColor="#111C2D"
+                        Stroke="#273B55"
+                        StrokeShape="RoundRectangle 13">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="WARTOŚĆ ZAMÓWIEŃ"
+                                   FontSize="9"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="1.1"
+                                   TextColor="#91A3BC" />
+                            <Border Grid.Column="1"
+                                    Padding="9"
+                                    BackgroundColor="#3B3020"
+                                    Stroke="Transparent"
+                                    StrokeShape="RoundRectangle 9">
+                                <Label Text="&#xE8C7;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="17"
+                                       TextColor="#FBBF24" />
+                            </Border>
+                        </Grid>
+                        <Label x:Name="OrderValueLabel"
+                               Text="-"
+                               FontSize="25"
+                               FontAttributes="Bold"
+                               TextColor="#F8FAFC" />
+                        <Label Text="Łączna wartość"
+                               FontSize="11"
+                               TextColor="#FBBF24" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Grid ColumnDefinitions="1.55*,*"
+                  ColumnSpacing="14">
+                <Border Grid.Column="0"
+                        Padding="17"
+                        BackgroundColor="#111C2D"
+                        Stroke="#273B55"
+                        StrokeShape="RoundRectangle 13">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <HorizontalStackLayout Spacing="9">
+                                <Label Text="&#xE7BF;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16"
+                                       TextColor="#60A5FA"
+                                       VerticalTextAlignment="Center" />
+                                <Label Text="Ostatnie zamówienia"
+                                       FontSize="15"
+                                       FontAttributes="Bold"
+                                       TextColor="#F8FAFC"
+                                       VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="Zobacz wszystkie"
+                                    Clicked="OnOrdersClicked"
+                                    FontSize="11"
+                                    Padding="10,6"
+                                    BackgroundColor="#1A2A40"
+                                    BorderColor="#30445F" />
+                        </Grid>
+                        <BoxView HeightRequest="1" BackgroundColor="#273B55" />
                         <VerticalStackLayout x:Name="RecentOrdersLayout" Spacing="0" />
                     </VerticalStackLayout>
                 </Border>
-                <Border Grid.Column="1" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+
+                <Border Grid.Column="1"
+                        Padding="17"
+                        BackgroundColor="#111C2D"
+                        Stroke="#273B55"
+                        StrokeShape="RoundRectangle 13">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="Ostatni klienci" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <HorizontalStackLayout Spacing="9">
+                                <Label Text="&#xE77B;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16"
+                                       TextColor="#6EE7B7"
+                                       VerticalTextAlignment="Center" />
+                                <Label Text="Ostatni klienci"
+                                       FontSize="15"
+                                       FontAttributes="Bold"
+                                       TextColor="#F8FAFC"
+                                       VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="Lista"
+                                    Clicked="OnCustomersClicked"
+                                    FontSize="11"
+                                    Padding="10,6"
+                                    BackgroundColor="#1A2A40"
+                                    BorderColor="#30445F" />
+                        </Grid>
+                        <BoxView HeightRequest="1" BackgroundColor="#273B55" />
                         <VerticalStackLayout x:Name="RecentCustomersLayout" Spacing="0" />
                     </VerticalStackLayout>
                 </Border>
