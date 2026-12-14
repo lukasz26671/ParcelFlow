@@ -7,72 +7,64 @@
     Title="Pulpit">
 
     <ScrollView>
-        <VerticalStackLayout Padding="36" Spacing="22">
-            <Label
-                FontAttributes="Bold"
-                FontSize="13"
-                Text="PARCELFLOW / DESKTOP"
-                TextColor="#60A5FA" />
-            <Label
-                FontAttributes="Bold"
-                FontSize="34"
-                Text="Centrum operacyjne"
-                TextColor="#F8FAFC" />
-            <Label
-                FontSize="15"
-                LineBreakMode="WordWrap"
-                Text="Natywna wersja aplikacji w .NET MAUI i XAML. Widoki korzystają bezpośrednio z modelu EF Core ParcelFlow i tej samej bazy SQL Server."
-                TextColor="#AAB6C7" />
-
-            <Border
-                Padding="20"
-                BackgroundColor="#121D2E"
-                Stroke="#27364B"
-                StrokeShape="RoundRectangle 14">
-                <VerticalStackLayout Spacing="12">
-                    <Label
-                        FontAttributes="Bold"
-                        FontSize="17"
-                        Text="Połączenie z bazą danych"
-                        TextColor="#F8FAFC" />
-                    <Label
-                        x:Name="ConnectionStatusLabel"
-                        FontSize="14"
-                        Text="Sprawdzanie połączenia nie zostało jeszcze uruchomione."
-                        TextColor="#AAB6C7" />
-                    <HorizontalStackLayout Spacing="10">
-                        <Button
-                            Clicked="OnCheckConnectionClicked"
-                            Text="Sprawdź połączenie"
-                            BackgroundColor="#2563EB"
-                            TextColor="White" />
-                        <Button
-                            Clicked="OnConfigureConnectionClicked"
-                            Text="Ustaw connection string"
-                            BackgroundColor="#27364B"
-                            TextColor="White" />
-                    </HorizontalStackLayout>
+        <VerticalStackLayout Padding="28,22" Spacing="22">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="PARCELFLOW / DESKTOP" FontSize="11" FontAttributes="Bold" TextColor="#60A5FA" />
+                    <Label Text="Centrum operacyjne" FontSize="30" FontAttributes="Bold" TextColor="#F8FAFC" />
+                    <Label x:Name="GreetingLabel" Text="Przegląd operacji logistycznych." FontSize="13" TextColor="#94A3B8" />
                 </VerticalStackLayout>
-            </Border>
+                <Button Grid.Column="1" Text="Odśwież" Clicked="OnRefreshClicked"
+                        VerticalOptions="Center" BackgroundColor="#1E293B" TextColor="White" />
+            </Grid>
 
-            <Border
-                Padding="20"
-                BackgroundColor="#121D2E"
-                Stroke="#27364B"
-                StrokeShape="RoundRectangle 14">
-                <VerticalStackLayout Spacing="8">
-                    <Label
-                        FontAttributes="Bold"
-                        FontSize="17"
-                        Text="Nawigacja"
-                        TextColor="#F8FAFC" />
-                    <Label
-                        FontSize="14"
-                        LineBreakMode="WordWrap"
-                        Text="Otwórz menu aplikacji, aby przejść do tabel podstawowych, operacji magazynowych albo widoków systemowych. Tabele z relacjami pokazują również czytelne nazwy powiązanych rekordów."
-                        TextColor="#AAB6C7" />
-                </VerticalStackLayout>
-            </Border>
+            <Label x:Name="FeedbackLabel" Text="Łączenie z ParcelFlow API..." FontSize="12" TextColor="#94A3B8" />
+
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                <Border Grid.Column="0" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="7">
+                        <Label Text="Zamówienia" FontSize="12" TextColor="#94A3B8" />
+                        <Label x:Name="OrdersValueLabel" Text="-" FontSize="27" FontAttributes="Bold" TextColor="White" />
+                        <Label x:Name="PendingOrdersLabel" Text="W toku: -" FontSize="11" TextColor="#60A5FA" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="7">
+                        <Label Text="Klienci" FontSize="12" TextColor="#94A3B8" />
+                        <Label x:Name="CustomersValueLabel" Text="-" FontSize="27" FontAttributes="Bold" TextColor="White" />
+                        <Label x:Name="ActiveCustomersLabel" Text="Aktywni: -" FontSize="11" TextColor="#60A5FA" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="2" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="7">
+                        <Label Text="Produkty" FontSize="12" TextColor="#94A3B8" />
+                        <Label x:Name="ProductsValueLabel" Text="-" FontSize="27" FontAttributes="Bold" TextColor="White" />
+                        <Label x:Name="ActiveProductsLabel" Text="Aktywne: -" FontSize="11" TextColor="#60A5FA" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="3" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="7">
+                        <Label Text="Wartość zamówień" FontSize="12" TextColor="#94A3B8" />
+                        <Label x:Name="OrderValueLabel" Text="-" FontSize="23" FontAttributes="Bold" TextColor="White" />
+                        <Label Text="Łączna wartość" FontSize="11" TextColor="#60A5FA" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Grid ColumnDefinitions="1.5*,*" ColumnSpacing="18">
+                <Border Grid.Column="0" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Ostatnie zamówienia" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                        <VerticalStackLayout x:Name="RecentOrdersLayout" Spacing="0" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Padding="16" BackgroundColor="#111C2D" Stroke="#263449" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Ostatni klienci" FontSize="16" FontAttributes="Bold" TextColor="White" />
+                        <VerticalStackLayout x:Name="RecentCustomersLayout" Spacing="0" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

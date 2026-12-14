@@ -1,37 +1,48 @@
-# Natywny wariant ParcelFlow (MAUI + XAML)
+# ParcelFlow Native (MAUI + XAML)
 
-Ta gałąź zawiera eksperymentalną implementację interfejsu natywnego MAUI/XAML dla pierwszych etapów projektu laboratoryjnego. Gałąź `master` z interfejsem React/HybridWebView pozostaje bez zmian.
-
-## Zakres
-
-- Menu aplikacji i nawigacja Shell z podziałem na dane podstawowe, operacje magazynowe oraz system.
-- Widoki dla wszystkich 22 encji/tabel zarejestrowanych w `ParcelFlowDbContext`.
-- Odczyt danych z EF Core.
-- Dla tabel zawierających FK widok pokazuje dodatkowo czytelne wartości nawigacji do powiązanych rekordów (np. nazwę klienta lub produktu).
-- Formularz tworzenia dla encji bez FK, generowany z sygnatury statycznej metody `Create` encji.
-- Lokalny filtr tekstowy dla bieżącego zestawu rekordów (maksymalnie 200 wierszy w widoku).
+Gałąź feature/native-xaml-labs zawiera natywny klient .NET MAUI dla aplikacji ParcelFlow. Interfejs React pozostaje na master i nie jest usuwany ani modyfikowany.
 
 ## Architektura
 
-- UI: .NET MAUI, XAML, Shell, ContentPage, CollectionView.
-- Dane: istniejący `ParcelFlow.Infrastructure.Persistence.ParcelFlowDbContext`.
-- ORM: EF Core + SQL Server.
-- Ta wersja odczytuje i zapisuje bazę bezpośrednio przez EF Core. Nie korzysta z React ani endpointów HTTP.
-- Encje z FK są wyświetlane, ale dodawanie w tym pierwszym etapie jest celowo ograniczone do tabel bez FK.
+- UI: .NET MAUI, XAML, Shell, natywne ContentPage i CollectionView.
+- Dane biznesowe: HTTP do ParcelFlow API przez ParcelFlowApiClient.
+- Kontrakt API: wersjonowane endpointy /api/v1/...; klient mapuje ścieżki /api/... na /api/v1/... tak samo jak aplikacja React.
+- Baza danych, EF Core, migracje i seedery pozostają po stronie API. Projekt MAUI nie odwołuje się bezpośrednio do ParcelFlow.Infrastructure i nie otwiera połączenia SQL.
+- Persony developerskie są przekazywane w nagłówkach X-ParcelFlow-Demo-Persona oraz X-ParcelFlow-Impersonate. Uprawnienia są nadal egzekwowane po stronie API.
+- Ustawienia klienta są zapisywane lokalnie przez MAUI Preferences.
+
+## Widoki
+
+Nawigacja Shell odzwierciedla główne trasy aplikacji React:
+
+- Pulpit: KPI i ostatnie zamówienia/klienci z /api/dashboard/summary.
+- Klienci, produkty, zamówienia, paczki, wysyłki, incydenty i sortownia: natywne listy, wyszukiwanie, szczegóły rekordów i dostępne operacje API.
+- Pakowanie: kolejka zamówień, pobieranie pozycji zamówienia i utworzenie paczki.
+- Stanowisko sortowania: status linii oraz przypisywanie paczki do strefy.
+- Stanowisko wysyłek: kolejka paczek bez aktywnej wysyłki i utworzenie przesyłki.
+- Nadzór: kolejki pakowania, paczki oczekujące na wysyłkę, otwarte incydenty i ostatnie wysyłki.
+- Symulator: status, start trybu Live/Historyczny, pauza, wznowienie, pojedynczy krok i zatrzymanie.
+- Raporty: realizacja, stanowiska pakowania, sortownia i SLA incydentów, z eksportem CSV realizacji.
+- System: health check, sesja, persona i adres API.
+- Ustawienia: lokalny adres API, motyw, gęstość list, widoczność kodów błędów oraz przełączanie person demo/impersonacji.
+
+Lista i szczegóły korzystają z tych samych endpointów co React. Tworzenie rekordów jest dostępne tam, gdzie API udostępnia odpowiedni endpoint POST. Etykieta paczki jest pobierana z API jako PDF.
 
 ## Uruchomienie
 
-1. Przełącz repozytorium na `feature/native-xaml-labs`.
-2. Otwórz solution w Visual Studio/Rider z zainstalowanym workloadem .NET MAUI i SDK .NET 11.
-3. Uruchom projekt `src/ParcelFlow.Maui/ParcelFlow.Maui.csproj` na Windows.
-4. Domyślne połączenie to LocalDB: `Server=(localdb)\\MSSQLLocalDB;Database=ParcelFlow;Trusted_Connection=True;TrustServerCertificate=True;`.
-5. Możesz nadpisać połączenie zmienną środowiskową `ConnectionStrings__ParcelFlow` albo przyciskiem „Ustaw connection string” na pulpicie. Zmiana zapisana w Preferences zacznie działać po restarcie aplikacji.
+1. Uruchom backend ParcelFlow API w środowisku Development, np. przez Aspire AppHost.
+2. Sprawdź adres HTTPS API w Aspire. Domyślna konfiguracja klienta to https://localhost:7183.
+3. Otwórz src/ParcelFlow.Maui/ParcelFlow.Maui.csproj w Visual Studio/Rider z workloadem .NET MAUI i SDK .NET 11.
+4. Uruchom target net11.0-windows10.0.19041.0.
+5. W aplikacji otwórz Ustawienia, aby zmienić adres API lub personę demo. Adres jest zapisywany lokalnie i działa bez restartu.
 
-Przy pierwszym uruchomieniu wariant XAML wykonuje migracje EF Core i uruchamia istniejące seedery referencyjne oraz demonstracyjne. Używaj dedykowanej developerskiej bazy ParcelFlow, nie bazy produkcyjnej.
+Adres początkowy można też ustawić zmienną środowiskową PARCELFLOW_API_BASE_URL. W systemie Windows lokalny certyfikat developerski HTTPS musi być zaufany.
 
-## Uwagi / zakres do dalszej pracy
+## Zakres i znane ograniczenia
 
-- Nie uruchomiono tutaj kompilacji Windows MAUI. Wymaga ona lokalnego środowiska Windows z workloadem MAUI.
-- Formularze dodawania wykorzystują publiczne metody `Create` w encjach. Encje bez takiej metody nie otrzymują aktywnego przycisku dodawania.
-- Sortowanie kolumn, edycja i usuwanie rekordów oraz bardziej zaawansowane formularze relacji nie są częścią tego pierwszego etapu.
-- Tabela jest ograniczona do pierwszych 200 rekordów; filtr działa w pamięci na tym zestawie.
+- To natywny klient API. Nie uruchamia migracji ani seederów i nie wymaga connection stringa SQL na urządzeniu.
+- Formularze tworzenia są prostsze niż formularze React. Obecny natywny formularz zamówienia tworzy jedną pozycję, a formularz paczki wybiera jedną pozycję zamówienia na operację.
+- Raporty prezentują wskaźniki i zestawienia tabelaryczne; wykresy i interakcje brush z wersji React nie zostały jeszcze odtworzone.
+- Automatyczne odświeżanie w czasie rzeczywistym przez SignalR nie zostało jeszcze przeniesione. Widoki odświeżają się przy wejściu i ręcznie.
+- Edycja/usuwanie rekordów nie są dostępne, ponieważ obecny zestaw endpointów API dla tych rejestrów koncentruje się na odczycie, tworzeniu i wybranych komendach operacyjnych.
+- Kompilacji Windows MAUI nie da się potwierdzić z poziomu edycji repozytorium. Po pobraniu zmian należy zbudować projekt lokalnie i zgłosić ewentualne błędy kompilatora.

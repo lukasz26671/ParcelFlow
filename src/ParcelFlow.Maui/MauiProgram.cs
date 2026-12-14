@@ -1,9 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Storage;
-using ParcelFlow.Application.Abstractions;
-using ParcelFlow.Infrastructure.Auth;
-using ParcelFlow.Infrastructure.Persistence;
 
 namespace ParcelFlow.Maui;
 
@@ -20,17 +16,22 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__ParcelFlow")
-            ?? Preferences.Default.Get(
-                "ParcelFlow.ConnectionString",
-                @"Server=(localdb)\MSSQLLocalDB;Database=ParcelFlow;Trusted_Connection=True;TrustServerCertificate=True;");
+        var apiUrl = Preferences.Default.Get(
+            ParcelFlowApiClient.ApiBaseUrlPreferenceKey,
+            Environment.GetEnvironmentVariable("PARCELFLOW_API_BASE_URL") ?? "https://localhost:7183");
 
-        builder.Services.AddSingleton<ICurrentUser, SystemCurrentUser>();
-        builder.Services.AddDbContextFactory<ParcelFlowDbContext>(options =>
-            options.UseSqlServer(connectionString));
+        if (!Uri.TryCreate(apiUrl, UriKind.Absolute, out var baseAddress))
+        {
+            baseAddress = new Uri("https://localhost:7183");
+        }
 
-        builder.Services.AddSingleton<LabDataService>();
+        builder.Services.AddSingleton(new HttpClient
+        {
+            BaseAddress = new Uri(baseAddress.ToString().TrimEnd('/') + "/"),
+            Timeout = TimeSpan.FromSeconds(30),
+        });
+        builder.Services.AddSingleton<ParcelFlowApiClient>();
+        builder.Services.AddSingleton<NativeSessionService>();
         builder.Services.AddSingleton<AppShell>();
 
 #if DEBUG

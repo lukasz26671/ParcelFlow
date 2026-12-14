@@ -8,6 +8,14 @@ public partial class App : Microsoft.Maui.Controls.Application
     {
         InitializeComponent();
         _appShell = appShell;
+
+        var theme = Microsoft.Maui.Storage.Preferences.Default.Get("ParcelFlow.Theme", "dark");
+        UserAppTheme = theme switch
+        {
+            "light" => AppTheme.Light,
+            "system" => AppTheme.Unspecified,
+            _ => AppTheme.Dark,
+        };
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
