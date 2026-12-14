@@ -62,6 +62,15 @@ public partial class NativeEntityFormPage : ContentPage
                 continue;
             }
 
+            if (field.IsRequired &&
+                field.Kind is NativeFormFieldKind.Decimal or NativeFormFieldKind.Integer &&
+                string.IsNullOrWhiteSpace(rawValue))
+            {
+                field.Error = "To pole jest wymagane.";
+                hasErrors = true;
+                continue;
+            }
+
             if (field.Kind == NativeFormFieldKind.Choice && field.SelectedOption is null)
             {
                 field.Error = "Wybierz jedną z dostępnych pozycji.";

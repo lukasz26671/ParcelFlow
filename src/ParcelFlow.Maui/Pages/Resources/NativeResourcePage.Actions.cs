@@ -47,11 +47,31 @@ public partial class NativeResourcePage
 
     private async Task ChangeConveyorStatusAsync(NativeListRow row)
     {
-        var selected = await DisplayActionSheet(
-            "Wybierz status linii", "Anuluj", null,
-            "Running", "Idle", "Faulted", "Offline");
-        if (string.IsNullOrWhiteSpace(selected) || selected == "Anuluj") return;
-        await _api.PostAsync("/api/conveyors/" + row.Id + "/status", new { status = selected });
+        var statuses = new[]
+        {
+            new NativeFormOption { Id = "Running", Label = "Praca (Running)" },
+            new NativeFormOption { Id = "Idle", Label = "Bezczynna (Idle)" },
+            new NativeFormOption { Id = "Faulted", Label = "Awaria (Faulted)" },
+            new NativeFormOption { Id = "Offline", Label = "Offline" },
+        };
+        var field = new NativeFormField
+        {
+            Key = "status",
+            Label = "Nowy status linii",
+            Kind = NativeFormFieldKind.Choice,
+            Options = statuses,
+            IsRequired = true,
+        };
+        var result = await NativeEntityFormPage.ShowAsync(
+            this,
+            "Zmień status linii",
+            "Wybierz nowy status dla wskazanej linii sortującej.",
+            "conveyors",
+            [field],
+            "Zapisz");
+        if (result is null || !result.TryGetValue("status", out var selected) || selected is not string status)
+            return;
+        await _api.PostAsync("/api/conveyors/" + row.Id + "/status", new { status });
         await LoadAsync();
     }
 
