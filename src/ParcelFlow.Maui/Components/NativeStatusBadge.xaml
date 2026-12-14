@@ -7,8 +7,8 @@
 
     <Border x:Name="BadgeBorder"
             Padding="9,5"
-            BackgroundColor="{AppThemeBinding Dark=#183453, Light=#EAF2FF}"
-            Stroke="{AppThemeBinding Dark=#25486E, Light=#C8DDFB}"
+            BackgroundColor="{DynamicResource AppStatusInfoBackground}"
+            Stroke="{DynamicResource AppStatusInfoBorder}"
             StrokeThickness="1"
             StrokeShape="RoundRectangle 20"
             HorizontalOptions="End"
@@ -17,6 +17,6 @@
                Text="{Binding Text, Source={x:Reference Root}}"
                FontSize="10"
                FontAttributes="Bold"
-               TextColor="{AppThemeBinding Dark=#93C5FD, Light=#1D4ED8}" />
+               TextColor="{DynamicResource AppStatusInfoText}" />
     </Border>
 </ContentView>

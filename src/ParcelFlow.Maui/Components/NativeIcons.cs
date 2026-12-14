@@ -85,33 +85,48 @@ public static class NativeIcons
         Color? foreground = null,
         Color? background = null,
         double size = 18,
-        double padding = 10) =>
-        new()
+        double padding = 10)
+    {
+        var label = Label(name, foreground, size);
+        label.SetDynamicResource(Label.TextColorProperty, "AppIconText");
+        var border = new Border
         {
             Padding = new Thickness(padding),
-            BackgroundColor = background ?? Color.FromArgb("#1A2E49"),
             Stroke = Colors.Transparent,
             StrokeShape = new RoundRectangle { CornerRadius = 11 },
-            Content = Label(name, foreground ?? Color.FromArgb("#60A5FA"), size),
+            Content = label,
         };
+        border.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppIconSurface");
+        return border;
+    }
 
     public static void Apply(Button button, string icon, bool primary = false)
     {
-        button.ImageSource = Source(
-            icon,
-            primary ? Colors.White : Color.FromArgb("#AFC3E0"),
-            16);
+        var image = Source(icon, primary ? Colors.White : Color.FromArgb("#2563EB"), 16);
+        if (!primary)
+        {
+            image.SetAppThemeColor(FontImageSource.ColorProperty,
+                Color.FromArgb("#2563EB"), Color.FromArgb("#B8C7DB"));
+        }
+
+        button.ImageSource = image;
         button.CornerRadius = 9;
         button.FontSize = 13;
         button.Padding = new Thickness(14, 10);
-        button.BackgroundColor = primary
-            ? Color.FromArgb("#2563EB")
-            : Color.FromArgb("#1A2A40");
-        button.TextColor = Colors.White;
-        button.BorderColor = primary
-            ? Color.FromArgb("#3B82F6")
-            : Color.FromArgb("#30445F");
         button.BorderWidth = 1;
+
+        if (primary)
+        {
+            button.SetDynamicResource(VisualElement.BackgroundColorProperty, "Primary");
+            button.SetDynamicResource(Button.TextColorProperty, "White");
+            button.SetDynamicResource(Button.BorderColorProperty, "AppAccent");
+        }
+        else
+        {
+            button.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppButtonBackground");
+            button.SetDynamicResource(Button.TextColorProperty, "AppText");
+            button.SetDynamicResource(Button.BorderColorProperty, "AppInputBorder");
+        }
     }
 
     public static string ForRoute(string route) => route switch

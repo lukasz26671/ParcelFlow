@@ -11,6 +11,31 @@ namespace ParcelFlow.Maui;
 
 public abstract partial class NativeToolsPage
 {
+    private static Label ThemeLabel(string text, double fontSize, bool bold, string resource, LineBreakMode lineBreak = LineBreakMode.NoWrap)
+    {
+        var label = new Label
+        {
+            Text = text,
+            FontSize = fontSize,
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
+            LineBreakMode = lineBreak,
+        };
+        label.SetDynamicResource(Label.TextColorProperty, resource);
+        return label;
+    }
+
+    private static Color ThemeColor(string resource)
+    {
+        if (Application.Current is not null &&
+            Application.Current.Resources.TryGetValue(resource, out var value) &&
+            value is Color color)
+        {
+            return color;
+        }
+
+        return Colors.Transparent;
+    }
+
     protected void AddSection(string title, string subtitle)
     {
         FlushMetricGrid();
@@ -66,20 +91,23 @@ public abstract partial class NativeToolsPage
     protected void AddText(string text, bool isWarning)
     {
         FlushMetricGrid();
-        _body.Add(new Border
+        var message = new Label
+        {
+            Text = text,
+            FontSize = 12,
+            LineBreakMode = LineBreakMode.WordWrap,
+        };
+        message.SetDynamicResource(Label.TextColorProperty, isWarning ? "AppDanger" : "AppAccentText");
+
+        var card = new Border
         {
             Padding = new Thickness(12, 10),
-            BackgroundColor = isWarning ? Color.FromArgb("#321D2B") : Color.FromArgb("#13263B"),
-            Stroke = isWarning ? Color.FromArgb("#77404D") : Color.FromArgb("#25486E"),
             StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = new Label
-            {
-                Text = text,
-                FontSize = 12,
-                TextColor = isWarning ? Color.FromArgb("#FCA5A5") : Color.FromArgb("#C5D6EB"),
-                LineBreakMode = LineBreakMode.WordWrap,
-            },
-        });
+            Content = message,
+        };
+        card.SetDynamicResource(VisualElement.BackgroundColorProperty, isWarning ? "AppDangerSurface" : "AppInfoSurface");
+        card.SetDynamicResource(Border.StrokeProperty, isWarning ? "AppDangerBorder" : "AppInfoBorder");
+        _body.Add(card);
     }
 
     protected void AddStaticRow(string title, string subtitle, string meta, string? iconKey = null)
@@ -90,9 +118,9 @@ public abstract partial class NativeToolsPage
             Spacing = 3,
             Children =
             {
-                new Label { Text = title, FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
-                new Label { Text = subtitle, FontSize = 11, TextColor = Color.FromArgb("#91A3BC") },
-                new Label { Text = meta, FontSize = 10, TextColor = Color.FromArgb("#60A5FA") },
+                ThemeLabel(title, 13, true, "AppText"),
+                ThemeLabel(subtitle, 11, false, "AppMuted"),
+                ThemeLabel(meta, 10, false, "AppAccent"),
             },
         };
         var grid = new Grid
@@ -102,14 +130,15 @@ public abstract partial class NativeToolsPage
             Children = { NativeIcons.Badge(iconKey ?? NativeIcons.ForRoute(_mode), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 17, 10), textStack },
         };
         Grid.SetColumn(textStack, 1);
-        _body.Add(new Border
+        var card = new Border
         {
             Padding = 12,
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            Stroke = Color.FromArgb("#273B55"),
             StrokeShape = new RoundRectangle { CornerRadius = 10 },
             Content = grid,
-        });
+        };
+        card.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurface");
+        card.SetDynamicResource(Border.StrokeProperty, "AppBorder");
+        _body.Add(card);
     }
 
     protected void AddRowCard(string title, string subtitle, string meta, Func<Task> onClick, string? iconKey = null)
@@ -121,9 +150,9 @@ public abstract partial class NativeToolsPage
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label { Text = title, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
-                new Label { Text = subtitle, FontSize = 11, TextColor = Color.FromArgb("#91A3BC"), LineBreakMode = LineBreakMode.WordWrap },
-                new Label { Text = meta, FontSize = 10, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#60A5FA") },
+                ThemeLabel(title, 14, true, "AppText"),
+                ThemeLabel(subtitle, 11, false, "AppMuted", LineBreakMode.WordWrap),
+                ThemeLabel(meta, 10, true, "AppAccent"),
             },
         };
         var arrow = NativeIcons.Label("arrow", Color.FromArgb("#6684A8"), 15);
@@ -146,11 +175,11 @@ public abstract partial class NativeToolsPage
 
         var card = new Border
         {
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            Stroke = Color.FromArgb("#273B55"),
             StrokeShape = new RoundRectangle { CornerRadius = 11 },
             Content = grid,
         };
+        card.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurface");
+        card.SetDynamicResource(Border.StrokeProperty, "AppBorder");
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) =>
         {
@@ -167,13 +196,13 @@ public abstract partial class NativeToolsPage
         var pointer = new PointerGestureRecognizer();
         pointer.PointerEntered += (_, _) =>
         {
-            card.BackgroundColor = Color.FromArgb("#172A42");
-            card.Stroke = Color.FromArgb("#3B5D84");
+            card.BackgroundColor = ThemeColor("AppSelection");
+            card.Stroke = ThemeColor("AppAccent");
         };
         pointer.PointerExited += (_, _) =>
         {
-            card.BackgroundColor = Color.FromArgb("#111C2D");
-            card.Stroke = Color.FromArgb("#273B55");
+            card.BackgroundColor = ThemeColor("AppSurface");
+            card.Stroke = ThemeColor("AppBorder");
         };
         card.GestureRecognizers.Add(pointer);
         _body.Add(card);
@@ -211,22 +240,16 @@ public abstract partial class NativeToolsPage
     protected void AddLabeledControl(string label, View control)
     {
         FlushMetricGrid();
-        _body.Add(new Border
+        var caption = ThemeLabel(label, 11, true, "AppText");
+        var card = new Border
         {
             Padding = 12,
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            Stroke = Color.FromArgb("#273B55"),
             StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = new VerticalStackLayout
-            {
-                Spacing = 7,
-                Children =
-                {
-                    new Label { Text = label, FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#B9C9DE") },
-                    control,
-                },
-            },
-        });
+            Content = new VerticalStackLayout { Spacing = 7, Children = { caption, control } },
+        };
+        card.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurface");
+        card.SetDynamicResource(Border.StrokeProperty, "AppBorder");
+        _body.Add(card);
     }
 
     private static string TitleFor(string mode) => mode switch

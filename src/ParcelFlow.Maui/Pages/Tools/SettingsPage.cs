@@ -36,8 +36,6 @@ public sealed class SettingsPage : NativeToolsPage
         {
             Text = _api.BaseUrl,
             Placeholder = "https://localhost:7183",
-            TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb("#172235"),
         };
         AddLabeledControl("Adres bazowy API", _apiUrlEntry);
 
@@ -52,7 +50,6 @@ public sealed class SettingsPage : NativeToolsPage
                 "system" => 0,
                 _ => 2,
             },
-            TextColor = Colors.White,
         };
         AddLabeledControl("Motyw", _themePicker);
 
@@ -61,7 +58,6 @@ public sealed class SettingsPage : NativeToolsPage
             Title = "Gęstość",
             ItemsSource = new[] { "Wygodny", "Zwarty" },
             SelectedIndex = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact" ? 1 : 0,
-            TextColor = Colors.White,
         };
         AddLabeledControl("Gęstość list", _densityPicker);
 
@@ -85,8 +81,7 @@ public sealed class SettingsPage : NativeToolsPage
                     ItemsSource = _personas.ToList(),
                     ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName)),
                     SelectedItem = _personas.FirstOrDefault(x => x.Key == currentKey) ?? _personas[0],
-                    TextColor = Colors.White,
-                };
+                        };
                 AddLabeledControl("Zaloguj jako", _personaPicker);
 
                 _impersonationPicker = new Picker
@@ -96,7 +91,6 @@ public sealed class SettingsPage : NativeToolsPage
                     ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName)),
                     SelectedItem = _personas.FirstOrDefault(x =>
                         x.Key == Preferences.Default.Get(ParcelFlowApiClient.ImpersonationPreferenceKey, string.Empty)),
-                    TextColor = Colors.White,
                 };
                 if (_session.Current?.Permissions.Contains("Users.Manage", StringComparer.OrdinalIgnoreCase) == true)
                 {
