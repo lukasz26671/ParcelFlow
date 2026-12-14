@@ -22,8 +22,8 @@ public sealed class ReportsPage : NativeToolsPage
     protected override Task LoadContentAsync()
     {
         BuildReportsForm();
-                _feedback.Text = "Wybierz zakres dat, aby pobrać raporty z API.";
-                return Task.CompletedTask;
+        _feedback.Text = "Wybierz zakres dat, aby pobrać raporty z API.";
+        return Task.CompletedTask;
     }
 
     private void BuildReportsForm()
