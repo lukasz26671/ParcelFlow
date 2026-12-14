@@ -9,39 +9,24 @@ using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
-public partial class NativeToolsPage
+public sealed class SettingsPage : NativeToolsPage
 {
-    private async Task LoadSystemAsync()
+    public SettingsPage(ParcelFlowApiClient api, NativeSessionService session)
+        : base("settings", api, session)
     {
-        AddSection("Połączenie z API", "Stan usług i informacje o kliencie natywnym.");
-        AddMetric("Adres API", _api.BaseUrl);
-        AddMetric("Aplikacja", "ParcelFlow Native · 1.0");
-        try
-        {
-            var health = await _api.GetAsync("/health");
-            AddMetric("Health check", NativeJson.Flatten(health));
-        }
-        catch (Exception exception)
-        {
-            AddText("Health check nieudany: " + exception.GetBaseException().Message, true);
-        }
+    }
 
-        try
-        {
-            var session = _session.Current ?? await _session.RefreshAsync();
-            AddMetric("Sesja", session.IsAuthenticated ? "Aktywna" : "Niezalogowana");
-            AddMetric("Persona", session.DisplayName ?? session.PersonaKey ?? "—");
-            AddMetric("Tryb autoryzacji", session.AuthMode ?? "—");
-            AddMetric("Role", string.Join(", ", session.Roles));
-            AddMetric("Uprawnienia", session.Permissions.Length.ToString(CultureInfo.InvariantCulture));
-        }
-        catch (Exception exception)
-        {
-            AddText("Nie udało się pobrać sesji: " + exception.GetBaseException().Message, true);
-        }
+    private Entry? _apiUrlEntry;
+    private Picker? _themePicker;
+    private Picker? _densityPicker;
+    private Switch? _showCodesSwitch;
+    private Picker? _personaPicker;
+    private Picker? _impersonationPicker;
+    private IReadOnlyList<NativePersona> _personas = [];
 
-        AddButton("Odśwież status", LoadAsync);
-        _feedback.Text = "Informacje diagnostyczne aktualizowane na żądanie.";
+    protected override Task LoadContentAsync()
+    {
+        return LoadSettingsAsync();
     }
 
     private async Task LoadSettingsAsync()
@@ -194,43 +179,5 @@ public partial class NativeToolsPage
             await shell.RefreshNavigationAsync(navigateToDefault: true);
         }
         _feedback.Text = "Sesja odświeżona.";
-    }
-
-    private async Task<JsonArray> SafeArrayAsync(string path)
-    {
-        try
-        {
-            return await _api.GetArrayAsync(path);
-        }
-        catch
-        {
-            return new JsonArray();
-        }
-    }
-
-    private async Task<string?> ChooseIdAsync(JsonArray options, string title, Func<JsonObject, string> label)
-    {
-        var values = options.OfType<JsonObject>()
-            .Select(obj => (Id: NativeJson.GetText(obj, "id", string.Empty), Label: label(obj)))
-            .Where(item => !string.IsNullOrWhiteSpace(item.Id))
-            .ToArray();
-        if (values.Length == 0)
-        {
-            await DisplayAlert(title, "Brak dostępnych pozycji w API.", "OK");
-            return null;
-        }
-
-        var selected = await DisplayActionSheet(title, "Anuluj", null, values.Select(item => item.Label).ToArray());
-        if (string.IsNullOrWhiteSpace(selected) || selected == "Anuluj") return null;
-        return values.FirstOrDefault(item => item.Label == selected).Id;
-    }
-
-    private async Task<int> PromptPositiveIntegerAsync(string title, string message, string defaultValue)
-    {
-        var value = await DisplayPromptAsync(title, message, "OK", "Anuluj", initialValue: defaultValue, keyboard: Keyboard.Numeric);
-        if (value is null) return int.Parse(defaultValue, CultureInfo.InvariantCulture);
-        if (!int.TryParse(value, out var result) || result <= 0)
-            throw new InvalidOperationException("Wartość musi być dodatnią liczbą całkowitą.");
-        return result;
     }
 }

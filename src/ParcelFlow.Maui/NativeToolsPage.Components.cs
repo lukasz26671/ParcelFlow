@@ -11,7 +11,7 @@ namespace ParcelFlow.Maui;
 
 public partial class NativeToolsPage
 {
-    private void AddSection(string title, string subtitle)
+    protected void AddSection(string title, string subtitle)
     {
         FlushMetricGrid();
         var iconName = title.Contains("incydent", StringComparison.OrdinalIgnoreCase) ? "exceptions"
@@ -27,7 +27,7 @@ public partial class NativeToolsPage
         _body.Add(new NativeSectionHeader(title, subtitle, iconName) { Margin = new Thickness(0, 12, 0, 3) });
     }
 
-    private void AddMetric(string label, string value)
+    protected void AddMetric(string label, string value)
     {
         if (_metricGrid is null)
         {
@@ -63,7 +63,7 @@ public partial class NativeToolsPage
         _metricCount++;
     }
 
-    private void AddText(string text, bool isWarning)
+    protected void AddText(string text, bool isWarning)
     {
         FlushMetricGrid();
         _body.Add(new Border
@@ -82,7 +82,7 @@ public partial class NativeToolsPage
         });
     }
 
-    private void AddStaticRow(string title, string subtitle, string meta, string? iconKey = null)
+    protected void AddStaticRow(string title, string subtitle, string meta, string? iconKey = null)
     {
         FlushMetricGrid();
         var textStack = new VerticalStackLayout
@@ -112,7 +112,7 @@ public partial class NativeToolsPage
         });
     }
 
-    private void AddRowCard(string title, string subtitle, string meta, Func<Task> onClick, string? iconKey = null)
+    protected void AddRowCard(string title, string subtitle, string meta, Func<Task> onClick, string? iconKey = null)
     {
         FlushMetricGrid();
         var textStack = new VerticalStackLayout
@@ -179,7 +179,7 @@ public partial class NativeToolsPage
         _body.Add(card);
     }
 
-    private void AddButton(string title, Func<Task> onClick)
+    protected void AddButton(string title, Func<Task> onClick)
     {
         FlushMetricGrid();
         var lower = title.ToLowerInvariant();
@@ -208,7 +208,7 @@ public partial class NativeToolsPage
         _body.Add(button);
     }
 
-    private void AddLabeledControl(string label, View control)
+    protected void AddLabeledControl(string label, View control)
     {
         FlushMetricGrid();
         _body.Add(new Border

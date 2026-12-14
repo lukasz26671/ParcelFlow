@@ -9,8 +9,23 @@ using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
-public partial class NativeToolsPage
+public sealed class ReportsPage : NativeToolsPage
 {
+    public ReportsPage(ParcelFlowApiClient api, NativeSessionService session)
+        : base("reports", api, session)
+    {
+    }
+
+    private DatePicker? _fromDate;
+    private DatePicker? _toDate;
+
+    protected override Task LoadContentAsync()
+    {
+        BuildReportsForm();
+                _feedback.Text = "Wybierz zakres dat, aby pobrać raporty z API.";
+                return Task.CompletedTask;
+    }
+
     private void BuildReportsForm()
     {
         AddSection("Zakres raportów", "Domyślnie ostatnie 30 dni. Dane pobierane są z API.");
