@@ -1,8 +1,9 @@
 using System.Globalization;
+using System.Collections;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using ParcelFlow.Domain.Entities.Auditing;
+using Microsoft.Extensions.Logging;
 using ParcelFlow.Infrastructure.Persistence;
 
 namespace ParcelFlow.Maui;
@@ -11,7 +12,9 @@ namespace ParcelFlow.Maui;
 /// Lab-only EF Core browser. It uses the same ParcelFlowDbContext and SQL schema
 /// as the API, while keeping the native UI independent from the web frontend.
 /// </summary>
-public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contextFactory)
+public sealed class LabDataService(
+    IDbContextFactory<ParcelFlowDbContext> contextFactory,
+    ILoggerFactory loggerFactory)
 {
     private static readonly MethodInfo SetMethod = typeof(DbContext)
         .GetMethods(BindingFlags.Instance | BindingFlags.Public)
@@ -19,6 +22,17 @@ public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contex
             method.Name == nameof(DbContext.Set) &&
             method.IsGenericMethodDefinition &&
             method.GetParameters().Length == 0);
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
+
+        var referenceSeeder = new ReferenceDataSeeder(db, loggerFactory.CreateLogger<ReferenceDataSeeder>());
+        await referenceSeeder.SeedAsync(cancellationToken);
+        var demoSeeder = new DemoDataSeeder(db, loggerFactory.CreateLogger<DemoDataSeeder>());
+        await demoSeeder.SeedAsync(cancellationToken);
+    }
 
     public async Task<bool> CanConnectAsync(CancellationToken cancellationToken = default)
     {
@@ -64,7 +78,10 @@ public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contex
         var query = (IQueryable)SetMethod.MakeGenericMethod(entityType.ClrType).Invoke(db, null)!;
         var rows = new List<LabRow>();
 
-        foreach (var entity in query)
+        // Buffer before navigation loads to avoid opening another SQL reader while
+        // the first query is still being enumerated.
+        var entities = ((IEnumerable)query).Cast<object>().Take(200).ToList();
+        foreach (var entity in entities)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -81,7 +98,7 @@ public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contex
             {
                 // Load the principal object so the table shows a readable relation
                 // (for example Customer.Name), not only the raw CustomerId.
-                db.Entry(entity).Reference(navigation.Name).Load();
+                await db.Entry(entity).Reference(navigation.Name).LoadAsync(cancellationToken);
                 var related = entity.GetType().GetProperty(navigation.Name)?.GetValue(entity);
                 cells.Add(new LabCell(FormatRelatedValue(related)));
             }
@@ -126,7 +143,7 @@ public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contex
                     parameter.Name ?? "field",
                     parameter.Name ?? "Pole",
                     fieldType.Name,
-                    !parameter.IsOptional && Nullable.GetUnderlyingType(parameter.ParameterType) is null,
+                    IsRequired(parameter),
                     defaultValue,
                     choices);
             })
@@ -216,7 +233,7 @@ public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contex
                 return parameter.DefaultValue is DBNull ? Type.Missing : parameter.DefaultValue;
             }
 
-            if (Nullable.GetUnderlyingType(parameter.ParameterType) is not null)
+            if (IsNullable(parameter))
             {
                 return null;
             }
@@ -226,6 +243,19 @@ public sealed class LabDataService(IDbContextFactory<ParcelFlowDbContext> contex
 
         var targetType = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
         return ConvertString(raw, targetType);
+    }
+
+    private static bool IsRequired(ParameterInfo parameter) => !parameter.IsOptional && !IsNullable(parameter);
+
+    private static bool IsNullable(ParameterInfo parameter)
+    {
+        if (Nullable.GetUnderlyingType(parameter.ParameterType) is not null)
+        {
+            return true;
+        }
+
+        return !parameter.ParameterType.IsValueType &&
+               new NullabilityInfoContext().Create(parameter).ReadState == NullabilityState.Nullable;
     }
 
     private static object ConvertString(string raw, Type targetType)

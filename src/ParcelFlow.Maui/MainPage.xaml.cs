@@ -5,6 +5,7 @@ namespace ParcelFlow.Maui;
 public partial class MainPage : ContentPage
 {
     private readonly LabDataService _dataService;
+    private bool _initialized;
 
     public MainPage(LabDataService dataService)
     {
@@ -12,11 +13,40 @@ public partial class MainPage : ContentPage
         _dataService = dataService;
     }
 
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await InitializeDatabaseAsync();
+    }
+
+    private async Task InitializeDatabaseAsync()
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        ConnectionStatusLabel.Text = "Przygotowywanie schematu i danych demonstracyjnych...";
+        try
+        {
+            await _dataService.InitializeAsync();
+            _initialized = true;
+            ConnectionStatusLabel.Text = "Baza gotowa. Migracje i dane demonstracyjne są aktualne.";
+            ConnectionStatusLabel.TextColor = Color.FromArgb("#4ADE80");
+        }
+        catch (Exception exception)
+        {
+            ConnectionStatusLabel.Text = $"Nie udało się przygotować bazy: {exception.GetBaseException().Message}";
+            ConnectionStatusLabel.TextColor = Color.FromArgb("#FCA5A5");
+        }
+    }
+
     private async void OnCheckConnectionClicked(object? sender, EventArgs e)
     {
         ConnectionStatusLabel.Text = "Łączenie z SQL Server...";
         try
         {
+            await InitializeDatabaseAsync();
             var connected = await _dataService.CanConnectAsync();
             ConnectionStatusLabel.Text = connected
                 ? "Połączenie z bazą ParcelFlow działa."
