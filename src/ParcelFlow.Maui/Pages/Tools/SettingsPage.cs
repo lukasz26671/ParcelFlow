@@ -1,163 +1,138 @@
-using System.Globalization;
-using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
+using Microsoft.Maui.Storage;
 
 namespace ParcelFlow.Maui;
 
 public sealed class SettingsPage : NativeToolsPage
 {
+    private SettingsFormView? _form;
+    private IReadOnlyList<NativePersona> _personas = [];
+
     public SettingsPage(ParcelFlowApiClient api, NativeSessionService session)
         : base("settings", api, session)
     {
     }
 
-    private Entry? _apiUrlEntry;
-    private Picker? _themePicker;
-    private Picker? _densityPicker;
-    private Switch? _showCodesSwitch;
-    private Picker? _personaPicker;
-    private Picker? _impersonationPicker;
-    private IReadOnlyList<NativePersona> _personas = [];
-
-    protected override Task LoadContentAsync()
+    protected override async Task LoadContentAsync()
     {
-        return LoadSettingsAsync();
-    }
-
-    private async Task LoadSettingsAsync()
-    {
-        AddSection("Połączenie", "Adres serwera API jest przechowywany lokalnie na tym urządzeniu.");
-        _apiUrlEntry = new Entry
+        _form = new SettingsFormView();
+        _form.ApiUrl.Text = _api.BaseUrl;
+        _form.Theme.SelectedIndex = Preferences.Default.Get("ParcelFlow.Theme", "dark") switch
         {
-            Text = _api.BaseUrl,
-            Placeholder = "https://localhost:7183",
+            "light" => 1,
+            "system" => 0,
+            _ => 2,
         };
-        AddLabeledControl("Adres bazowy API", _apiUrlEntry);
+        _form.Density.SelectedIndex = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact" ? 1 : 0;
+        _form.ShowCodes.IsToggled = Preferences.Default.Get("ParcelFlow.ShowErrorCodes", false);
+        _form.SaveClicked += OnSaveClicked;
+        _form.RefreshClicked += OnRefreshClicked;
+        _body.Add(_form);
 
-        AddSection("Wygląd", "Preferencje interfejsu nie są wysyłane na serwer.");
-        _themePicker = new Picker
-        {
-            Title = "Motyw",
-            ItemsSource = new[] { "Systemowy", "Jasny", "Ciemny" },
-            SelectedIndex = Preferences.Default.Get("ParcelFlow.Theme", "dark") switch
-            {
-                "light" => 1,
-                "system" => 0,
-                _ => 2,
-            },
-        };
-        AddLabeledControl("Motyw", _themePicker);
-
-        _densityPicker = new Picker
-        {
-            Title = "Gęstość",
-            ItemsSource = new[] { "Wygodny", "Zwarty" },
-            SelectedIndex = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact" ? 1 : 0,
-        };
-        AddLabeledControl("Gęstość list", _densityPicker);
-
-        _showCodesSwitch = new Switch
-        {
-            IsToggled = Preferences.Default.Get("ParcelFlow.ShowErrorCodes", false),
-            OnColor = Color.FromArgb("#2563EB"),
-        };
-        AddLabeledControl("Pokazuj techniczne kody błędów", _showCodesSwitch);
-
-        AddSection("Użytkownicy demo", "Zmiana persony jest lokalna. API nadal egzekwuje uprawnienia.");
         try
         {
             _personas = await _session.GetPersonasAsync();
-            if (_personas.Count > 0)
+            var currentPersona = Preferences.Default.Get(ParcelFlowApiClient.DemoPersonaPreferenceKey, "admin");
+            var impersonation = Preferences.Default.Get(ParcelFlowApiClient.ImpersonationPreferenceKey, string.Empty);
+            _form.SetPersonas(_personas, currentPersona, impersonation);
+            _form.SetCanImpersonate(_session.Current?.Permissions.Contains(
+                "Users.Manage", StringComparer.OrdinalIgnoreCase) == true);
+            if (_personas.Count == 0)
             {
-                var currentKey = Preferences.Default.Get(ParcelFlowApiClient.DemoPersonaPreferenceKey, "admin");
-                _personaPicker = new Picker
-                {
-                    Title = "Persona",
-                    ItemsSource = _personas.ToList(),
-                    ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName)),
-                    SelectedItem = _personas.FirstOrDefault(x => x.Key == currentKey) ?? _personas[0],
-                        };
-                AddLabeledControl("Zaloguj jako", _personaPicker);
-
-                _impersonationPicker = new Picker
-                {
-                    Title = "Impersonacja",
-                    ItemsSource = _personas.ToList(),
-                    ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName)),
-                    SelectedItem = _personas.FirstOrDefault(x =>
-                        x.Key == Preferences.Default.Get(ParcelFlowApiClient.ImpersonationPreferenceKey, string.Empty)),
-                };
-                if (_session.Current?.Permissions.Contains("Users.Manage", StringComparer.OrdinalIgnoreCase) == true)
-                {
-                    AddLabeledControl("Impersonuj (admin)", _impersonationPicker);
-                }
-            }
-            else
-            {
-                AddText("API nie udostępnia listy person demo w tym środowisku.", false);
+                _form.ShowPersonaMessage("API nie udostępnia listy person demo w tym środowisku.");
             }
         }
         catch (Exception exception)
         {
-            AddText("Persony demo niedostępne: " + exception.GetBaseException().Message, false);
+            _form.ShowPersonaMessage("Persony demo niedostępne: " + exception.GetBaseException().Message);
         }
 
-        AddButton("Zapisz ustawienia", SaveSettingsAsync);
-        AddButton("Odśwież sesję", RefreshSessionAsync);
-        _feedback.Text = "Ustawienia interfejsu są lokalne. Operacje biznesowe nadal przechodzą przez API.";
+        _feedback.Text = "Ustawienia są lokalne. Operacje biznesowe i autoryzacja nadal przechodzą przez API.";
     }
 
-    private async Task SaveSettingsAsync()
+    private async void OnSaveClicked(object? sender, EventArgs e)
     {
-        if (_apiUrlEntry is not null && !string.IsNullOrWhiteSpace(_apiUrlEntry.Text))
+        if (_form is null) return;
+        _form.SetBusy(true);
+        try
         {
-            _api.SetBaseUrl(_apiUrlEntry.Text);
-        }
-
-        var theme = _themePicker?.SelectedIndex switch
-        {
-            1 => "light",
-            0 => "system",
-            _ => "dark",
-        };
-        Preferences.Default.Set("ParcelFlow.Theme", theme);
-        Preferences.Default.Set("ParcelFlow.Density", _densityPicker?.SelectedIndex == 1 ? "compact" : "comfortable");
-        Preferences.Default.Set("ParcelFlow.ShowErrorCodes", _showCodesSwitch?.IsToggled ?? false);
-
-        if (Application.Current is App app)
-        {
-            app.SetTheme(theme);
-        }
-
-        var canManageUsers = _session.Current?.Permissions.Contains(
-            "Users.Manage", StringComparer.OrdinalIgnoreCase) == true;
-        var currentPersona = Preferences.Default.Get(ParcelFlowApiClient.DemoPersonaPreferenceKey, "admin");
-        var selectedPersona = _personaPicker?.SelectedItem as NativePersona;
-        var personaChanged = selectedPersona is not null && selectedPersona.Key != currentPersona;
-
-        if (personaChanged)
-        {
-            _session.SwitchPersona(selectedPersona!.Key);
-        }
-        else if (canManageUsers && _impersonationPicker is not null)
-        {
-            if (_impersonationPicker.SelectedItem is NativePersona impersonated)
+            if (!Uri.TryCreate(_form.ApiUrl.Text?.Trim(), UriKind.Absolute, out var apiUri) ||
+                (apiUri.Scheme != Uri.UriSchemeHttp && apiUri.Scheme != Uri.UriSchemeHttps))
             {
-                _session.StartImpersonation(impersonated.Key);
+                _form.ApiUrl.Focus();
+                throw new InvalidOperationException("Podaj poprawny adres API, np. https://localhost:7183.");
             }
-            else
-            {
-                _session.StopImpersonation();
-            }
-        }
 
-        await RefreshSessionAsync();
-        await DisplayAlert("Ustawienia", "Zapisano ustawienia lokalne.", "OK");
+            _api.SetBaseUrl(apiUri.ToString());
+            var theme = _form.Theme.SelectedIndex switch
+            {
+                1 => "light",
+                0 => "system",
+                _ => "dark",
+            };
+            Preferences.Default.Set("ParcelFlow.Density", _form.Density.SelectedIndex == 1 ? "compact" : "comfortable");
+            Preferences.Default.Set("ParcelFlow.ShowErrorCodes", _form.ShowCodes.IsToggled);
+            if (Application.Current is App app)
+            {
+                app.SetTheme(theme);
+            }
+
+            var canManageUsers = _session.Current?.Permissions.Contains(
+                "Users.Manage", StringComparer.OrdinalIgnoreCase) == true;
+            var currentPersona = Preferences.Default.Get(ParcelFlowApiClient.DemoPersonaPreferenceKey, "admin");
+            var selectedPersona = _form.Persona.SelectedItem as NativePersona;
+            var personaChanged = selectedPersona is not null && selectedPersona.Key != currentPersona;
+
+            if (personaChanged)
+            {
+                _session.SwitchPersona(selectedPersona!.Key);
+            }
+            else if (canManageUsers)
+            {
+                if (_form.Impersonation.SelectedItem is NativePersona impersonated)
+                {
+                    _session.StartImpersonation(impersonated.Key);
+                }
+                else
+                {
+                    _session.StopImpersonation();
+                }
+            }
+
+            await RefreshSessionAsync();
+            _feedback.Text = "Ustawienia zapisane.";
+            _feedback.TextColor = (Color)Application.Current!.Resources["AppSuccess"];
+        }
+        catch (Exception exception)
+        {
+            _feedback.Text = "Nie udało się zapisać ustawień: " + exception.GetBaseException().Message;
+            _feedback.TextColor = (Color)Application.Current!.Resources["AppDanger"];
+        }
+        finally
+        {
+            _form.SetBusy(false);
+        }
+    }
+
+    private async void OnRefreshClicked(object? sender, EventArgs e)
+    {
+        if (_form is null) return;
+        _form.SetBusy(true);
+        try
+        {
+            await RefreshSessionAsync();
+            _feedback.Text = "Sesja odświeżona.";
+            _feedback.TextColor = (Color)Application.Current!.Resources["AppSuccess"];
+        }
+        catch (Exception exception)
+        {
+            _feedback.Text = "Nie udało się odświeżyć sesji: " + exception.GetBaseException().Message;
+            _feedback.TextColor = (Color)Application.Current!.Resources["AppDanger"];
+        }
+        finally
+        {
+            _form.SetBusy(false);
+        }
     }
 
     private async Task RefreshSessionAsync()
@@ -167,6 +142,5 @@ public sealed class SettingsPage : NativeToolsPage
         {
             await shell.RefreshNavigationAsync(navigateToDefault: true);
         }
-        _feedback.Text = "Sesja odświeżona.";
     }
 }

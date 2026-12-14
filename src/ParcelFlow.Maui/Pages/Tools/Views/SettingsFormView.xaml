@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    x:Class="ParcelFlow.Maui.SettingsFormView"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <VerticalStackLayout Spacing="16">
+        <Border Padding="16"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Stroke="{DynamicResource AppBorder}"
+                StrokeShape="RoundRectangle 13">
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="Auto,*"
+                      ColumnSpacing="10">
+                    <Border WidthRequest="36"
+                            HeightRequest="36"
+                            Padding="0"
+                            BackgroundColor="{DynamicResource AppIconSurface}"
+                            Stroke="Transparent"
+                            StrokeShape="RoundRectangle 10">
+                        <Label Text="&#xE774;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="15"
+                               TextColor="{DynamicResource AppIconText}"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1"
+                                         Spacing="2"
+                                         VerticalOptions="Center">
+                        <Label Text="Połączenie z API"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource AppText}" />
+                        <Label Text="Adres serwera, z którym komunikuje się klient natywny."
+                               FontSize="11"
+                               TextColor="{DynamicResource AppMuted}" />
+                    </VerticalStackLayout>
+                </Grid>
+                <Label Text="Adres bazowy API"
+                       FontSize="11"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource AppText}" />
+                <Entry x:Name="ApiUrlEntry"
+                       Placeholder="https://localhost:7183"
+                       Keyboard="Url"
+                       ReturnType="Done" />
+                <Label Text="Przykład: https://localhost:7183"
+                       FontSize="10"
+                       TextColor="{DynamicResource AppMuted}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Padding="16"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Stroke="{DynamicResource AppBorder}"
+                StrokeShape="RoundRectangle 13">
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="Auto,*"
+                      ColumnSpacing="10">
+                    <Border WidthRequest="36"
+                            HeightRequest="36"
+                            Padding="0"
+                            BackgroundColor="{DynamicResource AppIconSurface}"
+                            Stroke="Transparent"
+                            StrokeShape="RoundRectangle 10">
+                        <Label Text="&#xE790;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="15"
+                               TextColor="{DynamicResource AppIconText}"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1"
+                                         Spacing="2"
+                                         VerticalOptions="Center">
+                        <Label Text="Wygląd"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource AppText}" />
+                        <Label Text="Ustawienia wyglądu są przechowywane lokalnie na urządzeniu."
+                               FontSize="11"
+                               TextColor="{DynamicResource AppMuted}" />
+                    </VerticalStackLayout>
+                </Grid>
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="14">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Motyw"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource AppText}" />
+                        <Picker x:Name="ThemePicker"
+                                Title="Wybierz motyw"
+                                ItemsSource="{Binding ThemeOptions, Source={x:Reference Root}}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1"
+                                         Spacing="6">
+                        <Label Text="Gęstość list"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource AppText}" />
+                        <Picker x:Name="DensityPicker"
+                                Title="Wybierz gęstość"
+                                ItemsSource="{Binding DensityOptions, Source={x:Reference Root}}" />
+                    </VerticalStackLayout>
+                </Grid>
+                <BoxView HeightRequest="1"
+                         Color="{DynamicResource AppBorder}" />
+                <Grid ColumnDefinitions="*,Auto"
+                      ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Techniczne kody błędów"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource AppText}" />
+                        <Label Text="Pokazuj kody API w komunikatach diagnostycznych."
+                               FontSize="10"
+                               TextColor="{DynamicResource AppMuted}" />
+                    </VerticalStackLayout>
+                    <Switch x:Name="ShowCodesSwitch"
+                            Grid.Column="1"
+                            VerticalOptions="Center" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <Border x:Name="PersonaCard"
+                Padding="16"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Stroke="{DynamicResource AppBorder}"
+                StrokeShape="RoundRectangle 13">
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="Auto,*"
+                      ColumnSpacing="10">
+                    <Border WidthRequest="36"
+                            HeightRequest="36"
+                            Padding="0"
+                            BackgroundColor="{DynamicResource AppIconSurface}"
+                            Stroke="Transparent"
+                            StrokeShape="RoundRectangle 10">
+                        <Label Text="&#xE716;"
+                               FontFamily="Segoe MDL2 Assets"
+                               FontSize="15"
+                               TextColor="{DynamicResource AppIconText}"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1"
+                                         Spacing="2"
+                                         VerticalOptions="Center">
+                        <Label Text="Sesja i użytkownik demo"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource AppText}" />
+                        <Label Text="API weryfikuje wszystkie uprawnienia po stronie serwera."
+                               FontSize="11"
+                               TextColor="{DynamicResource AppMuted}" />
+                    </VerticalStackLayout>
+                </Grid>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Zaloguj jako"
+                           FontSize="11"
+                           FontAttributes="Bold"
+                           TextColor="{DynamicResource AppText}" />
+                    <Picker x:Name="PersonaPicker"
+                            Title="Wybierz personę" />
+                </VerticalStackLayout>
+                <VerticalStackLayout x:Name="ImpersonationSection"
+                                     Spacing="6"
+                                     IsVisible="False">
+                    <Label Text="Impersonacja administratora"
+                           FontSize="11"
+                           FontAttributes="Bold"
+                           TextColor="{DynamicResource AppText}" />
+                    <Picker x:Name="ImpersonationPicker"
+                            Title="Brak impersonacji" />
+                    <Label Text="Pozostaw puste, aby zakończyć impersonację."
+                           FontSize="10"
+                           TextColor="{DynamicResource AppMuted}" />
+                </VerticalStackLayout>
+                <Label x:Name="PersonaFeedback"
+                       FontSize="11"
+                       TextColor="{DynamicResource AppMuted}"
+                       IsVisible="False"
+                       LineBreakMode="WordWrap" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Grid ColumnDefinitions="*,Auto"
+              ColumnSpacing="10">
+            <Button x:Name="SaveButton"
+                    Text="Zapisz ustawienia"
+                    ImageSource="{x:Null}"
+                    Style="{StaticResource PrimaryButtonStyle}" />
+            <Button x:Name="RefreshButton"
+                    Grid.Column="1"
+                    Text="Odśwież sesję"
+                    ImageSource="{x:Null}"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+        </Grid>
+    </VerticalStackLayout>
+</ContentView>
