@@ -291,7 +291,7 @@ public sealed class NativeResourcePage : ContentPage
             ? string.Empty
             : NativeJson.GetText(item, _definition.MetaField, string.Empty);
 
-        if (_kind == "products")
+        if (_kind is "products" or "orders")
         {
             meta = NativeJson.FormatMoney(meta);
         }
@@ -770,8 +770,8 @@ public sealed class NativeResourcePage : ContentPage
     {
         public static ResourceDefinition For(string kind) => kind switch
         {
-            "customers" => new("Klienci", "Kartoteka odbiorców i dane do zamówień.", "/api/customers", "/api/customers/", "name", ["code", "city"], "isActive", "orderCount", "name", true, true, true, "Nowy klient"),
-            "products" => new("Produkty", "Katalog SKU, ceny, wagi i kategorie.", "/api/products", "/api/products/", "name", ["sku", "categoryName"], "isActive", "unitPrice", "sku", true, true, true, "Nowy produkt"),
+            "customers" => new("Klienci", "Kartoteka odbiorców i dane do zamówień.", "/api/customers", string.Empty, "name", ["code", "city"], "isActive", "orderCount", "name", true, false, true, "Nowy klient"),
+            "products" => new("Produkty", "Katalog SKU, ceny, wagi i kategorie.", "/api/products", string.Empty, "name", ["sku", "categoryName"], "isActive", "unitPrice", "sku", true, false, true, "Nowy produkt"),
             "orders" => new("Zamówienia", "Rejestr zamówień i ich pozycje.", "/api/orders", "/api/orders/", "orderNumber", ["customerName"], "status", "totalAmount", "orderedAtUtc", true, true, true, "Nowe zamówienie"),
             "packages" => new("Paczki", "Paczki, typy opakowań i zawartość.", "/api/packages", "/api/packages/", "packageNumber", ["orderNumber", "packageTypeName"], "status", "itemCount", "packedAtUtc", true, true, true, "Nowa paczka"),
             "shipments" => new("Wysyłki", "Przesyłki, przewoźnicy i historia zdarzeń.", "/api/shipments", "/api/shipments/", "trackingNumber", ["packageNumber", "carrierName"], "status", "eventCount", "trackingNumber", true, true, true, "Nowa wysyłka"),
