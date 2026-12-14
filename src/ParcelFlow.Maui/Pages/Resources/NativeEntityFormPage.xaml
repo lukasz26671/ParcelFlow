@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="ParcelFlow.Maui.NativeEntityFormPage"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:components="clr-namespace:ParcelFlow.Maui"
+    BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          RowSpacing="0">
+        <components:NativePageHeader x:Name="PageHeader" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="22,6,22,22"
+                                 Spacing="14">
+                <NativeNotice x:Name="ValidationNotice"
+                              IsVisible="False" />
+                <VerticalStackLayout x:Name="FieldsHost"
+                                     Spacing="12">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="14"
+                                    BackgroundColor="{DynamicResource AppSurface}"
+                                    Stroke="{DynamicResource AppBorder}"
+                                    StrokeShape="RoundRectangle 11">
+                                <VerticalStackLayout Spacing="7">
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          ColumnSpacing="8">
+                                        <Label Text="{Binding Label}"
+                                               FontSize="12"
+                                               FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppText}" />
+                                        <Label Grid.Column="1"
+                                               Text="WYMAGANE"
+                                               FontSize="8"
+                                               FontAttributes="Bold"
+                                               CharacterSpacing="0.8"
+                                               TextColor="{DynamicResource AppAccent}"
+                                               IsVisible="{Binding ShowsRequiredMarker}" />
+                                    </Grid>
+                                    <Entry Text="{Binding Value, Mode=TwoWay}"
+                                           Placeholder="{Binding Placeholder}"
+                                           Keyboard="{Binding Keyboard}"
+                                           IsVisible="{Binding IsTextInput}" />
+                                    <Editor Text="{Binding Value, Mode=TwoWay}"
+                                            Placeholder="{Binding Placeholder}"
+                                            HeightRequest="108"
+                                            AutoSize="TextChanges"
+                                            IsVisible="{Binding IsMultiline}" />
+                                    <Picker ItemsSource="{Binding Options}"
+                                            ItemDisplayBinding="{Binding Label}"
+                                            SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
+                                            Title="{Binding Placeholder}"
+                                            IsVisible="{Binding IsChoice}" />
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          ColumnSpacing="10"
+                                          IsVisible="{Binding IsToggle}">
+                                        <Label Text="{Binding HelpText}"
+                                               FontSize="11"
+                                               TextColor="{DynamicResource AppMuted}"
+                                               VerticalTextAlignment="Center" />
+                                        <Switch Grid.Column="1"
+                                                IsToggled="{Binding BoolValue, Mode=TwoWay}"
+                                                VerticalOptions="Center" />
+                                    </Grid>
+                                    <Label Text="{Binding HelpText}"
+                                           FontSize="10"
+                                           TextColor="{DynamicResource AppMuted}"
+                                           IsVisible="{Binding HasHelp}" />
+                                    <Label Text="{Binding Error}"
+                                           FontSize="10"
+                                           TextColor="{DynamicResource AppDanger}"
+                                           IsVisible="{Binding HasError}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Border Grid.Row="2"
+                Padding="18,12"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Stroke="{DynamicResource AppBorder}"
+                StrokeThickness="1">
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="10">
+                <Button x:Name="CancelButton"
+                        Text="Anuluj"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+                <Button x:Name="SubmitButton"
+                        Grid.Column="1"
+                        Text="Utwórz"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>
