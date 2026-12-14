@@ -172,12 +172,13 @@ public partial class NativeResourcePage
         }
         catch (Exception exception)
         {
-            _detail.Add(new Label
+            var errorLabel = new Label
             {
                 Text = exception.GetBaseException().Message,
-                TextColor = Color.FromArgb("#FCA5A5"),
                 FontSize = 12,
-            });
+            };
+            errorLabel.SetDynamicResource(Label.TextColorProperty, "AppDanger");
+            _detail.Add(errorLabel);
         }
     }
 

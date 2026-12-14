@@ -37,4 +37,7 @@
     <Color x:Key="AppStatusNeutralBackground">#273448</Color>
     <Color x:Key="AppStatusNeutralBorder">#3B4D65</Color>
     <Color x:Key="AppStatusNeutralText">#CBD5E1</Color>
+    <Color x:Key="AppAccentText">#C5D6EB</Color>
+    <Color x:Key="AppIconSurface">#172F4C</Color>
+    <Color x:Key="AppIconText">#8CC4FF</Color>
 </ResourceDictionary>

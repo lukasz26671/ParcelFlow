@@ -57,28 +57,45 @@ public static class NativeIcons
     public static FontImageSource Source(
         string name,
         Color? color = null,
-        double size = 18) =>
-        new()
+        double size = 18)
+    {
+        var source = new FontImageSource
         {
             FontFamily = FontFamily,
             Glyph = Glyph(name),
-            Color = color ?? Color.FromArgb("#9FB2CE"),
             Size = size,
         };
+        if (color.HasValue)
+        {
+            source.Color = color.Value;
+        }
+        else
+        {
+            source.SetAppThemeColor(FontImageSource.ColorProperty,
+                Color.FromArgb("#9FB2CE"), Color.FromArgb("#475569"));
+        }
+
+        return source;
+    }
 
     public static Label Label(
         string name,
         Color? color = null,
-        double size = 18) =>
-        new()
+        double size = 18)
+    {
+        var label = new Label
         {
             Text = Glyph(name),
             FontFamily = FontFamily,
             FontSize = size,
-            TextColor = color ?? Color.FromArgb("#9FB2CE"),
             VerticalTextAlignment = TextAlignment.Center,
             HorizontalTextAlignment = TextAlignment.Center,
         };
+        label.SetDynamicResource(Label.TextColorProperty, name.Equals("arrow", StringComparison.OrdinalIgnoreCase)
+            ? "AppMuted"
+            : "AppIconText");
+        return label;
+    }
 
     public static Border Badge(
         string name,

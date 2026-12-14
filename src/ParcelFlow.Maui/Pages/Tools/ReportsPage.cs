@@ -157,19 +157,8 @@ public sealed class ReportsPage : NativeToolsPage
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    new Label
-                    {
-                        Text = day.Length >= 10 ? day[5..10] : day,
-                        FontSize = 10,
-                        FontAttributes = FontAttributes.Bold,
-                        TextColor = Color.FromArgb("#C5D6EB"),
-                    },
-                    new Label
-                    {
-                        Text = $"{received:0} / {packed:0}",
-                        FontSize = 9,
-                        TextColor = Color.FromArgb("#7188A6"),
-                    },
+                    CreateChartLabel(day.Length >= 10 ? day[5..10] : day, 10, true, "AppText"),
+                    CreateChartLabel($"{received:0} / {packed:0}", 9, false, "AppMuted"),
                 },
             };
 
@@ -179,20 +168,8 @@ public sealed class ReportsPage : NativeToolsPage
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    new ProgressBar
-                    {
-                        Progress = Math.Clamp(received / maximum, 0, 1),
-                        ProgressColor = Color.FromArgb("#60A5FA"),
-                        BackgroundColor = Color.FromArgb("#263B55"),
-                        HeightRequest = 7,
-                    },
-                    new ProgressBar
-                    {
-                        Progress = Math.Clamp(packed / maximum, 0, 1),
-                        ProgressColor = Color.FromArgb("#34D399"),
-                        BackgroundColor = Color.FromArgb("#263B55"),
-                        HeightRequest = 7,
-                    },
+                    CreateChartBar(received, maximum, "AppAccent"),
+                    CreateChartBar(packed, maximum, "AppSuccess"),
                 },
             };
 
@@ -214,6 +191,30 @@ public sealed class ReportsPage : NativeToolsPage
             StrokeShape = new RoundRectangle { CornerRadius = 12 },
             Content = chartContent,
         });
+    }
+
+    private static Label CreateChartLabel(string text, double size, bool bold, string resource)
+    {
+        var label = new Label
+        {
+            Text = text,
+            FontSize = size,
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
+        };
+        label.SetDynamicResource(Label.TextColorProperty, resource);
+        return label;
+    }
+
+    private static ProgressBar CreateChartBar(double value, double maximum, string colorResource)
+    {
+        var bar = new ProgressBar
+        {
+            Progress = Math.Clamp(value / maximum, 0, 1),
+            HeightRequest = 7,
+        };
+        bar.SetDynamicResource(ProgressBar.ProgressColorProperty, colorResource);
+        bar.SetDynamicResource(ProgressBar.BackgroundColorProperty, "AppBorder");
+        return bar;
     }
 
     private static View BuildLegendItem(string color, string label) =>

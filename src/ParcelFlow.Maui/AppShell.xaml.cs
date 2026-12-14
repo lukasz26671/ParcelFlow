@@ -120,7 +120,7 @@ public partial class AppShell : Shell
             {
                 Title = entry.Title,
                 Route = entry.Route + "-section",
-                Icon = NativeIcons.Source(entry.Icon, Color.FromArgb("#9FB2CE"), 18),
+                Icon = NativeIcons.Source(entry.Icon, size: 18),
             };
             section.Items.Add(new ShellContent
             {
