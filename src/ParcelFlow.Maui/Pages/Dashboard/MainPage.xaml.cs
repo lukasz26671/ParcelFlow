@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace ParcelFlow.Maui;
 
@@ -20,6 +20,8 @@ public partial class MainPage : ContentPage
         NativeIcons.Apply(OrdersButton, "orders");
         NativeIcons.Apply(PackingButton, "packing");
         NativeIcons.Apply(RefreshButton, "refresh");
+        SizeChanged += (_, _) => UpdateResponsiveLayout();
+        UpdateResponsiveLayout();
     }
 
     protected override async void OnAppearing()
@@ -40,12 +42,60 @@ public partial class MainPage : ContentPage
     private async void OnPackingClicked(object? sender, EventArgs e) =>
         await Shell.Current.GoToAsync("//workstations/packing-workstation-section/packing-workstation");
 
+    private void UpdateResponsiveLayout()
+    {
+        if (Width <= 0) return;
+
+        var kpiColumns = Width < 720 ? 1 : Width < 1120 ? 2 : 4;
+        KpiGrid.ColumnDefinitions.Clear();
+        KpiGrid.RowDefinitions.Clear();
+        for (var column = 0; column < kpiColumns; column++)
+            KpiGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+
+        var kpiRows = (int)Math.Ceiling(KpiGrid.Children.Count / (double)kpiColumns);
+        for (var row = 0; row < kpiRows; row++)
+            KpiGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+        for (var index = 0; index < KpiGrid.Children.Count; index++)
+        {
+            Grid.SetRow(KpiGrid.Children[index], index / kpiColumns);
+            Grid.SetColumn(KpiGrid.Children[index], index % kpiColumns);
+        }
+
+        var twoPanels = Width >= 980;
+        RecentGrid.ColumnDefinitions.Clear();
+        RecentGrid.RowDefinitions.Clear();
+        if (twoPanels)
+        {
+            RecentGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1.55, GridUnitType.Star)));
+            RecentGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            RecentGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            Grid.SetRow(RecentGrid.Children[0], 0);
+            Grid.SetColumn(RecentGrid.Children[0], 0);
+            Grid.SetRow(RecentGrid.Children[1], 0);
+            Grid.SetColumn(RecentGrid.Children[1], 1);
+        }
+        else
+        {
+            RecentGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            RecentGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            RecentGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            Grid.SetRow(RecentGrid.Children[0], 0);
+            Grid.SetColumn(RecentGrid.Children[0], 0);
+            Grid.SetRow(RecentGrid.Children[1], 1);
+            Grid.SetColumn(RecentGrid.Children[1], 0);
+        }
+    }
+
     private async Task RefreshDashboardAsync()
     {
         if (_loading) return;
         _loading = true;
+        DashboardLoadingIndicator.IsVisible = true;
+        DashboardLoadingIndicator.IsRunning = true;
+        RefreshButton.IsEnabled = false;
         FeedbackLabel.Text = "Pobieranie danych z API...";
-        FeedbackLabel.TextColor = Color.FromArgb("#94A3B8");
+        FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppMuted");
 
         try
         {
@@ -65,195 +115,71 @@ public partial class MainPage : ContentPage
             ActiveProductsLabel.Text = "Aktywne: " + NativeJson.GetText(summary, "activeProductCount");
             OrderValueLabel.Text = NativeJson.FormatMoney(NativeJson.GetText(summary, "orderValueTotal"));
 
-            RenderRecentOrders(summary["recentOrders"] as JsonArray);
-            RenderRecentCustomers(summary["recentCustomers"] as JsonArray);
+            BindRecentOrders(summary["recentOrders"] as JsonArray);
+            BindRecentCustomers(summary["recentCustomers"] as JsonArray);
 
             FeedbackLabel.Text = "Dane pobrane z ParcelFlow API · " + DateTime.Now.ToString("HH:mm");
-            FeedbackLabel.TextColor = Color.FromArgb("#4ADE80");
+            FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppSuccess");
         }
         catch (Exception exception)
         {
             FeedbackLabel.Text = "Nie udało się pobrać pulpitu: " + exception.GetBaseException().Message;
-            FeedbackLabel.TextColor = Color.FromArgb("#FCA5A5");
+            FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppDanger");
         }
         finally
         {
             _loading = false;
+            DashboardLoadingIndicator.IsRunning = false;
+            DashboardLoadingIndicator.IsVisible = false;
+            RefreshButton.IsEnabled = true;
         }
     }
 
-    private void RenderRecentOrders(JsonArray? orders)
+    private void BindRecentOrders(JsonArray? orders)
     {
-        RecentOrdersLayout.Children.Clear();
-        if (orders is null || orders.Count == 0)
+        var rows = orders?.OfType<JsonObject>().Select(order => new DashboardOrderRow
         {
-            RecentOrdersLayout.Children.Add(EmptyLabel("Brak zamówień."));
-            return;
-        }
+            OrderNumber = NativeJson.GetText(order, "orderNumber"),
+            CustomerAndDate = NativeJson.GetText(order, "customerName") + " · " +
+                              NativeJson.FormatDate(NativeJson.GetText(order, "orderedAtUtc")),
+            Status = NativeStatusLabel.Translate(NativeJson.GetText(order, "status", string.Empty)),
+            Amount = NativeJson.FormatMoney(NativeJson.GetText(order, "totalAmount")),
+        }).ToArray() ?? [];
 
-        foreach (var order in orders.OfType<JsonObject>())
-        {
-            var number = NativeJson.GetText(order, "orderNumber");
-            var statusText = NativeJson.GetText(order, "status", string.Empty);
-            var (statusBackground, statusForeground) = GetStatusColors(statusText);
-
-            var main = new VerticalStackLayout
-            {
-                Spacing = 4,
-                VerticalOptions = LayoutOptions.Center,
-                Children =
-                {
-                    new Label
-                    {
-                        Text = number,
-                        FontAttributes = FontAttributes.Bold,
-                        FontSize = 13,
-                        TextColor = Colors.White,
-                    },
-                    new Label
-                    {
-                        Text = NativeJson.GetText(order, "customerName") + "  ·  " +
-                            NativeJson.FormatDate(NativeJson.GetText(order, "orderedAtUtc")),
-                        FontSize = 11,
-                        TextColor = Color.FromArgb("#91A3BC"),
-                    },
-                },
-            };
-
-            var status = new Label
-            {
-                Text = NativeStatusLabel.Translate(statusText),
-                FontSize = 10,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = statusForeground,
-            };
-            var statusPill = new Border
-            {
-                Padding = new Thickness(8, 4),
-                BackgroundColor = statusBackground,
-                Stroke = Colors.Transparent,
-                StrokeShape = new RoundRectangle { CornerRadius = 20 },
-                Content = status,
-                HorizontalOptions = LayoutOptions.End,
-            };
-            var side = new VerticalStackLayout
-            {
-                Spacing = 5,
-                HorizontalOptions = LayoutOptions.End,
-                VerticalOptions = LayoutOptions.Center,
-                Children =
-                {
-                    statusPill,
-                    new Label
-                    {
-                        Text = NativeJson.FormatMoney(NativeJson.GetText(order, "totalAmount")),
-                        FontSize = 12,
-                        FontAttributes = FontAttributes.Bold,
-                        TextColor = Colors.White,
-                        HorizontalTextAlignment = TextAlignment.End,
-                    },
-                },
-            };
-
-            var line = new Grid
-            {
-                Padding = new Thickness(0, 10),
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-                ColumnSpacing = 12,
-                Children = { main, side },
-            };
-            Grid.SetColumn(side, 1);
-            RecentOrdersLayout.Children.Add(line);
-            RecentOrdersLayout.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#24364D") });
-        }
+        BindableLayout.SetItemsSource(RecentOrdersLayout, rows);
     }
 
-    private void RenderRecentCustomers(JsonArray? customers)
+    private void BindRecentCustomers(JsonArray? customers)
     {
-        RecentCustomersLayout.Children.Clear();
-        if (customers is null || customers.Count == 0)
-        {
-            RecentCustomersLayout.Children.Add(EmptyLabel("Brak klientów."));
-            return;
-        }
-
-        foreach (var customer in customers.OfType<JsonObject>())
+        var rows = customers?.OfType<JsonObject>().Select(customer =>
         {
             var name = NativeJson.GetText(customer, "name");
-            var initial = string.IsNullOrWhiteSpace(name) || name == "—"
-                ? "?"
-                : name[..1].ToUpperInvariant();
             var active = NativeJson.GetText(customer, "isActive", "false") == "true";
-            var details = new VerticalStackLayout
+            return new DashboardCustomerRow
             {
-                Spacing = 3,
-                VerticalOptions = LayoutOptions.Center,
-                Children =
-                {
-                    new Label
-                    {
-                        Text = name,
-                        FontAttributes = FontAttributes.Bold,
-                        FontSize = 12,
-                        TextColor = Colors.White,
-                        LineBreakMode = LineBreakMode.TailTruncation,
-                    },
-                    new Label
-                    {
-                        Text = NativeJson.GetText(customer, "code") + "  ·  " + (active ? "Aktywny" : "Nieaktywny"),
-                        FontSize = 10,
-                        TextColor = active ? Color.FromArgb("#6EE7B7") : Color.FromArgb("#94A3B8"),
-                    },
-                },
+                Name = name,
+                Code = NativeJson.GetText(customer, "code"),
+                Initial = string.IsNullOrWhiteSpace(name) || name == "—" ? "?" : name[..1].ToUpperInvariant(),
+                Status = active ? "Aktywny" : "Nieaktywny",
             };
-            var avatar = new Border
-            {
-                WidthRequest = 34,
-                HeightRequest = 34,
-                Padding = 0,
-                BackgroundColor = Color.FromArgb("#163D3A"),
-                Stroke = Color.FromArgb("#27675C"),
-                StrokeShape = new RoundRectangle { CornerRadius = 10 },
-                Content = new Label
-                {
-                    Text = initial,
-                    FontAttributes = FontAttributes.Bold,
-                    FontSize = 13,
-                    TextColor = Color.FromArgb("#6EE7B7"),
-                    HorizontalTextAlignment = TextAlignment.Center,
-                    VerticalTextAlignment = TextAlignment.Center,
-                },
-            };
-            var line = new Grid
-            {
-                Padding = new Thickness(0, 9),
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
-                ColumnSpacing = 10,
-                Children = { avatar, details },
-            };
-            Grid.SetColumn(details, 1);
-            RecentCustomersLayout.Children.Add(line);
-            RecentCustomersLayout.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#24364D") });
-        }
+        }).ToArray() ?? [];
+
+        BindableLayout.SetItemsSource(RecentCustomersLayout, rows);
     }
+}
 
-    private static (Color Background, Color Foreground) GetStatusColors(string status) =>
-        status switch
-        {
-            "Received" or "Packed" or "Delivered" or "Resolved" =>
-                (Color.FromArgb("#153C34"), Color.FromArgb("#6EE7B7")),
-            "Packing" or "InTransit" or "HandedOver" or "InProgress" =>
-                (Color.FromArgb("#183453"), Color.FromArgb("#93C5FD")),
-            "Returned" or "Faulted" =>
-                (Color.FromArgb("#3A2028"), Color.FromArgb("#FCA5A5")),
-            _ => (Color.FromArgb("#273448"), Color.FromArgb("#CBD5E1")),
-        };
+public sealed class DashboardOrderRow
+{
+    public string OrderNumber { get; init; } = string.Empty;
+    public string CustomerAndDate { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string Amount { get; init; } = string.Empty;
+}
 
-    private static Label EmptyLabel(string text) => new()
-    {
-        Text = text,
-        FontSize = 12,
-        TextColor = Color.FromArgb("#91A3BC"),
-        Padding = new Thickness(0, 8),
-    };
+public sealed class DashboardCustomerRow
+{
+    public string Name { get; init; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
+    public string Initial { get; init; } = "?";
+    public string Status { get; init; } = string.Empty;
 }
