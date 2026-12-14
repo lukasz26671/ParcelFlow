@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.Extensions.DependencyInjection;
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Domain.Entities.Auditing;
 using ParcelFlow.Domain.Entities.Catalog;
@@ -34,6 +35,7 @@ public sealed class ParcelFlowDbContext : DbContext, IParcelFlowDbContext
     {
     }
 
+    [ActivatorUtilitiesConstructor]
     public ParcelFlowDbContext(
         DbContextOptions<ParcelFlowDbContext> options,
         ICurrentUser currentUser)
