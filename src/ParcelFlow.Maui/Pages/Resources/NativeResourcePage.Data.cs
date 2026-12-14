@@ -20,6 +20,12 @@ public partial class NativeResourcePage
 
         _loading = true;
         _feedback.Text = "Pobieranie danych z API...";
+        _feedback.TextColor = Color.FromArgb("#94A3B8");
+        LoadingIndicator.IsVisible = true;
+        LoadingIndicator.IsRunning = true;
+        RefreshButton.IsEnabled = false;
+        ResourceCollection.SelectedItem = null;
+        SelectionHint.IsVisible = true;
         try
         {
             var path = _definition.Endpoint;
@@ -59,6 +65,9 @@ public partial class NativeResourcePage
         finally
         {
             _loading = false;
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
+            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -87,6 +96,7 @@ public partial class NativeResourcePage
             Status = NativeStatusLabel.Translate(status),
             Meta = meta,
             Data = (JsonObject)item.DeepClone(),
+            IconGlyph = NativeIcons.Glyph(NativeIcons.ForRoute(_kind)),
         };
     }
 
@@ -109,8 +119,11 @@ public partial class NativeResourcePage
     {
         if (e.CurrentSelection.FirstOrDefault() is not NativeListRow row)
         {
+            SelectionHint.IsVisible = true;
             return;
         }
+
+        SelectionHint.IsVisible = false;
 
         _detail.Clear();
         _detailActions.Clear();

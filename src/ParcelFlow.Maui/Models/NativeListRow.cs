@@ -9,5 +9,6 @@ public sealed class NativeListRow
     public string Subtitle { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
     public string Meta { get; init; } = string.Empty;
+    public string IconGlyph { get; init; } = NativeIcons.Glyph("work");
     public JsonObject Data { get; init; } = [];
 }
