@@ -5,7 +5,11 @@ on:
   push:
     paths:
       - 'src/ParcelFlow.Maui/**'
+      - 'src/ParcelFlow.Api/**'
       - 'src/ParcelFlow.Domain/**'
+      - 'src/ParcelFlow.Application/**'
+      - 'src/ParcelFlow.Infrastructure/**'
+      - 'tests/ParcelFlow.UnitTests/**'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'global.json'
@@ -13,7 +17,11 @@ on:
   pull_request:
     paths:
       - 'src/ParcelFlow.Maui/**'
+      - 'src/ParcelFlow.Api/**'
       - 'src/ParcelFlow.Domain/**'
+      - 'src/ParcelFlow.Application/**'
+      - 'src/ParcelFlow.Infrastructure/**'
+      - 'tests/ParcelFlow.UnitTests/**'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'global.json'
@@ -28,9 +36,9 @@ concurrency:
 
 jobs:
   build-windows:
-    name: Build native Windows client
+    name: Build native Windows client and API
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -49,6 +57,9 @@ jobs:
 
       - name: Build native Windows client
         run: dotnet build src/ParcelFlow.Maui/ParcelFlow.Maui.csproj --configuration Release --no-restore --framework net11.0-windows10.0.19041.0
+
+      - name: Build API
+        run: dotnet build src/ParcelFlow.Api/ParcelFlow.Api.csproj --configuration Release
 
       - name: Run unit tests
         run: dotnet test tests/ParcelFlow.UnitTests/ParcelFlow.UnitTests.csproj --configuration Release
