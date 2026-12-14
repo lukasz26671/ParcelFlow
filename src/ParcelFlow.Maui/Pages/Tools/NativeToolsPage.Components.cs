@@ -91,98 +91,23 @@ public abstract partial class NativeToolsPage
     protected void AddText(string text, bool isWarning)
     {
         FlushMetricGrid();
-        var message = new Label
-        {
-            Text = text,
-            FontSize = 12,
-            LineBreakMode = LineBreakMode.WordWrap,
-        };
-        message.SetDynamicResource(Label.TextColorProperty, isWarning ? "AppDanger" : "AppAccentText");
-
-        var card = new Border
-        {
-            Padding = new Thickness(12, 10),
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = message,
-        };
-        card.SetDynamicResource(VisualElement.BackgroundColorProperty, isWarning ? "AppDangerSurface" : "AppInfoSurface");
-        card.SetDynamicResource(Border.StrokeProperty, isWarning ? "AppDangerBorder" : "AppInfoBorder");
-        _body.Add(card);
+        _body.Add(new NativeNotice(text, isWarning));
     }
 
     protected void AddStaticRow(string title, string subtitle, string meta, string? iconKey = null)
     {
         FlushMetricGrid();
-        var textStack = new VerticalStackLayout
-        {
-            Spacing = 3,
-            Children =
-            {
-                ThemeLabel(title, 13, true, "AppText"),
-                ThemeLabel(subtitle, 11, false, "AppMuted"),
-                ThemeLabel(meta, 10, false, "AppAccent"),
-            },
-        };
-        var grid = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
-            ColumnSpacing = 11,
-            Children = { NativeIcons.Badge(iconKey ?? NativeIcons.ForRoute(_mode), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 17, 10), textStack },
-        };
-        Grid.SetColumn(textStack, 1);
-        var card = new Border
-        {
-            Padding = 12,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = grid,
-        };
-        card.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurface");
-        card.SetDynamicResource(Border.StrokeProperty, "AppBorder");
-        _body.Add(card);
+        _body.Add(new NativeDataCard(title, subtitle, meta, iconKey ?? NativeIcons.ForRoute(_mode)));
     }
 
     protected void AddRowCard(string title, string subtitle, string meta, Func<Task> onClick, string? iconKey = null)
     {
         FlushMetricGrid();
-        var textStack = new VerticalStackLayout
+        var card = new NativeDataCard(title, subtitle, meta, iconKey ?? NativeIcons.ForRoute(_mode), isInteractive: true);
+        card.Clicked += async (_, _) =>
         {
-            Spacing = 4,
-            VerticalOptions = LayoutOptions.Center,
-            Children =
-            {
-                ThemeLabel(title, 14, true, "AppText"),
-                ThemeLabel(subtitle, 11, false, "AppMuted", LineBreakMode.WordWrap),
-                ThemeLabel(meta, 10, true, "AppAccent"),
-            },
-        };
-        var arrow = NativeIcons.Label("arrow", Color.FromArgb("#6684A8"), 15);
-        var grid = new Grid
-        {
-            Padding = Preferences.Default.Get("ParcelFlow.Density", "comfortable") == "compact"
-                ? new Thickness(10, 8)
-                : new Thickness(13),
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-            ColumnSpacing = 12,
-            Children =
-            {
-                NativeIcons.Badge(iconKey ?? NativeIcons.ForRoute(_mode), Color.FromArgb("#8CC4FF"), Color.FromArgb("#172F4C"), 19, 12),
-                textStack,
-                arrow,
-            },
-        };
-        Grid.SetColumn(textStack, 1);
-        Grid.SetColumn(arrow, 2);
-
-        var card = new Border
-        {
-            StrokeShape = new RoundRectangle { CornerRadius = 11 },
-            Content = grid,
-        };
-        card.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurface");
-        card.SetDynamicResource(Border.StrokeProperty, "AppBorder");
-        var tap = new TapGestureRecognizer();
-        tap.Tapped += async (_, _) =>
-        {
+            if (!card.IsEnabled) return;
+            card.IsEnabled = false;
             try
             {
                 await onClick();
@@ -191,20 +116,11 @@ public abstract partial class NativeToolsPage
             {
                 await DisplayAlert("Operacja nieudana", exception.GetBaseException().Message, "OK");
             }
+            finally
+            {
+                card.IsEnabled = true;
+            }
         };
-        card.GestureRecognizers.Add(tap);
-        var pointer = new PointerGestureRecognizer();
-        pointer.PointerEntered += (_, _) =>
-        {
-            card.BackgroundColor = ThemeColor("AppSelection");
-            card.Stroke = ThemeColor("AppAccent");
-        };
-        pointer.PointerExited += (_, _) =>
-        {
-            card.BackgroundColor = ThemeColor("AppSurface");
-            card.Stroke = ThemeColor("AppBorder");
-        };
-        card.GestureRecognizers.Add(pointer);
         _body.Add(card);
     }
 
@@ -240,16 +156,7 @@ public abstract partial class NativeToolsPage
     protected void AddLabeledControl(string label, View control)
     {
         FlushMetricGrid();
-        var caption = ThemeLabel(label, 11, true, "AppText");
-        var card = new Border
-        {
-            Padding = 12,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = new VerticalStackLayout { Spacing = 7, Children = { caption, control } },
-        };
-        card.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppSurface");
-        card.SetDynamicResource(Border.StrokeProperty, "AppBorder");
-        _body.Add(card);
+        _body.Add(new NativeLabeledControl(label, control));
     }
 
     private static string TitleFor(string mode) => mode switch

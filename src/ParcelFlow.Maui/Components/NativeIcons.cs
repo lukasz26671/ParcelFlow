@@ -27,6 +27,7 @@ public static class NativeIcons
             ["system"] = "\uE9CE",
             ["settings"] = "\uE713",
             ["search"] = "\uE721",
+            ["info"] = "\uE946",
             ["refresh"] = "\uE72C",
             ["add"] = "\uE710",
             ["arrow"] = "\uE76C",

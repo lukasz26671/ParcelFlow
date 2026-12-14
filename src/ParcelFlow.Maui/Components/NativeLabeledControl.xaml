@@ -13,7 +13,7 @@
                    FontSize="11"
                    FontAttributes="Bold"
                    TextColor="{DynamicResource AppText}" />
-            <ContentPresenter Content="{Binding FieldContent, Source={x:Reference Root}}" />
+            <ContentView Content="{Binding FieldContent, Source={x:Reference Root}}" />
         </VerticalStackLayout>
     </Border>
 </ContentView>
