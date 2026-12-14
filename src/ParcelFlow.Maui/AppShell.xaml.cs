@@ -80,7 +80,7 @@ public partial class AppShell : Shell
         AddGroup("Stanowiska", "workstations",
         [
             new("work", "Obszar pracy", "/work", "work", () => new WorkspacesPage(_api, _session)),
-            new("packing-workstation", "Stanowisko pakowania", "/work/packing", "packing", () => new NativeToolsPage("packing-workstation", _api, _session)),
+            new("packing-workstation", "Stanowisko pakowania", "/work/packing", "packing", () => new PackingWorkstationPage(_api, _session)),
             new("sorting-workstation", "Stanowisko sortowania", "/work/sorting", "conveyors", () => new SortingWorkstationPage(_api, _session)),
             new("shipping-workstation", "Stanowisko wysyłek", "/work/shipping", "shipments", () => new ShippingWorkstationPage(_api, _session)),
             new("supervisor", "Nadzór", "/work/supervisor", "supervisor", () => new SupervisorPage(_api, _session)),
