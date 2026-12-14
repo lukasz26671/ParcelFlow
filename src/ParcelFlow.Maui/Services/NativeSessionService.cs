@@ -54,23 +54,28 @@ public sealed class NativeSessionService(ParcelFlowApiClient api)
             return false;
         }
 
-        var permissions = Current.Permissions;
+        var permissionSet = new HashSet<string>(Current.Permissions, StringComparer.OrdinalIgnoreCase);
         var required = path switch
         {
             "/" or "/orders" or "/customers" or "/products" => new[] { "Orders.Read" },
             "/packages" => new[] { "Packages.Read" },
-            "/packing" or "/work/packing" => new[] { "Packages.Pack" },
+            "/packing" or "/work/packing" => new[] { "Orders.Read", "Packages.Pack" },
             "/work/sorting" or "/conveyors" => new[] { "Sortation.Read" },
-            "/work/shipping" or "/shipments" => new[] { "Shipments.Read" },
+            "/work/shipping" => new[] { "Shipments.Create" },
+            "/shipments" => new[] { "Shipments.Read" },
             "/work/shipping-simulator" => new[] { "Shipments.Simulate" },
             "/exceptions" => new[] { "Incidents.Read" },
             "/reports" => new[] { "Reports.Read" },
             "/system" => new[] { "System.Read" },
-            "/work/supervisor" => new[] { "Reports.Read", "Incidents.Resolve" },
+            "/work/supervisor" => new[] { "Orders.Read", "Incidents.Read", "Shipments.Read", "Sortation.Read" },
             _ => Array.Empty<string>(),
         };
 
-        return required.Length == 0 ||
-            required.All(permission => permissions.Contains(permission, StringComparer.OrdinalIgnoreCase));
+        if (!required.All(permissionSet.Contains))
+            return false;
+
+        return path != "/work/supervisor" ||
+            permissionSet.Contains("Packages.Read") ||
+            permissionSet.Contains("Shipments.Create");
     }
 }
