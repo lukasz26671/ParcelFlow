@@ -257,4 +257,3 @@ public partial class NativeToolsPage
         _ => string.Empty,
     };
 }
-}
