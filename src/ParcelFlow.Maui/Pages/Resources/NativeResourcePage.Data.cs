@@ -255,4 +255,18 @@ public partial class NativeResourcePage
                 ? NativeJson.FormatMoney(text)
                 : text;
     }
+
+    private static string FormatPropertyName(string name)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
+        return text switch
+        {
+            "Created At Utc" => "Data utworzenia",
+            "Ordered At Utc" => "Data zamówienia",
+            "Packed At Utc" => "Data pakowania",
+            "Shipped At Utc" => "Data wysyłki",
+            "Delivered At Utc" => "Data dostarczenia",
+            _ => text,
+        };
+    }
 }
