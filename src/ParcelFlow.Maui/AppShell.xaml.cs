@@ -67,31 +67,31 @@ public partial class AppShell : Shell
         AddGroup("Operacje", "operations",
         [
             new("dashboard", "Pulpit", "/", "dashboard", () => new MainPage(_api, _session)),
-            new("orders", "Zamówienia", "/orders", "orders", () => new NativeResourcePage("orders", _api, _session)),
-            new("customers", "Klienci", "/customers", "customers", () => new NativeResourcePage("customers", _api, _session)),
-            new("products", "Produkty", "/products", "products", () => new NativeResourcePage("products", _api, _session)),
-            new("packages", "Paczki", "/packages", "packages", () => new NativeResourcePage("packages", _api, _session)),
-            new("packing", "Pakowanie", "/packing", "packing", () => new NativeToolsPage("packing-workstation", _api, _session)),
-            new("shipments", "Wysyłki", "/shipments", "shipments", () => new NativeResourcePage("shipments", _api, _session)),
-            new("exceptions", "Incydenty", "/exceptions", "exceptions", () => new NativeResourcePage("exceptions", _api, _session)),
-            new("conveyors", "Sortownia", "/conveyors", "conveyors", () => new NativeResourcePage("conveyors", _api, _session)),
+            new("orders", "Zamówienia", "/orders", "orders", () => new OrdersPage(_api, _session)),
+            new("customers", "Klienci", "/customers", "customers", () => new CustomersPage(_api, _session)),
+            new("products", "Produkty", "/products", "products", () => new ProductsPage(_api, _session)),
+            new("packages", "Paczki", "/packages", "packages", () => new PackagesPage(_api, _session)),
+            new("packing", "Pakowanie", "/packing", "packing", () => new PackingWorkstationPage(_api, _session)),
+            new("shipments", "Wysyłki", "/shipments", "shipments", () => new ShipmentsPage(_api, _session)),
+            new("exceptions", "Incydenty", "/exceptions", "exceptions", () => new ExceptionsPage(_api, _session)),
+            new("conveyors", "Sortownia", "/conveyors", "conveyors", () => new ConveyorsPage(_api, _session)),
         ], checkPermissions);
 
         AddGroup("Stanowiska", "workstations",
         [
-            new("work", "Obszar pracy", "/work", "work", () => new NativeToolsPage("work", _api, _session)),
+            new("work", "Obszar pracy", "/work", "work", () => new WorkspacesPage(_api, _session)),
             new("packing-workstation", "Stanowisko pakowania", "/work/packing", "packing", () => new NativeToolsPage("packing-workstation", _api, _session)),
-            new("sorting-workstation", "Stanowisko sortowania", "/work/sorting", "conveyors", () => new NativeToolsPage("sorting-workstation", _api, _session)),
-            new("shipping-workstation", "Stanowisko wysyłek", "/work/shipping", "shipments", () => new NativeToolsPage("shipping-workstation", _api, _session)),
-            new("supervisor", "Nadzór", "/work/supervisor", "supervisor", () => new NativeToolsPage("supervisor", _api, _session)),
-            new("simulator", "Symulator wysyłek", "/work/shipping-simulator", "simulator", () => new NativeToolsPage("simulator", _api, _session)),
+            new("sorting-workstation", "Stanowisko sortowania", "/work/sorting", "conveyors", () => new SortingWorkstationPage(_api, _session)),
+            new("shipping-workstation", "Stanowisko wysyłek", "/work/shipping", "shipments", () => new ShippingWorkstationPage(_api, _session)),
+            new("supervisor", "Nadzór", "/work/supervisor", "supervisor", () => new SupervisorPage(_api, _session)),
+            new("simulator", "Symulator wysyłek", "/work/shipping-simulator", "simulator", () => new ShipmentSimulatorPage(_api, _session)),
         ], checkPermissions);
 
         AddGroup("Narzędzia", "tools",
         [
-            new("reports", "Raporty", "/reports", "reports", () => new NativeToolsPage("reports", _api, _session)),
-            new("system", "System", "/system", "system", () => new NativeToolsPage("system", _api, _session)),
-            new("settings", "Ustawienia", "/settings", "settings", () => new NativeToolsPage("settings", _api, _session)),
+            new("reports", "Raporty", "/reports", "reports", () => new ReportsPage(_api, _session)),
+            new("system", "System", "/system", "system", () => new SystemStatusPage(_api, _session)),
+            new("settings", "Ustawienia", "/settings", "settings", () => new SettingsPage(_api, _session)),
         ], checkPermissions);
     }
 
