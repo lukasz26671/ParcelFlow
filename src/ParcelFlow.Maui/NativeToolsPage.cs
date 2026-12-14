@@ -4,6 +4,8 @@ using Microsoft.Maui.Storage;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls.Shapes;
+using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
@@ -453,8 +455,8 @@ public sealed class NativeToolsPage : ContentPage
         }
 
         _body.Children.Clear();
-        var from = _fromDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var to = _toDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var from = _fromDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = _toDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         AddSection("Raport realizacji", from + " – " + to);
         var fulfillment = await _api.GetAsync("/api/reports/fulfillment?from=" + from + "&to=" + to) as JsonObject
             ?? throw new InvalidOperationException("Brak raportu realizacji.");
@@ -518,8 +520,8 @@ public sealed class NativeToolsPage : ContentPage
     private async Task DownloadFulfillmentCsvAsync()
     {
         if (_fromDate is null || _toDate is null) return;
-        var from = _fromDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var to = _toDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var from = _fromDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = _toDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var bytes = await _api.DownloadAsync("/api/reports/fulfillment/export.csv?from=" + from + "&to=" + to);
         var path = Path.Combine(FileSystem.CacheDirectory, "parcelflow-fulfillment-" + from + "-" + to + ".csv");
         await File.WriteAllBytesAsync(path, bytes);
@@ -612,7 +614,7 @@ public sealed class NativeToolsPage : ContentPage
                 _personaPicker = new Picker
                 {
                     Title = "Persona",
-                    ItemsSource = _personas,
+                    ItemsSource = _personas.ToList(),
                     ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName)),
                     SelectedItem = _personas.FirstOrDefault(x => x.Key == currentKey) ?? _personas[0],
                     TextColor = Colors.White,
@@ -622,7 +624,7 @@ public sealed class NativeToolsPage : ContentPage
                 _impersonationPicker = new Picker
                 {
                     Title = "Impersonacja",
-                    ItemsSource = _personas,
+                    ItemsSource = _personas.ToList(),
                     ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName)),
                     SelectedItem = _personas.FirstOrDefault(x =>
                         x.Key == Preferences.Default.Get(ParcelFlowApiClient.ImpersonationPreferenceKey, string.Empty)),
@@ -822,7 +824,6 @@ public sealed class NativeToolsPage : ContentPage
             Text = title + Environment.NewLine + subtitle + Environment.NewLine + meta,
             FontSize = 12,
             HorizontalOptions = LayoutOptions.Fill,
-            HorizontalTextAlignment = TextAlignment.Start,
             BackgroundColor = Color.FromArgb("#111C2D"),
             BorderColor = Color.FromArgb("#263449"),
             BorderWidth = 1,

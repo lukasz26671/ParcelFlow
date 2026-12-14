@@ -36,4 +36,8 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
+    </ItemGroup>
+
 </Project>
