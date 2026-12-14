@@ -366,21 +366,42 @@ public partial class NativeResourcePage
         values.TryGetValue(key, out var value) && value is int amount ? amount : null;
 
     private async Task<string?> ChooseIdAsync(
-        JsonArray options, string title, Func<JsonObject, string> label)
+        JsonArray options,
+        string title,
+        Func<JsonObject, string> label)
     {
-        var map = options.OfType<JsonObject>()
-            .Select(obj => (Id: NativeJson.GetText(obj, "id", string.Empty), Label: label(obj)))
+        var mapped = options.OfType<JsonObject>()
+            .Select(obj => new NativeFormOption
+            {
+                Id = NativeJson.GetText(obj, "id", string.Empty),
+                Label = label(obj),
+            })
             .Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToArray();
 
-        if (map.Length == 0)
+        if (mapped.Length == 0)
         {
             await DisplayAlert(title, "API nie zwróciło dostępnych pozycji.", "OK");
             return null;
         }
 
-        var selected = await DisplayActionSheet(title, "Anuluj", null, map.Select(item => item.Label).ToArray());
-        if (string.IsNullOrWhiteSpace(selected) || selected == "Anuluj") return null;
-        return map.FirstOrDefault(item => item.Label == selected).Id;
+        var field = new NativeFormField
+        {
+            Key = "selectedId",
+            Label = title,
+            Kind = NativeFormFieldKind.Choice,
+            Options = mapped,
+            IsRequired = true,
+        };
+        var result = await NativeEntityFormPage.ShowAsync(
+            this,
+            title,
+            "Wybierz pozycję z danych dostępnych w ParcelFlow API.",
+            "search",
+            [field],
+            "Wybierz");
+
+        return result?.GetValueOrDefault("selectedId") as string;
     }
+
 }
