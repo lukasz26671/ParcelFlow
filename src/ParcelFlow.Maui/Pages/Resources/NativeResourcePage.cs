@@ -14,7 +14,7 @@ public partial class NativeResourcePage : ContentPage
     private readonly ParcelFlowApiClient _api;
     private readonly NativeSessionService? _session;
     private readonly string _kind;
-    private readonly ResourceDefinition _definition;
+    private readonly NativeResourceDefinition _definition;
     private readonly SearchBar _searchBar = new() { Placeholder = "Szukaj w rejestrze..." };
     private readonly CollectionView _collection = new() { SelectionMode = SelectionMode.Single };
     private readonly Label _feedback = new() { FontSize = 12, TextColor = Color.FromArgb("#94A3B8") };
@@ -29,7 +29,7 @@ public partial class NativeResourcePage : ContentPage
         _kind = kind;
         _api = api;
         _session = session;
-        _definition = ResourceDefinition.For(kind);
+        _definition = NativeResourceDefinition.For(kind);
         Title = _definition.Title;
         BackgroundColor = Color.FromArgb("#0B1220");
         BuildLayout();
