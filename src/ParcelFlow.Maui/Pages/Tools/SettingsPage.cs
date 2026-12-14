@@ -135,14 +135,9 @@ public sealed class SettingsPage : NativeToolsPage
         Preferences.Default.Set("ParcelFlow.Density", _densityPicker?.SelectedIndex == 1 ? "compact" : "comfortable");
         Preferences.Default.Set("ParcelFlow.ShowErrorCodes", _showCodesSwitch?.IsToggled ?? false);
 
-        if (Application.Current is not null)
+        if (Application.Current is App app)
         {
-            Application.Current.UserAppTheme = theme switch
-            {
-                "light" => AppTheme.Light,
-                "dark" => AppTheme.Dark,
-                _ => AppTheme.Unspecified,
-            };
+            app.SetTheme(theme);
         }
 
         var canManageUsers = _session.Current?.Permissions.Contains(

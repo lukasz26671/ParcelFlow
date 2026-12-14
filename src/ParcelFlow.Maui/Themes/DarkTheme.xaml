@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary
+    x:Class="ParcelFlow.Maui.DarkTheme"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <Color x:Key="AppBackground">#0B1220</Color>
+    <Color x:Key="AppSurface">#111C2D</Color>
+    <Color x:Key="AppSurfaceRaised">#17253A</Color>
+    <Color x:Key="AppBorder">#273B55</Color>
+    <Color x:Key="AppText">#F8FAFC</Color>
+    <Color x:Key="AppMuted">#94A3B8</Color>
+    <Color x:Key="AppAccent">#60A5FA</Color>
+    <Color x:Key="AppSuccess">#34D399</Color>
+    <Color x:Key="AppWarning">#FBBF24</Color>
+    <Color x:Key="AppDanger">#F87171</Color>
+    <Color x:Key="AppInputSurface">#17253A</Color>
+    <Color x:Key="AppInputBorder">#30445F</Color>
+    <Color x:Key="AppSelection">#193552</Color>
+    <Color x:Key="AppButtonBackground">#1A2A40</Color>
+    <Color x:Key="AppButtonText">#F8FAFC</Color>
+    <Color x:Key="AppInfoSurface">#13263B</Color>
+    <Color x:Key="AppInfoBorder">#25486E</Color>
+    <Color x:Key="AppDangerSurface">#321D2B</Color>
+    <Color x:Key="AppDangerBorder">#77404D</Color>
+    <Color x:Key="AppStatusSuccessBackground">#153C34</Color>
+    <Color x:Key="AppStatusSuccessBorder">#27675C</Color>
+    <Color x:Key="AppStatusSuccessText">#6EE7B7</Color>
+    <Color x:Key="AppStatusDangerBackground">#3A2028</Color>
+    <Color x:Key="AppStatusDangerBorder">#77404D</Color>
+    <Color x:Key="AppStatusDangerText">#FCA5A5</Color>
+    <Color x:Key="AppStatusWarningBackground">#3B2E19</Color>
+    <Color x:Key="AppStatusWarningBorder">#765B2B</Color>
+    <Color x:Key="AppStatusWarningText">#FCD34D</Color>
+    <Color x:Key="AppStatusInfoBackground">#183453</Color>
+    <Color x:Key="AppStatusInfoBorder">#25486E</Color>
+    <Color x:Key="AppStatusInfoText">#93C5FD</Color>
+    <Color x:Key="AppStatusNeutralBackground">#273448</Color>
+    <Color x:Key="AppStatusNeutralBorder">#3B4D65</Color>
+    <Color x:Key="AppStatusNeutralText">#CBD5E1</Color>
+</ResourceDictionary>

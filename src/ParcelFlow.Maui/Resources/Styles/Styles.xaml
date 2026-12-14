@@ -2,17 +2,17 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
     <Style TargetType="ContentPage">
-        <Setter Property="BackgroundColor" Value="{StaticResource AppBackground}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AppBackground}" />
     </Style>
 
     <Style TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource AppText}" />
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="13" />
     </Style>
 
     <Style TargetType="Button">
-        <Setter Property="TextColor" Value="White" />
+        <Setter Property="TextColor" Value="{DynamicResource AppButtonText}" />
         <Setter Property="BackgroundColor" Value="#2563EB" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="13" />
@@ -46,17 +46,43 @@
         </Setter>
     </Style>
 
+    <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AppButtonBackground}" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BorderColor" Value="{DynamicResource AppInputBorder}" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinimumHeightRequest" Value="42" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+        <Setter Property="TextColor" Value="White" />
+        <Setter Property="BackgroundColor" Value="#2563EB" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="BorderColor" Value="#3B82F6" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinimumHeightRequest" Value="42" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
     <Style TargetType="Entry">
-        <Setter Property="TextColor" Value="{StaticResource AppText}" />
-        <Setter Property="PlaceholderColor" Value="#71839C" />
-        <Setter Property="BackgroundColor" Value="#17253A" />
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource AppMuted}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AppInputSurface}" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="MinimumHeightRequest" Value="42" />
     </Style>
 
     <Style TargetType="SearchBar">
-        <Setter Property="TextColor" Value="{StaticResource AppText}" />
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
         <Setter Property="PlaceholderColor" Value="#71839C" />
         <Setter Property="BackgroundColor" Value="#17253A" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
@@ -64,7 +90,7 @@
     </Style>
 
     <Style TargetType="Editor">
-        <Setter Property="TextColor" Value="{StaticResource AppText}" />
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
         <Setter Property="PlaceholderColor" Value="#71839C" />
         <Setter Property="BackgroundColor" Value="#17253A" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
@@ -72,8 +98,8 @@
     </Style>
 
     <Style TargetType="Picker">
-        <Setter Property="TextColor" Value="{StaticResource AppText}" />
-        <Setter Property="TitleColor" Value="{StaticResource AppMuted}" />
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
+        <Setter Property="TitleColor" Value="{DynamicResource AppMuted}" />
         <Setter Property="BackgroundColor" Value="#17253A" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="13" />
@@ -81,7 +107,7 @@
     </Style>
 
     <Style TargetType="DatePicker">
-        <Setter Property="TextColor" Value="{StaticResource AppText}" />
+        <Setter Property="TextColor" Value="{DynamicResource AppText}" />
         <Setter Property="BackgroundColor" Value="#17253A" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="13" />
@@ -94,7 +120,7 @@
     </Style>
 
     <Style TargetType="Border">
-        <Setter Property="Stroke" Value="{StaticResource AppBorder}" />
+        <Setter Property="Stroke" Value="{DynamicResource AppBorder}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape">
             <Setter.Value>
@@ -104,6 +130,6 @@
     </Style>
 
     <Style TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource AppAccent}" />
+        <Setter Property="Color" Value="{DynamicResource AppAccent}" />
     </Style>
 </ResourceDictionary>
