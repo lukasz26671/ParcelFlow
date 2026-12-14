@@ -14,12 +14,14 @@ public partial class NativeEntityFormPage : ContentPage
         string title,
         string subtitle,
         string iconKey,
-        IReadOnlyList<NativeFormField> fields)
+        IReadOnlyList<NativeFormField> fields,
+        string submitText)
     {
         InitializeComponent();
         Title = title;
         Fields = fields;
         PageHeader.SetContent("NOWY REKORD", title, subtitle, iconKey);
+        SubmitButton.Text = submitText;
         BindableLayout.SetItemsSource(FieldsHost, Fields);
         CancelButton.Clicked += OnCancelClicked;
         SubmitButton.Clicked += OnSubmitClicked;
@@ -31,9 +33,10 @@ public partial class NativeEntityFormPage : ContentPage
         string title,
         string subtitle,
         string iconKey,
-        IReadOnlyList<NativeFormField> fields)
+        IReadOnlyList<NativeFormField> fields,
+        string submitText = "Utwórz")
     {
-        var page = new NativeEntityFormPage(title, subtitle, iconKey, fields);
+        var page = new NativeEntityFormPage(title, subtitle, iconKey, fields, submitText);
         await owner.Navigation.PushModalAsync(new NavigationPage(page));
         return await page._completion.Task;
     }
@@ -49,7 +52,8 @@ public partial class NativeEntityFormPage : ContentPage
             field.Error = null;
             var rawValue = field.Value.Trim();
 
-            if (field.IsRequired && field.Kind is NativeFormFieldKind.Text or NativeFormFieldKind.Multiline &&
+            if (field.IsRequired &&
+                (field.Kind is NativeFormFieldKind.Text or NativeFormFieldKind.Multiline) &&
                 string.IsNullOrWhiteSpace(rawValue))
             {
                 field.Error = "To pole jest wymagane.";

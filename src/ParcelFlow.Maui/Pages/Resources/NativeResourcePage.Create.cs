@@ -1,250 +1,359 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
 public partial class NativeResourcePage
 {
+    private bool _creating;
+
     private async Task CreateAsync()
     {
+        if (_creating) return;
+        _creating = true;
         try
         {
-            switch (_kind)
+            var created = _kind switch
             {
-                case "customers":
-                    await CreateCustomerAsync();
-                    break;
-                case "products":
-                    await CreateProductAsync();
-                    break;
-                case "orders":
-                    await CreateOrderAsync();
-                    break;
-                case "packages":
-                    await CreatePackageAsync();
-                    break;
-                case "shipments":
-                    await CreateShipmentAsync();
-                    break;
-                case "exceptions":
-                    await CreateExceptionAsync();
-                    break;
-                default:
-                    return;
-            }
+                "customers" => await CreateCustomerAsync(),
+                "products" => await CreateProductAsync(),
+                "orders" => await CreateOrderAsync(),
+                "packages" => await CreatePackageAsync(),
+                "shipments" => await CreateShipmentAsync(),
+                "exceptions" => await CreateExceptionAsync(),
+                _ => false,
+            };
+            if (!created) return;
 
             await LoadAsync();
-            await DisplayAlert("Zapisano", "Operacja została wykonana przez ParcelFlow API.", "OK");
+            await DisplayAlert("Zapisano", "Rekord został utworzony przez ParcelFlow API.", "OK");
         }
         catch (Exception exception)
         {
             await DisplayAlert("Nie udało się zapisać", exception.GetBaseException().Message, "OK");
         }
-    }
-
-    private async Task CreateProductCategoryAsync()
-    {
-        var code = await PromptAsync("Nowa kategoria", "Kod", required: true);
-        if (code is null) return;
-        var name = await PromptAsync("Nowa kategoria", "Nazwa", required: true);
-        if (name is null) return;
-        var description = await PromptAsync("Nowa kategoria", "Opis (opcjonalnie)");
-        await _api.PostAsync("/api/product-categories", new { code, name, description });
-        await DisplayAlert("Kategoria", "Kategoria produktu została utworzona.", "OK");
-    }
-
-    private async Task CreateCustomerAsync()
-    {
-        var name = await PromptAsync("Nowy klient", "Nazwa firmy", required: true);
-        if (name is null) return;
-        var payload = new
+        finally
         {
-            code = await PromptAsync("Kod klienta", "Kod (opcjonalnie)"),
-            name,
-            email = await PromptAsync("E-mail", "E-mail (opcjonalnie)"),
-            phone = await PromptAsync("Telefon", "Telefon (opcjonalnie)"),
-            addressLine1 = await PromptAsync("Adres", "Ulica i numer"),
-            city = await PromptAsync("Miasto", "Miasto"),
-            postalCode = await PromptAsync("Kod pocztowy", "Kod pocztowy"),
-            country = await PromptAsync("Kraj", "Kraj", defaultValue: "Polska"),
-            isActive = true,
-        };
-        await _api.PostAsync("/api/customers", payload);
+            _creating = false;
+        }
     }
 
-    private async Task CreateProductAsync()
+    private async Task<bool> CreateProductCategoryAsync()
     {
-        var categories = await _api.GetArrayAsync("/api/lookups/product-categories");
-        var categoryId = await ChooseIdAsync(categories, "Kategoria produktu", obj =>
-            NativeJson.GetText(obj, "name") + " (" + NativeJson.GetText(obj, "code") + ")");
-        if (categoryId is null) return;
-        var sku = await PromptAsync("Nowy produkt", "SKU", required: true);
-        if (sku is null) return;
-        var name = await PromptAsync("Nowy produkt", "Nazwa", required: true);
-        if (name is null) return;
-        var price = await PromptDecimalAsync("Nowy produkt", "Cena jednostkowa", "0");
-        var weight = await PromptDecimalAsync("Nowy produkt", "Waga w kg", "0.5");
+        var fields = new[]
+        {
+            FormText("code", "Kod kategorii", required: true),
+            FormText("name", "Nazwa kategorii", required: true),
+            FormText("description", "Opis", kind: NativeFormFieldKind.Multiline),
+        };
+        var values = await ShowFormAsync("Nowa kategoria", "Dodaj kategorię do katalogu produktów.", "products", fields);
+        if (values is null) return false;
+
+        await _api.PostAsync("/api/product-categories", new
+        {
+            code = StringValue(values, "code"),
+            name = StringValue(values, "name"),
+            description = StringValue(values, "description"),
+        });
+        await DisplayAlert("Kategoria", "Kategoria produktu została utworzona.", "OK");
+        return true;
+    }
+
+    private async Task<bool> CreateCustomerAsync()
+    {
+        var fields = new[]
+        {
+            FormText("name", "Nazwa firmy", required: true, placeholder: "Nazwa klienta"),
+            FormText("code", "Kod klienta", placeholder: "Opcjonalny kod"),
+            FormText("email", "Adres e-mail", placeholder: "kontakt@firma.pl"),
+            FormText("phone", "Telefon", placeholder: "+48 ..."),
+            FormText("addressLine1", "Ulica i numer"),
+            FormText("city", "Miasto"),
+            FormText("postalCode", "Kod pocztowy"),
+            FormText("country", "Kraj", defaultValue: "Polska"),
+            FormToggle("isActive", "Klient aktywny", true),
+        };
+        var values = await ShowFormAsync("Nowy klient", "Uzupełnij dane firmy i dane kontaktowe.", "customers", fields);
+        if (values is null) return false;
+
+        await _api.PostAsync("/api/customers", new
+        {
+            name = StringValue(values, "name"),
+            code = StringValue(values, "code"),
+            email = StringValue(values, "email"),
+            phone = StringValue(values, "phone"),
+            addressLine1 = StringValue(values, "addressLine1"),
+            city = StringValue(values, "city"),
+            postalCode = StringValue(values, "postalCode"),
+            country = StringValue(values, "country"),
+            isActive = BoolValue(values, "isActive"),
+        });
+        return true;
+    }
+
+    private async Task<bool> CreateProductAsync()
+    {
+        var categories = ToOptions(
+            await _api.GetArrayAsync("/api/lookups/product-categories"),
+            obj => NativeJson.GetText(obj, "name") + " (" + NativeJson.GetText(obj, "code") + ")");
+        if (categories.Count == 0)
+            throw new InvalidOperationException("Najpierw utwórz kategorię produktu.");
+
+        var fields = new[]
+        {
+            FormChoice("productCategoryId", "Kategoria", categories, required: true),
+            FormText("sku", "SKU", required: true),
+            FormText("name", "Nazwa produktu", required: true),
+            FormNumber("unitPrice", "Cena jednostkowa", "0", required: true, isDecimal: true),
+            FormNumber("weightKg", "Waga w kg", "0.5", isDecimal: true),
+            FormToggle("isActive", "Produkt aktywny", true),
+        };
+        var values = await ShowFormAsync("Nowy produkt", "Dodaj produkt do katalogu i określ jego parametry.", "products", fields);
+        if (values is null) return false;
+
         await _api.PostAsync("/api/products", new
         {
-            sku, name, productCategoryId = categoryId,
-            unitPrice = price, weightKg = weight, isActive = true,
+            sku = StringValue(values, "sku"),
+            name = StringValue(values, "name"),
+            productCategoryId = StringValue(values, "productCategoryId"),
+            unitPrice = DecimalValue(values, "unitPrice") ?? 0m,
+            weightKg = DecimalValue(values, "weightKg") ?? 0.5m,
+            isActive = BoolValue(values, "isActive"),
         });
+        return true;
     }
 
-    private async Task CreateOrderAsync()
+    private async Task<bool> CreateOrderAsync()
     {
-        var customers = await _api.GetArrayAsync("/api/lookups/customers");
-        var products = await _api.GetArrayAsync("/api/lookups/products");
-        var customerId = await ChooseIdAsync(customers, "Wybierz klienta", obj =>
-            NativeJson.GetText(obj, "name") + " (" + NativeJson.GetText(obj, "code") + ")");
-        var productId = await ChooseIdAsync(products, "Wybierz produkt", obj =>
-            NativeJson.GetText(obj, "sku") + " · " + NativeJson.GetText(obj, "name"));
-        if (customerId is null || productId is null) return;
-        var quantity = await PromptIntegerAsync("Ilość produktu", "Podaj ilość", "1");
-        var orderNumber = await PromptAsync("Numer zamówienia", "Pozostaw puste, aby wygenerować automatycznie");
-        var notes = await PromptAsync("Uwagi", "Uwagi do zamówienia");
+        var customers = ToOptions(await _api.GetArrayAsync("/api/lookups/customers"),
+            obj => NativeJson.GetText(obj, "name") + " (" + NativeJson.GetText(obj, "code") + ")");
+        var products = ToOptions(await _api.GetArrayAsync("/api/lookups/products"),
+            obj => NativeJson.GetText(obj, "sku") + " · " + NativeJson.GetText(obj, "name"));
+        if (customers.Count == 0 || products.Count == 0)
+            throw new InvalidOperationException("Do utworzenia zamówienia potrzebny jest co najmniej jeden klient i jeden produkt.");
+
+        var fields = new[]
+        {
+            FormChoice("customerId", "Klient", customers, required: true),
+            FormText("orderNumber", "Numer zamówienia", placeholder: "Pozostaw puste, aby wygenerować automatycznie"),
+            FormChoice("productId", "Produkt", products, required: true),
+            FormNumber("quantity", "Ilość", "1", required: true),
+            FormText("notes", "Uwagi", kind: NativeFormFieldKind.Multiline),
+        };
+        var values = await ShowFormAsync("Nowe zamówienie", "Wybierz odbiorcę, produkt i ilość. Formularz tworzy jedną pozycję.", "orders", fields);
+        if (values is null) return false;
+
         await _api.PostAsync("/api/orders", new
         {
-            customerId,
-            orderNumber,
-            notes,
-            items = new[] { new { productId, quantity } },
+            customerId = StringValue(values, "customerId"),
+            orderNumber = StringValue(values, "orderNumber"),
+            notes = StringValue(values, "notes"),
+            items = new[]
+            {
+                new
+                {
+                    productId = StringValue(values, "productId"),
+                    quantity = IntValue(values, "quantity") ?? 1,
+                },
+            },
         });
+        return true;
     }
 
-    private async Task CreatePackageAsync()
+    private async Task<bool> CreatePackageAsync()
     {
-        var orders = await _api.GetArrayAsync("/api/orders?page=1&pageSize=100&sortBy=orderedAtUtc&sortDir=desc");
-        var orderId = await ChooseIdAsync(orders, "Wybierz zamówienie", obj =>
-            NativeJson.GetText(obj, "orderNumber") + " · " + NativeJson.GetText(obj, "customerName"));
-        if (orderId is null) return;
-        var order = await _api.GetAsync("/api/orders/" + orderId) as JsonObject;
+        var orders = ToOptions(
+            await _api.GetArrayAsync("/api/orders?page=1&pageSize=100&sortBy=orderedAtUtc&sortDir=desc"),
+            obj => NativeJson.GetText(obj, "orderNumber") + " · " + NativeJson.GetText(obj, "customerName"));
+        if (orders.Count == 0)
+            throw new InvalidOperationException("Brak zamówień dostępnych do pakowania.");
+
+        var orderResult = await ShowFormAsync(
+            "Wybierz zamówienie",
+            "Najpierw wskaż zamówienie, dla którego ma powstać paczka.",
+            "orders",
+            [FormChoice("orderId", "Zamówienie", orders, required: true)],
+            submitText: "Dalej");
+        if (orderResult is null) return false;
+
+        var orderId = StringValue(orderResult, "orderId");
+        var order = await _api.GetAsync("/api/orders/" + Uri.EscapeDataString(orderId ?? string.Empty)) as JsonObject;
         var orderItems = order?["items"] as JsonArray ?? new JsonArray();
-        if (orderItems.Count == 0) throw new InvalidOperationException("Zamówienie nie zawiera pozycji do spakowania.");
-        var orderItemId = await ChooseIdAsync(orderItems, "Wybierz pozycję zamówienia", obj =>
+        var itemOptions = ToOptions(orderItems, obj =>
             NativeJson.GetText(obj, "productSku") + " · " + NativeJson.GetText(obj, "productName") +
             " (ilość: " + NativeJson.GetText(obj, "quantity") + ")");
-        var types = await _api.GetArrayAsync("/api/lookups/package-types");
-        var stations = await _api.GetArrayAsync("/api/lookups/packing-stations");
-        var employees = await _api.GetArrayAsync("/api/lookups/employees");
-        var typeId = await ChooseIdAsync(types, "Typ paczki", obj => NativeJson.GetText(obj, "name"));
-        var stationId = await ChooseIdAsync(stations, "Stanowisko pakowania", obj => NativeJson.GetText(obj, "name"));
-        var employeeId = await ChooseIdAsync(employees, "Operator", obj => NativeJson.GetText(obj, "displayName"));
-        if (orderItemId is null || typeId is null || stationId is null || employeeId is null) return;
-        var selectedItem = orderItems.OfType<JsonObject>().First(obj => NativeJson.GetText(obj, "id") == orderItemId);
-        var quantity = await PromptIntegerAsync("Ilość do spakowania", "Ilość", NativeJson.GetText(selectedItem, "quantity", "1"));
+        if (itemOptions.Count == 0)
+            throw new InvalidOperationException("Wybrane zamówienie nie zawiera pozycji do spakowania.");
+
+        var types = ToOptions(await _api.GetArrayAsync("/api/lookups/package-types"), obj => NativeJson.GetText(obj, "name"));
+        var stations = ToOptions(await _api.GetArrayAsync("/api/lookups/packing-stations"), obj => NativeJson.GetText(obj, "name"));
+        var employees = ToOptions(await _api.GetArrayAsync("/api/lookups/employees"), obj => NativeJson.GetText(obj, "displayName"));
+        if (types.Count == 0 || stations.Count == 0 || employees.Count == 0)
+            throw new InvalidOperationException("Brakuje typu paczki, stanowiska pakowania lub operatora w danych słownikowych.");
+
+        var fields = new[]
+        {
+            FormChoice("orderItemId", "Pozycja zamówienia", itemOptions, required: true),
+            FormChoice("packageTypeId", "Typ paczki", types, required: true),
+            FormChoice("packingStationId", "Stanowisko pakowania", stations, required: true),
+            FormChoice("packedByEmployeeId", "Operator", employees, required: true),
+            FormNumber("quantity", "Ilość do spakowania", "1", required: true),
+            FormNumber("weightKg", "Waga paczki w kg", string.Empty, isDecimal: true),
+        };
+        var values = await ShowFormAsync("Nowa paczka", "Wybierz pozycję i parametry pakowania.", "packages", fields);
+        if (values is null) return false;
+
+        var selectedItemId = StringValue(values, "orderItemId");
+        var selectedItem = orderItems.OfType<JsonObject>()
+            .FirstOrDefault(obj => NativeJson.GetText(obj, "id") == selectedItemId);
+        var quantityText = selectedItem is null ? "1" : NativeJson.GetText(selectedItem, "quantity", "1");
+        var defaultQuantity = int.TryParse(quantityText, out var parsed) ? parsed : 1;
+        var quantity = IntValue(values, "quantity") ?? defaultQuantity;
+
         await _api.PostAsync("/api/packages", new
         {
             orderId,
-            packageTypeId = typeId,
-            packingStationId = stationId,
-            packedByEmployeeId = employeeId,
-            weightKg = (decimal?)null,
-            items = new[] { new { orderItemId, quantity } },
+            packageTypeId = StringValue(values, "packageTypeId"),
+            packingStationId = StringValue(values, "packingStationId"),
+            packedByEmployeeId = StringValue(values, "packedByEmployeeId"),
+            weightKg = DecimalValue(values, "weightKg"),
+            items = new[] { new { orderItemId = selectedItemId, quantity } },
         });
+        return true;
     }
 
-    private async Task CreateShipmentAsync()
+    private async Task<bool> CreateShipmentAsync()
     {
-        var packages = await _api.GetArrayAsync("/api/lookups/packages");
-        var carriers = await _api.GetArrayAsync("/api/lookups/carriers");
-        var zones = await _api.GetArrayAsync("/api/lookups/sorting-zones");
-        var employees = await _api.GetArrayAsync("/api/lookups/employees");
-        var packageId = await ChooseIdAsync(packages, "Wybierz paczkę", obj =>
+        var packages = ToOptions(await _api.GetArrayAsync("/api/lookups/packages"), obj =>
             NativeJson.GetText(obj, "packageNumber") + " · " + NativeJson.GetText(obj, "orderNumber"));
-        var carrierId = await ChooseIdAsync(carriers, "Przewoźnik", obj => NativeJson.GetText(obj, "name"));
-        if (packageId is null || carrierId is null) return;
-        var zoneId = await ChooseIdAsync(zones, "Strefa sortowania (opcjonalnie)", obj => NativeJson.GetText(obj, "name"));
-        var employeeId = await ChooseIdAsync(employees, "Operator (opcjonalnie)", obj => NativeJson.GetText(obj, "displayName"));
-        var notes = await PromptAsync("Uwagi", "Uwagi do zdarzenia początkowego");
+        var carriers = ToOptions(await _api.GetArrayAsync("/api/lookups/carriers"), obj => NativeJson.GetText(obj, "name"));
+        var zones = ToOptions(await _api.GetArrayAsync("/api/lookups/sorting-zones"), obj => NativeJson.GetText(obj, "name"));
+        var employees = ToOptions(await _api.GetArrayAsync("/api/lookups/employees"), obj => NativeJson.GetText(obj, "displayName"));
+        if (packages.Count == 0 || carriers.Count == 0)
+            throw new InvalidOperationException("Do wysyłki potrzebna jest gotowa paczka i co najmniej jeden przewoźnik.");
+
+        var fields = new[]
+        {
+            FormChoice("packageId", "Paczka", packages, required: true),
+            FormChoice("carrierId", "Przewoźnik", carriers, required: true),
+            FormChoice("sortingZoneId", "Strefa sortowania (opcjonalnie)", zones, optional: true),
+            FormChoice("employeeId", "Operator (opcjonalnie)", employees, optional: true),
+            FormText("eventNotes", "Uwagi do zdarzenia początkowego", kind: NativeFormFieldKind.Multiline),
+        };
+        var values = await ShowFormAsync("Nowa wysyłka", "Przygotuj przesyłkę i wybierz przewoźnika.", "shipments", fields);
+        if (values is null) return false;
+
         await _api.PostAsync("/api/shipments", new
         {
-            packageId,
-            carrierId,
-            sortingZoneId = zoneId,
-            employeeId,
-            eventNotes = notes,
+            packageId = StringValue(values, "packageId"),
+            carrierId = StringValue(values, "carrierId"),
+            sortingZoneId = StringValue(values, "sortingZoneId"),
+            employeeId = StringValue(values, "employeeId"),
+            eventNotes = StringValue(values, "eventNotes"),
         });
+        return true;
     }
 
-    private async Task CreateExceptionAsync()
+    private async Task<bool> CreateExceptionAsync()
     {
-        var reasons = await _api.GetArrayAsync("/api/lookups/exception-reasons");
-        var shipments = await _api.GetArrayAsync("/api/lookups/shipments");
-        var reasonId = await ChooseIdAsync(reasons, "Powód incydentu", obj =>
+        var reasons = ToOptions(await _api.GetArrayAsync("/api/lookups/exception-reasons"), obj =>
             NativeJson.GetText(obj, "name") + " (" + NativeJson.GetText(obj, "code") + ")");
-        if (reasonId is null) return;
-        var shipmentId = await ChooseIdAsync(shipments, "Powiązana przesyłka (opcjonalnie)", obj =>
+        var shipments = ToOptions(await _api.GetArrayAsync("/api/lookups/shipments"), obj =>
             NativeJson.GetText(obj, "trackingNumber") + " · " + NativeJson.GetText(obj, "packageNumber"));
-        var notes = await PromptAsync("Opis", "Opis incydentu");
+        if (reasons.Count == 0)
+            throw new InvalidOperationException("Brak skonfigurowanych powodów incydentów.");
+
+        var fields = new[]
+        {
+            FormChoice("exceptionReasonCodeId", "Powód incydentu", reasons, required: true),
+            FormChoice("shipmentId", "Powiązana przesyłka (opcjonalnie)", shipments, optional: true),
+            FormText("notes", "Opis incydentu", kind: NativeFormFieldKind.Multiline),
+        };
+        var values = await ShowFormAsync("Nowy incydent", "Opisz problem i opcjonalnie powiąż go z przesyłką.", "exceptions", fields);
+        if (values is null) return false;
+
         await _api.PostAsync("/api/exceptions", new
         {
-            exceptionReasonCodeId = reasonId,
-            shipmentId,
-            notes,
+            exceptionReasonCodeId = StringValue(values, "exceptionReasonCodeId"),
+            shipmentId = StringValue(values, "shipmentId"),
+            notes = StringValue(values, "notes"),
         });
+        return true;
     }
 
-    private async Task<string?> ChooseIdAsync(
-        JsonArray options,
+    private Task<IReadOnlyDictionary<string, object?>?> ShowFormAsync(
         string title,
-        Func<JsonObject, string> label)
-    {
-        if (options.Count == 0)
-        {
-            await DisplayAlert(title, "API nie zwróciło dostępnych pozycji.", "OK");
-            return null;
-        }
+        string subtitle,
+        string iconKey,
+        IReadOnlyList<NativeFormField> fields,
+        string submitText = "Utwórz") =>
+        NativeEntityFormPage.ShowAsync(this, title, subtitle, iconKey, fields, submitText);
 
+    private static NativeFormField FormText(
+        string key, string label, bool required = false, string? defaultValue = null,
+        string? placeholder = null, NativeFormFieldKind kind = NativeFormFieldKind.Text) =>
+        new()
+        {
+            Key = key, Label = label, IsRequired = required, Kind = kind,
+            Value = defaultValue ?? string.Empty, Placeholder = placeholder ?? string.Empty,
+        };
+
+    private static NativeFormField FormNumber(
+        string key, string label, string defaultValue, bool required = false, bool isDecimal = false) =>
+        FormText(key, label, required, defaultValue,
+            isDecimal ? "np. 0,5" : "Liczba większa od zera",
+            isDecimal ? NativeFormFieldKind.Decimal : NativeFormFieldKind.Integer);
+
+    private static NativeFormField FormToggle(string key, string label, bool defaultValue) =>
+        new() { Key = key, Label = label, Kind = NativeFormFieldKind.Toggle, BoolValue = defaultValue };
+
+    private static NativeFormField FormChoice(
+        string key, string label, IReadOnlyList<NativeFormOption> options, bool required = false, bool optional = false) =>
+        new()
+        {
+            Key = key, Label = label,
+            Kind = optional ? NativeFormFieldKind.OptionalChoice : NativeFormFieldKind.Choice,
+            Options = options, IsRequired = required,
+            Placeholder = optional ? "Nie wybieraj" : "Wybierz pozycję",
+        };
+
+    private static IReadOnlyList<NativeFormOption> ToOptions(JsonArray options, Func<JsonObject, string> label) =>
+        options.OfType<JsonObject>()
+            .Select(obj => new NativeFormOption
+            {
+                Id = NativeJson.GetText(obj, "id", string.Empty),
+                Label = label(obj),
+            })
+            .Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .ToArray();
+
+    private static string? StringValue(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) ? value as string : null;
+
+    private static bool BoolValue(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) && value is bool flag && flag;
+
+    private static decimal? DecimalValue(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) && value is decimal amount ? amount : null;
+
+    private static int? IntValue(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) && value is int amount ? amount : null;
+
+    private async Task<string?> ChooseIdAsync(
+        JsonArray options, string title, Func<JsonObject, string> label)
+    {
         var map = options.OfType<JsonObject>()
             .Select(obj => (Id: NativeJson.GetText(obj, "id", string.Empty), Label: label(obj)))
             .Where(item => !string.IsNullOrWhiteSpace(item.Id))
             .ToArray();
 
+        if (map.Length == 0)
+        {
+            await DisplayAlert(title, "API nie zwróciło dostępnych pozycji.", "OK");
+            return null;
+        }
+
         var selected = await DisplayActionSheet(title, "Anuluj", null, map.Select(item => item.Label).ToArray());
         if (string.IsNullOrWhiteSpace(selected) || selected == "Anuluj") return null;
         return map.FirstOrDefault(item => item.Label == selected).Id;
-    }
-
-    private Task<string?> PromptAsync(
-        string title,
-        string message,
-        bool required = false,
-        string? defaultValue = null) =>
-        DisplayPromptAsync(
-            title,
-            message,
-            "Dalej",
-            "Anuluj",
-            initialValue: defaultValue,
-            maxLength: 512,
-            keyboard: Keyboard.Default);
-
-    private async Task<decimal> PromptDecimalAsync(string title, string message, string defaultValue)
-    {
-        var value = await DisplayPromptAsync(title, message, "OK", "Anuluj",
-            initialValue: defaultValue, keyboard: Keyboard.Numeric);
-        if (value is null) return decimal.Parse(defaultValue, CultureInfo.InvariantCulture);
-        if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out var result) &&
-            !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out result))
-        {
-            throw new InvalidOperationException("Wartość musi być liczbą.");
-        }
-        return result;
-    }
-
-    private async Task<int> PromptIntegerAsync(string title, string message, string defaultValue)
-    {
-        var value = await DisplayPromptAsync(title, message, "OK", "Anuluj",
-            initialValue: defaultValue, keyboard: Keyboard.Numeric);
-        return int.TryParse(value, out var result) && result > 0
-            ? result
-            : int.Parse(defaultValue, CultureInfo.InvariantCulture);
     }
 }
