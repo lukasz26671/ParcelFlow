@@ -23,7 +23,7 @@ public static class NativeWorkspaces
             Id = "sorting", Title = "Sortownia",
             Description = "Przypisywanie paczek do stref sortowania.",
             Route = "//workstations/sorting-workstation-section/sorting-workstation",
-            AllOf = ["Sortation.Read"],
+            AnyOf = ["Sortation.Read", "Sortation.Assign"],
         },
         new()
         {

@@ -25,7 +25,7 @@ public sealed class ConveyorEndpoints : IEndpointMapper
                 context,
                 await queries.Query(new GetConveyorLinesQuery(), cancellationToken),
                 Results.Ok))
-            .RequireAuthorization(Permissions.SortationRead);
+            .RequireAnyPermission(Permissions.SortationRead, Permissions.SortationAssign);
 
         group.MapPost("/{conveyorLineId:guid}/status", async (
             ConveyorLineId conveyorLineId,

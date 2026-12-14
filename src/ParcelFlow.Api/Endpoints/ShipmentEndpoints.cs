@@ -87,7 +87,7 @@ public sealed class ShipmentEndpoints : IEndpointMapper
                 context,
                 await queries.Query(new GetSortingZoneLookupsQuery(), cancellationToken),
                 Results.Ok))
-            .RequireAnyPermission(Permissions.SortationRead, Permissions.ShipmentsCreate);
+            .RequireAnyPermission(Permissions.SortationRead, Permissions.ShipmentsCreate, Permissions.SortationAssign);
 
         lookups.MapGet("/packages", async (
             IQueryDispatcher queries,
@@ -97,6 +97,6 @@ public sealed class ShipmentEndpoints : IEndpointMapper
                 context,
                 await queries.Query(new GetPackageLookupsQuery(), cancellationToken),
                 Results.Ok))
-            .RequireAnyPermission(Permissions.PackagesRead, Permissions.ShipmentsCreate);
+            .RequireAnyPermission(Permissions.PackagesRead, Permissions.ShipmentsCreate, Permissions.SortationAssign);
     }
 }

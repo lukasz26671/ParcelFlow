@@ -56,7 +56,7 @@ public partial class AppShell : Shell
             return "//workstations/supervisor-section/supervisor";
         if (permissions.Contains("Orders.Read") && permissions.Contains("Packages.Pack"))
             return "//workstations/packing-workstation-section/packing-workstation";
-        if (permissions.Contains("Sortation.Read"))
+        if (permissions.Contains("Sortation.Read") || permissions.Contains("Sortation.Assign"))
             return "//workstations/sorting-workstation-section/sorting-workstation";
         if (permissions.Contains("Shipments.Create"))
             return "//workstations/shipping-workstation-section/shipping-workstation";

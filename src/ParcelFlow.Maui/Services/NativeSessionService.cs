@@ -60,7 +60,7 @@ public sealed class NativeSessionService(ParcelFlowApiClient api)
             "/" or "/orders" or "/customers" or "/products" => new[] { "Orders.Read" },
             "/packages" => new[] { "Packages.Read" },
             "/packing" or "/work/packing" => new[] { "Orders.Read", "Packages.Pack" },
-            "/work/sorting" or "/conveyors" => new[] { "Sortation.Read" },
+            "/work/sorting" or "/conveyors" => Array.Empty<string>(),
             "/work/shipping" => new[] { "Shipments.Create" },
             "/shipments" => new[] { "Shipments.Read" },
             "/work/shipping-simulator" => new[] { "Shipments.Simulate" },
@@ -74,8 +74,12 @@ public sealed class NativeSessionService(ParcelFlowApiClient api)
         if (!required.All(permissionSet.Contains))
             return false;
 
-        return path != "/work/supervisor" ||
-            permissionSet.Contains("Packages.Read") ||
-            permissionSet.Contains("Shipments.Create");
+        if (path is "/work/sorting" or "/conveyors")
+            return permissionSet.Contains("Sortation.Read") || permissionSet.Contains("Sortation.Assign");
+
+        if (path == "/work/supervisor")
+            return permissionSet.Contains("Packages.Read") || permissionSet.Contains("Shipments.Create");
+
+        return true;
     }
 }
