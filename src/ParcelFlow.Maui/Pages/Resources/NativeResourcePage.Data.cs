@@ -11,30 +11,65 @@ namespace ParcelFlow.Maui;
 
 public partial class NativeResourcePage
 {
-    private async Task LoadAsync()
+    private async Task LoadAsync(bool append = false)
     {
-        if (_loading)
-        {
-            return;
-        }
+        var request = new CancellationTokenSource();
+        var previous = _activeLoad;
+        _activeLoad = request;
+        previous?.Cancel();
 
-        _loading = true;
-        _feedback.Text = "Pobieranie danych z API...";
-        _feedback.TextColor = Color.FromArgb("#94A3B8");
-        LoadingIndicator.IsVisible = true;
-        LoadingIndicator.IsRunning = true;
-        RefreshButton.IsEnabled = false;
-        ResourceCollection.SelectedItem = null;
-        SelectionHint.IsVisible = true;
+        await _loadSemaphore.WaitAsync();
         try
         {
+            if (!ReferenceEquals(_activeLoad, request))
+                return;
+
+            _loading = true;
+            _feedback.Text = append ? "Pobieranie kolejnych rekordów..." : "Pobieranie danych z API...";
+            _feedback.SetDynamicResource(Label.TextColorProperty, "AppMuted");
+            LoadingIndicator.IsVisible = true;
+            LoadingIndicator.IsRunning = true;
+            RefreshButton.IsEnabled = false;
+            LoadMoreButton.IsEnabled = false;
+            LoadMoreButton.Text = append ? "Wczytywanie..." : "Wczytaj więcej";
+
+            if (!append)
+            {
+                _page = 0;
+                _totalCount = 0;
+                _hasMore = false;
+                _rows.Clear();
+                ResourceCollection.SelectedItem = null;
+                SelectionHint.IsVisible = true;
+                SelectionHint.Text = "Wybierz rekord z listy, aby zobaczyć jego szczegóły i dostępne operacje.";
+                _detail.Clear();
+                _detailActions.Clear();
+            }
+
+            var targetPage = append ? _page + 1 : 1;
             var path = _definition.Endpoint;
             if (_definition.Paged)
             {
-                path += "?page=1&pageSize=100&sortBy=" + Uri.EscapeDataString(_definition.SortBy) + "&sortDir=desc";
+                var query = new List<string>
+                {
+                    "page=" + targetPage.ToString(CultureInfo.InvariantCulture),
+                    "pageSize=50",
+                    "sortBy=" + Uri.EscapeDataString(_definition.SortBy),
+                    "sortDir=desc",
+                };
+
+                var search = SearchInput.Text?.Trim();
+                if (!string.IsNullOrWhiteSpace(search))
+                    query.Add("search=" + Uri.EscapeDataString(search));
+
+                path += "?" + string.Join("&", query);
             }
 
-            var node = await _api.GetAsync(path);
+            var node = await _api.GetAsync(path, request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_activeLoad, request))
+                return;
+
             var items = node switch
             {
                 JsonArray array => array,
@@ -42,33 +77,87 @@ public partial class NativeResourcePage
                 _ => new JsonArray(),
             };
 
-            _rows.Clear();
             foreach (var item in items.OfType<JsonObject>())
             {
-                _rows.Add(MapRow(item));
+                var row = MapRow(item);
+                if (_rows.All(existing => !string.Equals(existing.Id, row.Id, StringComparison.OrdinalIgnoreCase)))
+                    _rows.Add(row);
             }
 
-            _count.Text = node is JsonObject paged
-                ? NativeJson.GetText(paged, "totalCount", _rows.Count.ToString(CultureInfo.InvariantCulture)) + " rekordów"
-                : _rows.Count + " rekordów";
+            _page = targetPage;
+            _totalCount = node is JsonObject paged &&
+                          int.TryParse(NativeJson.GetText(paged, "totalCount", "0"), NumberStyles.Integer,
+                              CultureInfo.InvariantCulture, out var total)
+                ? total
+                : _rows.Count;
+            _hasMore = _definition.Paged && _rows.Count < _totalCount;
 
             ApplySearch();
-            _feedback.Text = _rows.Count == 0 ? "Brak danych do wyświetlenia." : "Dane pobrane z ParcelFlow API.";
-            _detail.Clear();
-            _detailActions.Clear();
+            _count.Text = _definition.Paged
+                ? $"{_rows.Count} z {_totalCount} rekordów"
+                : $"{_rows.Count} rekordów";
+
+            _feedback.Text = _rows.Count == 0
+                ? "Brak danych do wyświetlenia."
+                : $"Dane pobrane z ParcelFlow API · {_rows.Count} z {_totalCount}";
+            _feedback.SetDynamicResource(Label.TextColorProperty, "AppMuted");
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {
-            _feedback.Text = "Błąd API: " + exception.GetBaseException().Message;
-            _feedback.TextColor = Color.FromArgb("#FCA5A5");
+            if (ReferenceEquals(_activeLoad, request))
+            {
+                _feedback.Text = "Błąd API: " + exception.GetBaseException().Message;
+                _feedback.SetDynamicResource(Label.TextColorProperty, "AppDanger");
+            }
         }
         finally
         {
-            _loading = false;
-            LoadingIndicator.IsRunning = false;
-            LoadingIndicator.IsVisible = false;
-            RefreshButton.IsEnabled = true;
+            if (ReferenceEquals(_activeLoad, request))
+            {
+                _activeLoad = null;
+                _loading = false;
+                LoadingIndicator.IsRunning = false;
+                LoadingIndicator.IsVisible = false;
+                RefreshButton.IsEnabled = true;
+                LoadMoreButton.IsVisible = _hasMore;
+                LoadMoreButton.IsEnabled = _hasMore;
+                LoadMoreButton.Text = "Wczytaj więcej";
+            }
+
+            _loadSemaphore.Release();
+            request.Dispose();
         }
+    }
+
+    private async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        _searchDebounce?.Cancel();
+        var debounce = new CancellationTokenSource();
+        _searchDebounce = debounce;
+
+        try
+        {
+            await Task.Delay(350, debounce.Token);
+            await LoadAsync();
+        }
+        catch (OperationCanceledException) when (debounce.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_searchDebounce, debounce))
+                _searchDebounce = null;
+            debounce.Dispose();
+        }
+    }
+
+    private async void OnSearchPressed(object? sender, EventArgs e)
+    {
+        _searchDebounce?.Cancel();
+        await LoadAsync();
     }
 
     private NativeListRow MapRow(JsonObject item)
@@ -103,7 +192,7 @@ public partial class NativeResourcePage
     private void ApplySearch()
     {
         var query = _searchBar.Text?.Trim();
-        var filtered = string.IsNullOrWhiteSpace(query)
+        var filtered = !_definition.Paged || string.IsNullOrWhiteSpace(query)
             ? _rows
             : _rows.Where(row =>
                 row.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
@@ -111,20 +200,22 @@ public partial class NativeResourcePage
                 row.Status.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 row.Meta.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        _collection.ItemsSource = filtered;
-        _count.Text = filtered.Count + " / " + _rows.Count + " rekordów";
+        _collection.ItemsSource = filtered.ToList();
+        if (!_definition.Paged)
+            _count.Text = filtered.Count + " rekordów";
     }
 
     private async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        var version = Interlocked.Increment(ref _selectionVersion);
         if (e.CurrentSelection.FirstOrDefault() is not NativeListRow row)
         {
             SelectionHint.IsVisible = true;
             return;
         }
 
-        SelectionHint.IsVisible = false;
-
+        SelectionHint.IsVisible = true;
+        SelectionHint.Text = "Pobieranie szczegółów rekordu...";
         _detail.Clear();
         _detailActions.Clear();
         try
@@ -133,12 +224,17 @@ public partial class NativeResourcePage
             if (_definition.HasDetail)
             {
                 var response = await _api.GetAsync(_definition.DetailEndpoint + Uri.EscapeDataString(row.Id));
+                if (version != Volatile.Read(ref _selectionVersion))
+                    return;
+
                 if (response is JsonObject detailObject)
-                {
                     detail = detailObject;
-                }
             }
 
+            if (version != Volatile.Read(ref _selectionVersion))
+                return;
+
+            SelectionHint.IsVisible = false;
             AddDetailFields(detail);
             if (_kind == "exceptions" &&
                 HasPermission("Incidents.Resolve") &&
@@ -172,6 +268,10 @@ public partial class NativeResourcePage
         }
         catch (Exception exception)
         {
+            if (version != Volatile.Read(ref _selectionVersion))
+                return;
+
+            SelectionHint.IsVisible = false;
             var errorLabel = new Label
             {
                 Text = exception.GetBaseException().Message,
