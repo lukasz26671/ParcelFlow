@@ -11,6 +11,7 @@ public enum NativeFormFieldKind
     Multiline,
     Decimal,
     Integer,
+    Date,
     Choice,
     OptionalChoice,
     Toggle,
@@ -29,6 +30,7 @@ public sealed class NativeFormField : INotifyPropertyChanged
     private bool _boolValue;
     private NativeFormOption? _selectedOption;
     private string? _error;
+    private DateTime _dateValue = DateTime.Today;
 
     public string Key { get; init; } = string.Empty;
     public string Label { get; init; } = string.Empty;
@@ -43,6 +45,12 @@ public sealed class NativeFormField : INotifyPropertyChanged
     {
         get => _value;
         set => Set(ref _value, value);
+    }
+
+    public DateTime DateValue
+    {
+        get => _dateValue;
+        set => Set(ref _dateValue, value);
     }
 
     public bool BoolValue
@@ -71,6 +79,7 @@ public sealed class NativeFormField : INotifyPropertyChanged
     public bool IsMultiline => Kind == NativeFormFieldKind.Multiline;
     public bool IsChoice => Kind is NativeFormFieldKind.Choice or NativeFormFieldKind.OptionalChoice;
     public bool IsToggle => Kind == NativeFormFieldKind.Toggle;
+    public bool IsDate => Kind == NativeFormFieldKind.Date;
     public bool HasHelp => !string.IsNullOrWhiteSpace(HelpText);
     public bool HasError => !string.IsNullOrWhiteSpace(Error);
     public bool ShowsRequiredMarker => IsRequired;

@@ -1,11 +1,5 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
@@ -16,10 +10,7 @@ public sealed class ShipmentSimulatorPage : NativeToolsPage
     {
     }
 
-    protected override Task LoadContentAsync()
-    {
-        return LoadSimulatorAsync();
-    }
+    protected override Task LoadContentAsync() => LoadSimulatorAsync();
 
     private async Task LoadSimulatorAsync()
     {
@@ -44,9 +35,7 @@ public sealed class ShipmentSimulatorPage : NativeToolsPage
 
         var lastError = NativeJson.GetText(status, "lastError", string.Empty);
         if (!string.IsNullOrWhiteSpace(lastError))
-        {
             AddText("Ostatni błąd: " + lastError, true);
-        }
 
         if (status["recentDecisions"] is JsonArray decisions)
         {
@@ -65,11 +54,60 @@ public sealed class ShipmentSimulatorPage : NativeToolsPage
 
     private async Task StartSimulationAsync(string mode)
     {
+        DateTimeOffset? rangeFrom = null;
+        DateTimeOffset? rangeTo = null;
+
+        if (mode == "Historical")
+        {
+            var fields = new[]
+            {
+                new NativeFormField
+                {
+                    Key = "from",
+                    Label = "Data początkowa",
+                    Kind = NativeFormFieldKind.Date,
+                    DateValue = DateTime.Today.AddDays(-7),
+                    IsRequired = true,
+                },
+                new NativeFormField
+                {
+                    Key = "to",
+                    Label = "Data końcowa",
+                    Kind = NativeFormFieldKind.Date,
+                    DateValue = DateTime.Today,
+                    IsRequired = true,
+                },
+            };
+            var values = await NativeEntityFormPage.ShowAsync(
+                this,
+                "Symulacja historyczna",
+                "Wybierz zakres czasu, dla którego API ma odtworzyć przebieg przesyłek.",
+                "simulator",
+                fields,
+                "Uruchom symulację");
+            if (values is null) return;
+
+            var from = values.TryGetValue("from", out var fromValue) && fromValue is DateTime fromDate
+                ? fromDate.Date
+                : DateTime.Today.AddDays(-7);
+            var to = values.TryGetValue("to", out var toValue) && toValue is DateTime toDate
+                ? toDate.Date
+                : DateTime.Today;
+            if (from > to)
+            {
+                await DisplayAlert("Zakres symulacji", "Data początkowa nie może być późniejsza niż końcowa.", "OK");
+                return;
+            }
+
+            rangeFrom = new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Local)).ToUniversalTime();
+            rangeTo = new DateTimeOffset(DateTime.SpecifyKind(to.AddDays(1).AddTicks(-1), DateTimeKind.Local)).ToUniversalTime();
+        }
+
         var payload = new
         {
             mode,
-            rangeFromUtc = mode == "Historical" ? DateTimeOffset.UtcNow.AddDays(-7) : (DateTimeOffset?)null,
-            rangeToUtc = mode == "Historical" ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
+            rangeFromUtc = rangeFrom,
+            rangeToUtc = rangeTo,
             seed = (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() % int.MaxValue),
             speedMultiplier = 1d,
             maxShipmentsPerTick = 25,

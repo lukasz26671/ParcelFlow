@@ -126,6 +126,10 @@ public partial class NativeEntityFormPage : ContentPage
                     values[field.Key] = integerValue;
                     break;
 
+                case NativeFormFieldKind.Date:
+                    values[field.Key] = field.DateValue.Date;
+                    break;
+
                 case NativeFormFieldKind.Choice:
                 case NativeFormFieldKind.OptionalChoice:
                     values[field.Key] = field.SelectedOption?.Id;

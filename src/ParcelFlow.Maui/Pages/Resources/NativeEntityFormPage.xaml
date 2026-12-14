@@ -51,6 +51,9 @@
                                             AutoSize="TextChanges"
                                             MaxLength="{Binding MaxLength}"
                                             IsVisible="{Binding IsMultiline}" />
+                                    <DatePicker Date="{Binding DateValue, Mode=TwoWay}"
+                                                IsVisible="{Binding IsDate}" />
+
                                     <Picker ItemsSource="{Binding Options}"
                                             ItemDisplayBinding="{Binding Label}"
                                             SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
