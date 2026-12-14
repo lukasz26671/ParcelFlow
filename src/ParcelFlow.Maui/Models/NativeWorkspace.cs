@@ -12,8 +12,7 @@ public sealed class NativeWorkspace
     public bool IsAvailable(IReadOnlyCollection<string> permissions)
     {
         var permissionSet = new HashSet<string>(permissions, StringComparer.OrdinalIgnoreCase);
-        return AllOf.Length > 0
-            ? AllOf.All(permissionSet.Contains)
-            : AnyOf.Any(permissionSet.Contains);
+        return AllOf.All(permissionSet.Contains) &&
+            (AnyOf.Length == 0 || AnyOf.Any(permissionSet.Contains));
     }
 }
