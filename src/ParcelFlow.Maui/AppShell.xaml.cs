@@ -44,20 +44,32 @@ public partial class AppShell : Shell
 
     private static string GetDefaultRoute(NativeSession session)
     {
-        if (session.Permissions.Contains("Users.Manage", StringComparer.OrdinalIgnoreCase))
-            return "//operations/dashboard-section/dashboard";
-        if (session.Permissions.Contains("Reports.Read", StringComparer.OrdinalIgnoreCase) &&
-            session.Permissions.Contains("Incidents.Resolve", StringComparer.OrdinalIgnoreCase))
+        var permissions = new HashSet<string>(session.Permissions, StringComparer.OrdinalIgnoreCase);
+        var canUseSupervisor =
+            permissions.Contains("Orders.Read") &&
+            permissions.Contains("Incidents.Read") &&
+            permissions.Contains("Shipments.Read") &&
+            permissions.Contains("Sortation.Read") &&
+            (permissions.Contains("Packages.Read") || permissions.Contains("Shipments.Create"));
+
+        if (canUseSupervisor)
             return "//workstations/supervisor-section/supervisor";
-        if (session.Permissions.Contains("Packages.Pack", StringComparer.OrdinalIgnoreCase))
+        if (permissions.Contains("Orders.Read") && permissions.Contains("Packages.Pack"))
             return "//workstations/packing-workstation-section/packing-workstation";
-        if (session.Permissions.Contains("Sortation.Assign", StringComparer.OrdinalIgnoreCase))
+        if (permissions.Contains("Sortation.Read"))
             return "//workstations/sorting-workstation-section/sorting-workstation";
-        if (session.Permissions.Contains("Shipments.Create", StringComparer.OrdinalIgnoreCase))
+        if (permissions.Contains("Shipments.Create"))
             return "//workstations/shipping-workstation-section/shipping-workstation";
-        if (session.Permissions.Contains("Orders.Read", StringComparer.OrdinalIgnoreCase))
+        if (permissions.Contains("Orders.Read"))
             return "//operations/dashboard-section/dashboard";
-        return "//workstations/work-section/work";
+        if (permissions.Contains("Shipments.Simulate"))
+            return "//workstations/simulator-section/simulator";
+        if (permissions.Contains("Reports.Read"))
+            return "//tools/reports-section/reports";
+        if (permissions.Contains("System.Read"))
+            return "//tools/system-section/system";
+
+        return "//tools/settings-section/settings";
     }
 
     private void BuildNavigation(bool checkPermissions)

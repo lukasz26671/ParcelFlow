@@ -46,16 +46,21 @@ public sealed class SupervisorPage : NativeToolsPage
         foreach (var item in incidents.OfType<JsonObject>())
         {
             var id = NativeJson.GetText(item, "id", string.Empty);
-            AddRowCard(
-                NativeJson.GetText(item, "caseNumber"),
-                NativeJson.GetText(item, "reason") + " · " + NativeJson.GetText(item, "packageNumber"),
-                NativeStatusLabel.Translate(NativeJson.GetText(item, "status", string.Empty)),
-                async () =>
+            var title = NativeJson.GetText(item, "caseNumber");
+            var subtitle = NativeJson.GetText(item, "reason") + " · " + NativeJson.GetText(item, "packageNumber");
+            var status = NativeStatusLabel.Translate(NativeJson.GetText(item, "status", string.Empty));
+            if (_session.Can("Incidents.Resolve"))
+            {
+                AddRowCard(title, subtitle, status, async () =>
                 {
                     await _api.PostAsync("/api/exceptions/" + id + "/resolve");
                     await LoadAsync();
-                },
-                "exceptions");
+                }, "exceptions");
+            }
+            else
+            {
+                AddStaticRow(title, subtitle, status, "exceptions");
+            }
         }
 
         AddSection("Ostatnie wysyłki", "Najnowsze rekordy przesyłek.");
