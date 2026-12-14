@@ -1,11 +1,4 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
@@ -16,10 +9,7 @@ public sealed class SortingWorkstationPage : NativeToolsPage
     {
     }
 
-    protected override Task LoadContentAsync()
-    {
-        return LoadSortingWorkstationAsync();
-    }
+    protected override Task LoadContentAsync() => LoadSortingWorkstationAsync();
 
     private async Task LoadSortingWorkstationAsync()
     {
@@ -47,23 +37,92 @@ public sealed class SortingWorkstationPage : NativeToolsPage
 
     private async Task ChangeLineStatusAsync(string lineId)
     {
-        var status = await DisplayActionSheet("Status linii", "Anuluj", null, "Running", "Idle", "Faulted", "Offline");
-        if (string.IsNullOrWhiteSpace(status) || status == "Anuluj") return;
-        await _api.PostAsync("/api/conveyors/" + lineId + "/status", new { status });
+        var statuses = new[]
+        {
+            new NativeFormOption { Id = "Running", Label = "Praca" },
+            new NativeFormOption { Id = "Idle", Label = "Bezczynna" },
+            new NativeFormOption { Id = "Faulted", Label = "Awaria" },
+            new NativeFormOption { Id = "Offline", Label = "Offline" },
+        };
+        var field = new NativeFormField
+        {
+            Key = "status",
+            Label = "Status linii",
+            Kind = NativeFormFieldKind.Choice,
+            Options = statuses,
+            IsRequired = true,
+        };
+        var values = await NativeEntityFormPage.ShowAsync(
+            this,
+            "Zmień status linii",
+            "Wybierz nowy status wskazanej linii sortującej.",
+            "conveyors",
+            [field],
+            "Zapisz");
+        if (values is null) return;
+
+        await _api.PostAsync("/api/conveyors/" + lineId + "/status", new
+        {
+            status = ReadString(values, "status"),
+        });
         await LoadAsync();
     }
 
     private async Task AssignPackageAsync()
     {
-        var packages = await _api.GetArrayAsync("/api/lookups/packages");
-        var zones = await _api.GetArrayAsync("/api/lookups/sorting-zones");
-        var packageId = await ChooseIdAsync(packages, "Paczka", obj =>
+        var packages = ToOptions(await _api.GetArrayAsync("/api/lookups/packages"), obj =>
             NativeJson.GetText(obj, "packageNumber") + " · " + NativeJson.GetText(obj, "orderNumber"));
-        var zoneId = await ChooseIdAsync(zones, "Strefa", obj =>
+        var zones = ToOptions(await _api.GetArrayAsync("/api/lookups/sorting-zones"), obj =>
             NativeJson.GetText(obj, "name") + " (" + NativeJson.GetText(obj, "code") + ")");
-        if (packageId is null || zoneId is null) return;
-        await _api.PostAsync("/api/conveyors/simulate/sort", new { packageId, sortingZoneId = zoneId });
+        if (packages.Count == 0 || zones.Count == 0)
+            throw new InvalidOperationException("Brak dostępnych paczek lub stref sortowania.");
+
+        var fields = new[]
+        {
+            new NativeFormField
+            {
+                Key = "packageId",
+                Label = "Paczka",
+                Kind = NativeFormFieldKind.Choice,
+                Options = packages,
+                IsRequired = true,
+            },
+            new NativeFormField
+            {
+                Key = "sortingZoneId",
+                Label = "Strefa sortowania",
+                Kind = NativeFormFieldKind.Choice,
+                Options = zones,
+                IsRequired = true,
+            },
+        };
+        var values = await NativeEntityFormPage.ShowAsync(
+            this,
+            "Przypisz paczkę",
+            "Wybierz paczkę i docelową strefę sortowania.",
+            "conveyors",
+            fields);
+        if (values is null) return;
+
+        await _api.PostAsync("/api/conveyors/simulate/sort", new
+        {
+            packageId = ReadString(values, "packageId"),
+            sortingZoneId = ReadString(values, "sortingZoneId"),
+        });
         await DisplayAlert("Sortowanie", "Paczka została przypisana do strefy.", "OK");
         await LoadAsync();
     }
+
+    private static IReadOnlyList<NativeFormOption> ToOptions(JsonArray options, Func<JsonObject, string> label) =>
+        options.OfType<JsonObject>()
+            .Select(obj => new NativeFormOption
+            {
+                Id = NativeJson.GetText(obj, "id", string.Empty),
+                Label = label(obj),
+            })
+            .Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .ToArray();
+
+    private static string? ReadString(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) ? value as string : null;
 }

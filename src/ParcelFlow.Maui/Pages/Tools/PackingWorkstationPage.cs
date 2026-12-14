@@ -1,11 +1,5 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
 
 namespace ParcelFlow.Maui;
 
@@ -16,10 +10,7 @@ public sealed class PackingWorkstationPage : NativeToolsPage
     {
     }
 
-    protected override Task LoadContentAsync()
-    {
-        return LoadPackingWorkstationAsync();
-    }
+    protected override Task LoadContentAsync() => LoadPackingWorkstationAsync();
 
     private async Task LoadPackingWorkstationAsync()
     {
@@ -30,9 +21,7 @@ public sealed class PackingWorkstationPage : NativeToolsPage
 
         AddMetric("Kolejka pakowania", orders.Length.ToString(CultureInfo.InvariantCulture));
         if (orders.Length == 0)
-        {
             AddText("Brak zamówień gotowych do pakowania.", false);
-        }
 
         foreach (var order in orders)
         {
@@ -51,36 +40,117 @@ public sealed class PackingWorkstationPage : NativeToolsPage
 
     private async Task PackOrderAsync(string orderId)
     {
-        var order = await _api.GetAsync("/api/orders/" + orderId) as JsonObject
+        var order = await _api.GetAsync("/api/orders/" + Uri.EscapeDataString(orderId)) as JsonObject
             ?? throw new InvalidOperationException("Nie udało się pobrać zamówienia.");
         var items = order["items"] as JsonArray ?? new JsonArray();
-        if (items.Count == 0) throw new InvalidOperationException("Zamówienie nie ma pozycji.");
-
-        var itemId = await ChooseIdAsync(items, "Pozycja do spakowania", obj =>
+        var itemOptions = ToOptions(items, obj =>
             NativeJson.GetText(obj, "productSku") + " · " + NativeJson.GetText(obj, "productName") +
             " (" + NativeJson.GetText(obj, "quantity") + ")");
-        if (itemId is null) return;
+        if (itemOptions.Count == 0)
+            throw new InvalidOperationException("Zamówienie nie zawiera pozycji do spakowania.");
 
-        var typeId = await ChooseIdAsync(await _api.GetArrayAsync("/api/lookups/package-types"),
-            "Typ paczki", obj => NativeJson.GetText(obj, "name"));
-        var stationId = await ChooseIdAsync(await _api.GetArrayAsync("/api/lookups/packing-stations"),
-            "Stanowisko", obj => NativeJson.GetText(obj, "name"));
-        var employeeId = await ChooseIdAsync(await _api.GetArrayAsync("/api/lookups/employees"),
-            "Operator", obj => NativeJson.GetText(obj, "displayName"));
-        if (typeId is null || stationId is null || employeeId is null) return;
+        var itemResult = await NativeEntityFormPage.ShowAsync(
+            this,
+            "Wybierz pozycję",
+            "Wskaż pozycję zamówienia do umieszczenia w paczce.",
+            "orders",
+            [Choice("orderItemId", "Pozycja zamówienia", itemOptions)],
+            "Dalej");
+        if (itemResult is null) return;
 
-        var item = items.OfType<JsonObject>().First(x => NativeJson.GetText(x, "id") == itemId);
-        var qty = await PromptPositiveIntegerAsync("Ilość", "Ilość do spakowania", NativeJson.GetText(item, "quantity", "1"));
+        var itemId = ReadString(itemResult, "orderItemId");
+        var selectedItem = items.OfType<JsonObject>()
+            .FirstOrDefault(item => NativeJson.GetText(item, "id") == itemId);
+        if (selectedItem is null)
+            throw new InvalidOperationException("Wybrana pozycja nie należy już do tego zamówienia.");
+
+        var quantityText = NativeJson.GetText(selectedItem, "quantity", "1");
+        var defaultQuantity = int.TryParse(quantityText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed.ToString(CultureInfo.InvariantCulture)
+            : "1";
+        var types = ToOptions(await _api.GetArrayAsync("/api/lookups/package-types"), obj => NativeJson.GetText(obj, "name"));
+        var stations = ToOptions(await _api.GetArrayAsync("/api/lookups/packing-stations"), obj => NativeJson.GetText(obj, "name"));
+        var employees = ToOptions(await _api.GetArrayAsync("/api/lookups/employees"), obj => NativeJson.GetText(obj, "displayName"));
+        if (types.Count == 0 || stations.Count == 0 || employees.Count == 0)
+            throw new InvalidOperationException("Brakuje typu paczki, stanowiska pakowania lub operatora w danych słownikowych.");
+
+        var fields = new[]
+        {
+            Choice("packageTypeId", "Typ paczki", types),
+            Choice("packingStationId", "Stanowisko pakowania", stations),
+            Choice("packedByEmployeeId", "Operator", employees),
+            new NativeFormField
+            {
+                Key = "quantity",
+                Label = "Ilość do spakowania",
+                Kind = NativeFormFieldKind.Integer,
+                Value = defaultQuantity,
+                IsRequired = true,
+                MaxLength = 9,
+            },
+            new NativeFormField
+            {
+                Key = "weightKg",
+                Label = "Waga paczki w kg",
+                Kind = NativeFormFieldKind.Decimal,
+                Placeholder = "Opcjonalnie",
+            },
+        };
+
+        var values = await NativeEntityFormPage.ShowAsync(
+            this,
+            "Parametry paczki",
+            "Domyślna ilość odpowiada całej wybranej pozycji. Możesz ją zmienić.",
+            "packages",
+            fields);
+        if (values is null) return;
+
         await _api.PostAsync("/api/packages", new
         {
             orderId,
-            packageTypeId = typeId,
-            packingStationId = stationId,
-            packedByEmployeeId = employeeId,
-            weightKg = (decimal?)null,
-            items = new[] { new { orderItemId = itemId, quantity = qty } },
+            packageTypeId = ReadString(values, "packageTypeId"),
+            packingStationId = ReadString(values, "packingStationId"),
+            packedByEmployeeId = ReadString(values, "packedByEmployeeId"),
+            weightKg = ReadDecimal(values, "weightKg"),
+            items = new[]
+            {
+                new
+                {
+                    orderItemId = itemId,
+                    quantity = ReadInt(values, "quantity") ?? int.Parse(defaultQuantity, CultureInfo.InvariantCulture),
+                },
+            },
         });
         await DisplayAlert("Pakowanie", "Paczka została utworzona.", "OK");
         await LoadAsync();
     }
+
+    private static IReadOnlyList<NativeFormOption> ToOptions(JsonArray options, Func<JsonObject, string> label) =>
+        options.OfType<JsonObject>()
+            .Select(obj => new NativeFormOption
+            {
+                Id = NativeJson.GetText(obj, "id", string.Empty),
+                Label = label(obj),
+            })
+            .Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .ToArray();
+
+    private static NativeFormField Choice(string key, string label, IReadOnlyList<NativeFormOption> options) =>
+        new()
+        {
+            Key = key,
+            Label = label,
+            Kind = NativeFormFieldKind.Choice,
+            Options = options,
+            IsRequired = true,
+        };
+
+    private static string? ReadString(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) ? value as string : null;
+
+    private static int? ReadInt(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) && value is int number ? number : null;
+
+    private static decimal? ReadDecimal(IReadOnlyDictionary<string, object?> values, string key) =>
+        values.TryGetValue(key, out var value) && value is decimal number ? number : null;
 }
