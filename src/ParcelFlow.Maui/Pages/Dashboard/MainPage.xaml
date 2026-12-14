@@ -53,14 +53,14 @@
                     BackgroundColor="{DynamicResource AppInfoSurface}"
                     Stroke="{DynamicResource AppInfoBorder}"
                     StrokeShape="RoundRectangle 10">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
                     <Label Text="&#xE753;"
                            FontFamily="Segoe MDL2 Assets"
                            FontSize="15"
                            TextColor="{DynamicResource AppAccent}"
                            VerticalTextAlignment="Center" />
                     <ActivityIndicator x:Name="DashboardLoadingIndicator"
-                                       Grid.Column="0"
+                                       Grid.Column="1"
                                        IsRunning="False"
                                        IsVisible="False"
                                        Color="{DynamicResource AppAccent}"
@@ -68,7 +68,7 @@
                                        HeightRequest="16"
                                        VerticalOptions="Center" />
                     <Label x:Name="FeedbackLabel"
-                           Grid.Column="1"
+                           Grid.Column="2"
                            Text="Łączenie z ParcelFlow API..."
                            FontSize="12"
                            TextColor="{DynamicResource AppAccentText}"
@@ -248,7 +248,8 @@
                                     BorderColor="{DynamicResource AppInputBorder}" />
                         </Grid>
                         <BoxView HeightRequest="1" BackgroundColor="{DynamicResource AppBorder}" />
-                        <VerticalStackLayout x:Name="RecentOrdersLayout" Spacing="0">
+                        <Grid>
+                            <VerticalStackLayout x:Name="RecentOrdersLayout" Spacing="0">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <VerticalStackLayout Spacing="0">
@@ -284,6 +285,24 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
+                            <Label x:Name="RecentCustomersEmptyLabel"
+                                   Text="Brak klientów do wyświetlenia."
+                                   FontSize="12"
+                                   TextColor="{DynamicResource AppMuted}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   Padding="16"
+                                   IsVisible="False" />
+                        </Grid>
+                            <Label x:Name="RecentOrdersEmptyLabel"
+                                   Text="Brak zamówień do wyświetlenia."
+                                   FontSize="12"
+                                   TextColor="{DynamicResource AppMuted}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   Padding="16"
+                                   IsVisible="False" />
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
 
@@ -315,7 +334,8 @@
                                     BorderColor="{DynamicResource AppInputBorder}" />
                         </Grid>
                         <BoxView HeightRequest="1" BackgroundColor="{DynamicResource AppBorder}" />
-                        <VerticalStackLayout x:Name="RecentCustomersLayout" Spacing="0">
+                        <Grid>
+                            <VerticalStackLayout x:Name="RecentCustomersLayout" Spacing="0">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <VerticalStackLayout Spacing="0">
