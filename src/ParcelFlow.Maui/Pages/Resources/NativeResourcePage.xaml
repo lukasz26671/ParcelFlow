@@ -157,12 +157,24 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
-                    <Label x:Name="FeedbackLabel"
-                           Grid.Row="3"
-                           Text="Oczekiwanie na dane..."
-                           FontSize="11"
-                           TextColor="{DynamicResource AppMuted}"
-                           LineBreakMode="WordWrap" />
+                    <Grid Grid.Row="3"
+                          ColumnDefinitions="*,Auto"
+                          ColumnSpacing="10">
+                        <Label x:Name="FeedbackLabel"
+                               Text="Oczekiwanie na dane..."
+                               FontSize="11"
+                               TextColor="{DynamicResource AppMuted}"
+                               VerticalTextAlignment="Center"
+                               LineBreakMode="WordWrap" />
+                        <Button x:Name="LoadMoreButton"
+                                Grid.Column="1"
+                                Text="Wczytaj więcej"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                FontSize="11"
+                                Padding="10,6"
+                                IsVisible="False"
+                                IsEnabled="False" />
+                    </Grid>
                 </Grid>
             </Border>
 

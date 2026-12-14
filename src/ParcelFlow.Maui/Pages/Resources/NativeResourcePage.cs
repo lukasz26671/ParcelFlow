@@ -10,6 +10,13 @@ public partial class NativeResourcePage : ContentPage
     private readonly NativeResourceDefinition _definition;
     private readonly List<NativeListRow> _rows = [];
     private bool _loading;
+    private readonly SemaphoreSlim _loadSemaphore = new(1, 1);
+    private CancellationTokenSource? _activeLoad;
+    private CancellationTokenSource? _searchDebounce;
+    private int _selectionVersion;
+    private int _page;
+    private int _totalCount;
+    private bool _hasMore;
 
     private SearchBar _searchBar => SearchInput;
     private CollectionView _collection => ResourceCollection;
@@ -29,8 +36,9 @@ public partial class NativeResourcePage : ContentPage
         PageHeader.SetContent("ZARZĄDZANIE DANYMI", _definition.Title, _definition.Description, NativeIcons.ForRoute(_kind));
 
         RefreshButton.Clicked += async (_, _) => await LoadAsync();
-        SearchInput.TextChanged += (_, _) => ApplySearch();
+        SearchInput.TextChanged += OnSearchTextChanged;
         SearchInput.SearchButtonPressed += OnSearchPressed;
+        LoadMoreButton.Clicked += async (_, _) => await LoadAsync(append: true);
         ResourceCollection.SelectionChanged += OnSelectionChanged;
         SizeChanged += (_, _) => UpdateWorkspaceLayout();
         BuildActions();
