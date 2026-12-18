@@ -10,8 +10,9 @@ public static class UiText
     public const string Save = "Zapisz";
     public const string Confirm = "Zatwierdź";
     public const string RelatedRecords = "Powiązane rekordy";
-    public const string LoadMore = "Wczytaj więcej";
-    public const string LoadingMore = "Wczytywanie...";
+    public const string PreviousPage = "Poprzednia";
+    public const string NextPage = "Następna";
+    public const string PageLabelEmpty = "Brak danych";
     public const string DataManagement = "ZARZĄDZANIE DANYMI";
     public const string WorkspaceHeader = "PARCELFLOW / WORKSPACE";
     public const string SavedTitle = "Zapisano";
@@ -24,7 +25,6 @@ public static class UiText
     public const string SelectRecordHint = "Wybierz rekord z listy, aby zobaczyć jego szczegóły i dostępne operacje.";
     public const string FetchingDetails = "Pobieranie szczegółów rekordu...";
     public const string FetchingData = "Pobieranie danych z API...";
-    public const string FetchingMore = "Pobieranie kolejnych rekordów...";
     public const string NoApiItems = "API nie zwróciło dostępnych pozycji.";
     public const string NoAvailableItems = "Brak dostępnych pozycji w API.";
     public const string ChooseFromApi = "Wybierz pozycję z danych dostępnych w ParcelFlow API.";

@@ -22,7 +22,7 @@ public partial class ResourcePage
         if (clearSearch)
             SearchInput.Text = string.Empty;
 
-        await LoadAsync();
+        await LoadPageAsync(1);
         if (string.IsNullOrWhiteSpace(selectEntityId))
             return;
 
@@ -34,10 +34,9 @@ public partial class ResourcePage
         ResourceCollection.SelectedItem = row;
     }
 
-    private async Task LoadAsync(bool append = false)
+    private async Task LoadPageAsync(int page)
     {
-        if (!append)
-            CancelPendingSearchReload();
+        CancelPendingSearchReload();
 
         var request = new CancellationTokenSource();
         var previous = _activeLoad;
@@ -50,21 +49,24 @@ public partial class ResourcePage
             if (!ReferenceEquals(_activeLoad, request))
                 return;
 
-            BeginLoad(append);
-            var path = BuildLoadPath(append ? _page + 1 : 1);
+            BeginLoad();
+            var targetPage = Math.Max(1, page);
+            var path = BuildLoadPath(targetPage);
             var node = await _api.GetAsync(path, request.Token);
             request.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_activeLoad, request))
                 return;
 
+            _rows.Clear();
             MergeRows(ExtractItems(node));
-            _page = append ? _page + 1 : 1;
+            _page = targetPage;
             _totalCount = ReadTotalCount(node);
-            _hasMore = _definition.Paged && _rows.Count < _totalCount;
+            if (!_definition.Paged)
+                _totalCount = _rows.Count;
             ApplySearch();
             UpdateCountAndFeedback();
-            if (!append)
-                await ApplyPendingSelectionAsync();
+            UpdatePager();
+            await ApplyPendingSelectionAsync();
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
@@ -86,23 +88,17 @@ public partial class ResourcePage
         }
     }
 
-    private void BeginLoad(bool append)
+    private void BeginLoad()
     {
         _loading = true;
-        FeedbackLabel.Text = append ? UiText.FetchingMore : UiText.FetchingData;
+        FeedbackLabel.Text = UiText.FetchingData;
         FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppMuted");
         LoadingIndicator.IsVisible = true;
         LoadingIndicator.IsRunning = true;
         RefreshButton.IsEnabled = false;
-        LoadMoreButton.IsEnabled = false;
-        LoadMoreButton.Text = append ? UiText.LoadingMore : UiText.LoadMore;
+        PrevPageButton.IsEnabled = false;
+        NextPageButton.IsEnabled = false;
 
-        if (append)
-            return;
-
-        _page = 0;
-        _totalCount = 0;
-        _hasMore = false;
         _rows.Clear();
         ResourceCollection.SelectedItem = null;
         SelectionHint.IsVisible = true;
@@ -118,9 +114,44 @@ public partial class ResourcePage
         LoadingIndicator.IsRunning = false;
         LoadingIndicator.IsVisible = false;
         RefreshButton.IsEnabled = true;
-        LoadMoreButton.IsVisible = _hasMore;
-        LoadMoreButton.IsEnabled = _hasMore;
-        LoadMoreButton.Text = UiText.LoadMore;
+        UpdatePager();
+    }
+
+    private void UpdatePager()
+    {
+        if (!_definition.Paged)
+        {
+            PrevPageButton.IsVisible = false;
+            NextPageButton.IsVisible = false;
+            PageLabel.Text = _totalCount.ToString(CultureInfo.InvariantCulture) + " rekordów";
+            return;
+        }
+
+        PrevPageButton.IsVisible = true;
+        NextPageButton.IsVisible = true;
+        PrevPageButton.Text = UiText.PreviousPage;
+        NextPageButton.Text = UiText.NextPage;
+
+        if (_totalCount == 0)
+        {
+            PageLabel.Text = UiText.PageLabelEmpty;
+            PrevPageButton.IsEnabled = false;
+            NextPageButton.IsEnabled = false;
+            return;
+        }
+
+        var totalPages = TotalPages;
+        var from = ((_page - 1) * _pageSize) + 1;
+        var to = Math.Min(_page * _pageSize, _totalCount);
+        PageLabel.Text =
+            from.ToString(CultureInfo.InvariantCulture) + "–" +
+            to.ToString(CultureInfo.InvariantCulture) + " / " +
+            _totalCount.ToString(CultureInfo.InvariantCulture) +
+            " · strona " +
+            _page.ToString(CultureInfo.InvariantCulture) + " / " +
+            totalPages.ToString(CultureInfo.InvariantCulture);
+        PrevPageButton.IsEnabled = !_loading && _page > 1;
+        NextPageButton.IsEnabled = !_loading && _page < totalPages;
     }
 
     private string BuildLoadPath(int targetPage)
@@ -133,7 +164,8 @@ public partial class ResourcePage
             _sortBy,
             SearchInput.Text?.Trim(),
             targetPage,
-            SortDir: _sortDir).ToPath();
+            _pageSize,
+            _sortDir).ToPath();
     }
 
     private static JsonArray ExtractItems(JsonNode? node) => node switch
@@ -168,12 +200,12 @@ public partial class ResourcePage
     private void UpdateCountAndFeedback()
     {
         CountLabel.Text = _definition.Paged
-            ? $"{_rows.Count} z {_totalCount} rekordów"
+            ? $"{_rows.Count} na stronie · {_totalCount} łącznie"
             : $"{_rows.Count} rekordów";
 
         FeedbackLabel.Text = _rows.Count == 0
             ? UiText.NoData
-            : $"Dane pobrane z ParcelFlow API · {_rows.Count} z {_totalCount}";
+            : $"Dane pobrane z ParcelFlow API · strona {_page}";
         FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppMuted");
     }
 
@@ -190,7 +222,7 @@ public partial class ResourcePage
         {
             await Task.Delay(350, debounce.Token);
             if (_definition.Paged)
-                await LoadAsync();
+                await LoadPageAsync(1);
             else
                 ApplySearch();
         }

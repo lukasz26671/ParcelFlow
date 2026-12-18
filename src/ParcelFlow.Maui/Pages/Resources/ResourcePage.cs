@@ -14,9 +14,9 @@ public partial class ResourcePage : ContentPage
     private CancellationTokenSource? _activeLoad;
     private CancellationTokenSource? _searchDebounce;
     private int _selectionVersion;
-    private int _page;
+    private int _page = 1;
     private int _totalCount;
-    private bool _hasMore;
+    private int _pageSize = PagedQuery.DefaultPageSize;
     private bool _creating;
     private string _sortBy = string.Empty;
     private string _sortDir = "desc";
@@ -72,10 +72,19 @@ public partial class ResourcePage : ContentPage
         if (!string.IsNullOrWhiteSpace(searchHint))
             SearchInput.Text = searchHint;
 
-        RefreshButton.Clicked += async (_, _) => await LoadAsync();
+        RefreshButton.Clicked += async (_, _) => await LoadPageAsync(1);
         SearchInput.TextChanged += OnSearchTextChanged;
         SearchInput.SearchButtonPressed += (_, _) => ApplySearch();
-        LoadMoreButton.Clicked += async (_, _) => await LoadAsync(append: true);
+        PrevPageButton.Clicked += async (_, _) =>
+        {
+            if (_page > 1)
+                await LoadPageAsync(_page - 1);
+        };
+        NextPageButton.Clicked += async (_, _) =>
+        {
+            if (_page < TotalPages)
+                await LoadPageAsync(_page + 1);
+        };
         ResourceCollection.SelectionChanged += OnSelectionChanged;
         SizeChanged += (_, _) => UpdateWorkspaceLayout();
         BuildActions();
@@ -116,10 +125,15 @@ public partial class ResourcePage : ContentPage
         _sortDir = SortDirPicker.SelectedIndex == 1 ? "asc" : "desc";
 
         if (_definition.Paged)
-            await LoadAsync();
+            await LoadPageAsync(1);
         else
             ApplySearch();
     }
+
+    private int TotalPages =>
+        _definition.Paged
+            ? Math.Max(1, (int)Math.Ceiling(_totalCount / (double)_pageSize))
+            : 1;
 
     protected override async void OnAppearing()
     {
@@ -131,7 +145,7 @@ public partial class ResourcePage : ContentPage
         }
 
         if (!_loading && _rows.Count == 0)
-            await LoadAsync();
+            await LoadPageAsync(1);
     }
 
     private async Task ApplyNavigationQueryAsync()
@@ -151,7 +165,7 @@ public partial class ResourcePage : ContentPage
             _pendingSearchHint = null;
         }
 
-        await LoadAsync();
+        await LoadPageAsync(1);
     }
 
     private void BuildActions()
