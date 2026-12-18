@@ -1,8 +1,6 @@
 namespace ParcelFlow.Maui.Services;
 
-/// <summary>
-/// Tables that do not have a dedicated ResourcePage (no-FK / lookup masters).
-/// </summary>
+
 public static class ReferenceTableCatalog
 {
     public static IReadOnlyList<ReferenceTableDefinition> All { get; } =
@@ -12,7 +10,7 @@ public static class ReferenceTableCatalog
                 "AuditEntries",
                 "Wpisy audytu",
                 "Append-only historia zmian encji.",
-                ApiRoutes.Audit + "?page=1&pageSize=40",
+                ApiRoutes.Audit + "?page=1&pageSize=200",
                 Paged: true,
                 AppIcon.Activity,
                 ReferenceTableKind.AuditEntries),
