@@ -329,14 +329,59 @@ public partial class ResourcePage
                 Icons.Key(DetailFormatter.GetFieldIcon(property.Key))));
         }
 
-        var links = EntityRelations.FromDetail(detail);
-        if (links.Count == 0)
+        AddRelatedRecordLinks(detail);
+    }
+
+    private void AddRelatedRecordLinks(JsonObject detail)
+    {
+        var links = EntityRelations.FromDetail(detail)
+            .Where(link =>
+                link.Kind != _kind ||
+                !string.Equals(link.EntityId, Json.GetText(detail, JsonFields.Id, string.Empty),
+                    StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (links.Length == 0)
             return;
 
-        DetailLayout.Add(new DetailField(
+        DetailLayout.Add(new SectionHeader(
             UiText.RelatedRecords,
-            string.Join(Environment.NewLine, links.Select(link => link.ActionLabel + " · " + link.DisplayLabel)),
-            Icons.Key(AppIcon.Open)));
+            "Kliknij, aby otworzyć powiązany rejestr.",
+            Icons.Key(AppIcon.Open))
+        {
+            Margin = new Thickness(0, 8, 0, 2),
+        });
+
+        foreach (var link in links)
+        {
+            var card = new DataCard(
+                link.ActionLabel,
+                link.DisplayLabel,
+                ResourceDefinition.For(link.Kind).Title,
+                Icons.Key(AppIcon.Open),
+                isInteractive: true);
+            var target = link;
+            card.Clicked += async (_, _) =>
+            {
+                try
+                {
+                    await ResourceNavigator.OpenAsync(
+                        this,
+                        target.Kind,
+                        _api,
+                        _session,
+                        target.EntityId,
+                        searchHint: target.DisplayLabel);
+                }
+                catch (Exception exception)
+                {
+                    await DisplayAlertAsync(
+                        UiText.OperationFailedTitle,
+                        exception.GetBaseException().Message,
+                        UiText.Ok);
+                }
+            };
+            DetailLayout.Add(card);
+        }
     }
 
     private async Task ApplyPendingSelectionAsync()
@@ -345,36 +390,57 @@ public partial class ResourcePage
             return;
 
         var id = _pendingSelectId;
-        _pendingSelectId = null;
-
-        var row = _visibleRows.FirstOrDefault(item =>
-            string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
-        if (row is null)
-            row = _rows.FirstOrDefault(item =>
-                string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
-
-        if (row is null && _definition.HasDetail)
-        {
-            try
-            {
-                if (await _api.GetAsync(_definition.DetailEndpoint + Uri.EscapeDataString(id)) is JsonObject detail)
-                {
-                    row = MapRow(detail);
-                    if (_rows.All(existing => !string.Equals(existing.Id, row.Id, StringComparison.OrdinalIgnoreCase)))
-                        _rows.Insert(0, row);
-                    ApplySearch();
-                }
-            }
-            catch
-            {
-                // Selection is best-effort when the entity is outside the first page.
-            }
-        }
-
+        var row = FindRowById(id) ?? await ResolveMissingRowAsync(id);
         if (row is null)
             return;
 
+        if (_rows.All(existing => !string.Equals(existing.Id, row.Id, StringComparison.OrdinalIgnoreCase)))
+            _rows.Insert(0, row);
+
+        // Keep the deep-linked row visible even when the search box has a hint.
+        if (!_visibleRows.Any(item => string.Equals(item.Id, row.Id, StringComparison.OrdinalIgnoreCase)))
+            _visibleRows.Insert(0, row);
+
+        _pendingSelectId = null;
+        ResourceCollection.SelectedItem = null;
         ResourceCollection.SelectedItem = row;
         ResourceCollection.ScrollTo(row, position: ScrollToPosition.Center, animate: false);
+    }
+
+    private ListRow? FindRowById(string id) =>
+        _visibleRows.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase))
+        ?? _rows.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    private async Task<ListRow?> ResolveMissingRowAsync(string id)
+    {
+        try
+        {
+            if (_definition.HasDetail &&
+                await _api.GetAsync(_definition.DetailEndpoint + Uri.EscapeDataString(id)) is JsonObject detail)
+            {
+                return MapRow(detail);
+            }
+
+            // Masters without detail endpoint: try lookup catalogs.
+            var lookupPath = _kind switch
+            {
+                ResourceKind.Customers => ApiRoutes.Lookups.Customers,
+                ResourceKind.Products => ApiRoutes.Lookups.Products,
+                _ => null,
+            };
+            if (lookupPath is null)
+                return null;
+
+            var match = (await _api.GetArrayAsync(lookupPath))
+                .OfType<JsonObject>()
+                .FirstOrDefault(item =>
+                    string.Equals(Json.GetText(item, JsonFields.Id, string.Empty), id,
+                        StringComparison.OrdinalIgnoreCase));
+            return match is null ? null : MapRow(match);
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

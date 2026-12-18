@@ -45,31 +45,7 @@ public partial class ResourcePage
             AddAction(UiText.RefreshDetails, AppIcon.Refresh, async () => await SelectAgainAsync(row));
         }
 
-        AddRelationActions(detail);
         await Task.CompletedTask;
-    }
-
-    private void AddRelationActions(JsonObject detail)
-    {
-        foreach (var link in EntityRelations.FromDetail(detail))
-        {
-            if (link.Kind == _kind &&
-                string.Equals(link.EntityId, Json.GetText(detail, JsonFields.Id, string.Empty),
-                    StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            var caption = link.ActionLabel + ": " + link.DisplayLabel;
-            AddAction(caption, AppIcon.Open, async () =>
-            {
-                await ResourceNavigator.OpenAsync(
-                    this,
-                    link.Kind,
-                    _api,
-                    _session,
-                    link.EntityId,
-                    searchHint: link.DisplayLabel);
-            }, primary: false);
-        }
     }
 
     private void AddAction(string title, AppIcon icon, Func<Task> action, bool primary = true)

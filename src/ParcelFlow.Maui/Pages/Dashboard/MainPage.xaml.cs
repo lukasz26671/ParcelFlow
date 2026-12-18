@@ -139,11 +139,12 @@ public partial class MainPage : ContentPage
     {
         var rows = orders?.OfType<JsonObject>().Select(order => new DashboardOrderRow
         {
-            OrderNumber = Json.GetText(order, "orderNumber"),
-            CustomerAndDate = Json.GetText(order, "customerName") + " · " +
-                              Json.FormatDate(Json.GetText(order, "orderedAtUtc")),
-            Status = StatusLabel.Translate(Json.GetText(order, "status", string.Empty)),
-            Amount = Json.FormatMoney(Json.GetText(order, "totalAmount")),
+            Id = Json.GetText(order, JsonFields.Id, string.Empty),
+            OrderNumber = Json.GetText(order, JsonFields.OrderNumber),
+            CustomerAndDate = Json.GetText(order, JsonFields.CustomerName) + " · " +
+                              Json.FormatDate(Json.GetText(order, JsonFields.OrderedAtUtc)),
+            Status = StatusLabel.Translate(Json.GetText(order, JsonFields.Status, string.Empty)),
+            Amount = Json.FormatMoney(Json.GetText(order, JsonFields.TotalAmount)),
         }).ToArray() ?? [];
 
         BindableLayout.SetItemsSource(RecentOrdersLayout, rows);
@@ -154,12 +155,13 @@ public partial class MainPage : ContentPage
     {
         var rows = customers?.OfType<JsonObject>().Select(customer =>
         {
-            var name = Json.GetText(customer, "name");
-            var active = Json.GetText(customer, "isActive", "false") == "true";
+            var name = Json.GetText(customer, JsonFields.Name);
+            var active = Json.GetText(customer, JsonFields.IsActive, "false") == "true";
             return new DashboardCustomerRow
             {
+                Id = Json.GetText(customer, JsonFields.Id, string.Empty),
                 Name = name,
-                Code = Json.GetText(customer, "code"),
+                Code = Json.GetText(customer, JsonFields.Code),
                 Initial = string.IsNullOrWhiteSpace(name) || name == "—" ? "?" : name[..1].ToUpperInvariant(),
                 Status = active ? "Aktywny" : "Nieaktywny",
             };
@@ -168,20 +170,22 @@ public partial class MainPage : ContentPage
         BindableLayout.SetItemsSource(RecentCustomersLayout, rows);
         RecentCustomersEmptyLabel.IsVisible = rows.Length == 0;
     }
-}
 
-public sealed class DashboardOrderRow
-{
-    public string OrderNumber { get; init; } = string.Empty;
-    public string CustomerAndDate { get; init; } = string.Empty;
-    public string Status { get; init; } = string.Empty;
-    public string Amount { get; init; } = string.Empty;
-}
+    private async void OnRecentOrderTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Element { BindingContext: DashboardOrderRow row } ||
+            string.IsNullOrWhiteSpace(row.Id))
+            return;
 
-public sealed class DashboardCustomerRow
-{
-    public string Name { get; init; } = string.Empty;
-    public string Code { get; init; } = string.Empty;
-    public string Initial { get; init; } = "?";
-    public string Status { get; init; } = string.Empty;
+        await ResourceNavigator.OpenAsync(this, ResourceKind.Orders, _api, _session, row.Id, row.OrderNumber);
+    }
+
+    private async void OnRecentCustomerTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Element { BindingContext: DashboardCustomerRow row } ||
+            string.IsNullOrWhiteSpace(row.Id))
+            return;
+
+        await ResourceNavigator.OpenAsync(this, ResourceKind.Customers, _api, _session, row.Id, row.Name);
+    }
 }

@@ -73,4 +73,7 @@ public abstract partial class ToolsPage
         _metrics.Flush();
         Body.Add(new LabeledControl(label, control));
     }
+
+    protected Task OpenResourceAsync(ResourceKind kind, string entityId, string? searchHint = null) =>
+        ResourceNavigator.OpenAsync(this, kind, _api, _session, entityId, searchHint);
 }

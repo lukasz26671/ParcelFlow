@@ -257,6 +257,9 @@
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <VerticalStackLayout Spacing="0">
+                                        <VerticalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnRecentOrderTapped" />
+                                        </VerticalStackLayout.GestureRecognizers>
                                         <Grid Padding="0,10"
                                               ColumnDefinitions="*,Auto"
                                               ColumnSpacing="12">
@@ -335,6 +338,9 @@
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <VerticalStackLayout Spacing="0">
+                                        <VerticalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnRecentCustomerTapped" />
+                                        </VerticalStackLayout.GestureRecognizers>
                                         <Grid Padding="0,9"
                                               ColumnDefinitions="Auto,*,Auto"
                                               ColumnSpacing="10">

@@ -43,7 +43,7 @@ public sealed class SupervisorPage : ToolsPage
         AddMetric("Otwarte incydenty", incidents.Count.ToString(CultureInfo.InvariantCulture), AppIcon.Exceptions);
         AddMetric("Linie w awarii", faulted.ToString(CultureInfo.InvariantCulture), AppIcon.Conveyors);
 
-        AddSection("Otwarte incydenty", "Incydenty można rozwiązać bez opuszczania widoku nadzoru.", AppIcon.Exceptions);
+        AddSection("Otwarte incydenty", "Kliknij rekord, aby otworzyć szczegóły i powiązania.", AppIcon.Exceptions);
         foreach (var item in incidents.OfType<JsonObject>())
         {
             var id = Json.GetText(item, JsonFields.Id, string.Empty);
@@ -51,27 +51,40 @@ public sealed class SupervisorPage : ToolsPage
             var subtitle = Json.GetText(item, JsonFields.Reason) + " · " + Json.GetText(item, JsonFields.PackageNumber);
             var status = StatusLabel.Translate(
                 Json.GetText(item, JsonFields.Status, string.Empty), ResourceKind.Exceptions);
-            if (_session.Can(AppPermissions.IncidentsResolve))
-            {
-                AddRowCard(title, subtitle, status, async () =>
-                {
-                    await _api.PostAsync(ApiRoutes.ExceptionResolve(id));
-                    await LoadAsync(force: true);
-                }, AppIcon.Exceptions);
-            }
-            else
+            if (string.IsNullOrWhiteSpace(id))
             {
                 AddStaticRow(title, subtitle, status, AppIcon.Exceptions);
+                continue;
             }
+
+            AddRowCard(
+                title,
+                subtitle,
+                status,
+                () => OpenResourceAsync(ResourceKind.Exceptions, id, title),
+                AppIcon.Exceptions);
         }
 
-        AddSection("Ostatnie wysyłki", "Najnowsze rekordy przesyłek.", AppIcon.Shipments);
+        AddSection("Ostatnie wysyłki", "Kliknij rekord, aby otworzyć wysyłkę i powiązania.", AppIcon.Shipments);
         foreach (var item in shipments.OfType<JsonObject>().Take(8))
         {
-            AddStaticRow(
-                Json.GetText(item, JsonFields.TrackingNumber),
-                Json.GetText(item, JsonFields.PackageNumber) + " · " + Json.GetText(item, JsonFields.CarrierName),
-                StatusLabel.Translate(Json.GetText(item, JsonFields.Status, string.Empty), ResourceKind.Shipments),
+            var id = Json.GetText(item, JsonFields.Id, string.Empty);
+            var tracking = Json.GetText(item, JsonFields.TrackingNumber);
+            var subtitle = Json.GetText(item, JsonFields.PackageNumber) + " · " +
+                           Json.GetText(item, JsonFields.CarrierName);
+            var status = StatusLabel.Translate(
+                Json.GetText(item, JsonFields.Status, string.Empty), ResourceKind.Shipments);
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                AddStaticRow(tracking, subtitle, status, AppIcon.Shipments);
+                continue;
+            }
+
+            AddRowCard(
+                tracking,
+                subtitle,
+                status,
+                () => OpenResourceAsync(ResourceKind.Shipments, id, tracking),
                 AppIcon.Shipments);
         }
 

@@ -22,13 +22,17 @@ public static class ResourceNavigator
         RememberCurrentLocation();
 
         var route = ShellRoutes.ForResource(kind);
-        var query = new List<string>();
+        var query = new List<string>
+        {
+            // Cache-buster so Shell re-applies QueryProperty when opening another record
+            // of the same resource kind (same absolute route).
+            "nav=" + DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
         if (!string.IsNullOrWhiteSpace(entityId))
             query.Add("select=" + Uri.EscapeDataString(entityId));
         if (!string.IsNullOrWhiteSpace(searchHint))
             query.Add("q=" + Uri.EscapeDataString(searchHint));
-        if (query.Count > 0)
-            route += "?" + string.Join("&", query);
+        route += "?" + string.Join("&", query);
 
         await Shell.Current.GoToAsync(route);
     }

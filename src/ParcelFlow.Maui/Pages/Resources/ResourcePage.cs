@@ -22,8 +22,10 @@ public partial class ResourcePage : ContentPage
     private string _sortDir = "desc";
     private bool _sortUiReady;
     private string? _pendingSelectId;
+    private string? _pendingSearchHint;
     private bool _showBack;
     private bool _backButtonAdded;
+    private int _navigationQueryVersion;
 
     public string SelectQuery
     {
@@ -31,10 +33,9 @@ public partial class ResourcePage : ContentPage
         {
             if (string.IsNullOrWhiteSpace(value))
                 return;
-            _pendingSelectId = value;
+            _pendingSelectId = Uri.UnescapeDataString(value.Trim());
             EnsureBackButton();
-            if (!_loading && _rows.Count > 0)
-                _ = ApplyPendingSelectionAsync();
+            _ = ApplyNavigationQueryAsync();
         }
     }
 
@@ -44,7 +45,8 @@ public partial class ResourcePage : ContentPage
         {
             if (string.IsNullOrWhiteSpace(value))
                 return;
-            SearchInput.Text = value;
+            _pendingSearchHint = Uri.UnescapeDataString(value.Trim());
+            _ = ApplyNavigationQueryAsync();
         }
     }
 
@@ -122,10 +124,34 @@ public partial class ResourcePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (!string.IsNullOrWhiteSpace(_pendingSelectId) || !string.IsNullOrWhiteSpace(_pendingSearchHint))
+        {
+            await ApplyNavigationQueryAsync();
+            return;
+        }
+
         if (!_loading && _rows.Count == 0)
             await LoadAsync();
-        else if (!string.IsNullOrWhiteSpace(_pendingSelectId))
-            await ApplyPendingSelectionAsync();
+    }
+
+    private async Task ApplyNavigationQueryAsync()
+    {
+        var version = Interlocked.Increment(ref _navigationQueryVersion);
+        // Let both QueryProperty setters land before loading once.
+        await Task.Delay(1);
+        if (version != Volatile.Read(ref _navigationQueryVersion))
+            return;
+
+        CancelPendingSearchReload();
+        if (!string.IsNullOrWhiteSpace(_pendingSearchHint))
+        {
+            SearchInput.TextChanged -= OnSearchTextChanged;
+            SearchInput.Text = _pendingSearchHint;
+            SearchInput.TextChanged += OnSearchTextChanged;
+            _pendingSearchHint = null;
+        }
+
+        await LoadAsync();
     }
 
     private void BuildActions()
@@ -231,9 +257,5 @@ public partial class ResourcePage : ContentPage
         Icons.Apply(back, AppIcon.Arrow);
         back.Clicked += async (_, _) => await ResourceNavigator.GoBackAsync(this);
         TopActions.Children.Insert(0, back);
-        ToolbarItems.Insert(0, new ToolbarItem(
-            UiText.Back,
-            null,
-            async () => await ResourceNavigator.GoBackAsync(this)));
     }
 }
