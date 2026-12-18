@@ -9,7 +9,7 @@ public static class ReferenceTableCatalog
             new(
                 "AuditEntries",
                 "Wpisy audytu",
-                "Audyt zmian encji.",
+                "Historia zmian encji (tylko dopisywanie).",
                 ApiRoutes.Audit + "?page=1&pageSize=200",
                 Paged: true,
                 AppIcon.Activity,

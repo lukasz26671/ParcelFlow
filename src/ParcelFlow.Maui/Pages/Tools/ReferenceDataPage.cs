@@ -3,7 +3,10 @@ using System.Text.Json.Nodes;
 
 namespace ParcelFlow.Maui.Pages.Tools;
 
-
+/// <summary>
+/// Read-only browser for tables without a dedicated ResourcePage (no-FK / lookup masters).
+/// Tabs + local grid with client-side pagination.
+/// </summary>
 public sealed class ReferenceDataPage : ToolsPage
 {
     private const int PageSize = 12;
@@ -32,7 +35,7 @@ public sealed class ReferenceDataPage : ToolsPage
 
         AddSection(
             "Dane referencyjne",
-            "",
+            "Zakładki + lokalna tabela z paginacją (podgląd System.Read).",
             AppIcon.Database);
 
         var tabStrip = new ScrollView
