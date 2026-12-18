@@ -17,31 +17,31 @@ namespace ParcelFlow.Infrastructure.Persistence;
 
 public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDataSeeder> logger)
 {
-    public static readonly CustomerId CustomerId = CustomerId.From(Guid.Parse("11111111-1111-1111-1111-111111111101"));
+    public static readonly CustomerId CustomerId = CustomerId.From(Guid.Parse("ad8ad255-b70a-4dad-ad89-59789bdbc4b4"));
     /// <summary>Packer — Anna Kowalska.</summary>
-    public static readonly EmployeeId EmployeeId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111102"));
-    public static readonly ProductCategoryId CategoryId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111103"));
-    public static readonly ProductCategoryId CategoryAccessoriesId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111121"));
-    public static readonly ProductCategoryId CategoryOfficeId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111122"));
-    public static readonly ProductCategoryId CategoryHomeId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111123"));
-    public static readonly ProductCategoryId CategorySportsId = ProductCategoryId.From(Guid.Parse("11111111-1111-1111-1111-111111111124"));
-    public static readonly CarrierId CarrierId = CarrierId.From(Guid.Parse("11111111-1111-1111-1111-111111111104"));
-    public static readonly PackageTypeId PackageTypeId = PackageTypeId.From(Guid.Parse("11111111-1111-1111-1111-111111111105"));
-    public static readonly ConveyorLineId ConveyorLineId = ConveyorLineId.From(Guid.Parse("11111111-1111-1111-1111-111111111106"));
-    public static readonly ProductId ProductId = ProductId.From(Guid.Parse("11111111-1111-1111-1111-111111111107"));
-    public static readonly OrderId OrderId = OrderId.From(Guid.Parse("11111111-1111-1111-1111-111111111108"));
-    public static readonly OrderItemId OrderItemId = OrderItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111109"));
-    public static readonly PackingStationId PackingStationId = PackingStationId.From(Guid.Parse("11111111-1111-1111-1111-111111111110"));
-    public static readonly PackageId PackageId = PackageId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-    public static readonly PackageItemId PackageItemId = PackageItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111112"));
-    public static readonly SortingZoneId SortingZoneId = SortingZoneId.From(Guid.Parse("11111111-1111-1111-1111-111111111113"));
-    public static readonly ShipmentId ShipmentId = ShipmentId.From(Guid.Parse("11111111-1111-1111-1111-111111111114"));
-    public static readonly ShipmentEventId ShipmentEventId = ShipmentEventId.From(Guid.Parse("11111111-1111-1111-1111-111111111115"));
-    public static readonly ExceptionCaseId ExceptionCaseId = ExceptionCaseId.From(Guid.Parse("11111111-1111-1111-1111-111111111116"));
-    public static readonly EmployeeId EmployeeSorterId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111117"));
-    public static readonly EmployeeId EmployeeShippingId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111118"));
-    public static readonly EmployeeId EmployeeSupervisorId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111119"));
-    public static readonly EmployeeId EmployeeAdminId = EmployeeId.From(Guid.Parse("11111111-1111-1111-1111-111111111120"));
+    public static readonly EmployeeId EmployeeId = EmployeeId.From(Guid.Parse("94cd9db3-629a-418a-9678-7039b8e367f3"));
+    public static readonly ProductCategoryId CategoryId = ProductCategoryId.From(Guid.Parse("b5b65c57-43ab-4019-9e2c-eb09a7e11af5"));
+    public static readonly ProductCategoryId CategoryAccessoriesId = ProductCategoryId.From(Guid.Parse("8c32ec51-e76f-4b52-9cf2-fb147440a2e1"));
+    public static readonly ProductCategoryId CategoryOfficeId = ProductCategoryId.From(Guid.Parse("a4c87a4b-f8a8-4823-9d17-3d35ad0ad187"));
+    public static readonly ProductCategoryId CategoryHomeId = ProductCategoryId.From(Guid.Parse("a1cb3a4b-8558-42c5-84b0-273179185a18"));
+    public static readonly ProductCategoryId CategorySportsId = ProductCategoryId.From(Guid.Parse("61aa98b9-f704-4998-81c5-02fef7ac8a7d"));
+    public static readonly CarrierId CarrierId = CarrierId.From(Guid.Parse("c793d7ce-d470-48ae-83f4-255bc308baf0"));
+    public static readonly PackageTypeId PackageTypeId = PackageTypeId.From(Guid.Parse("b8a2938b-bb0a-40a6-b81b-1b1b798d18b4"));
+    public static readonly ConveyorLineId ConveyorLineId = ConveyorLineId.From(Guid.Parse("34cf1019-b53a-4bab-b32b-9cb4e5f520f3"));
+    public static readonly ProductId ProductId = ProductId.From(Guid.Parse("0b301d88-c18f-4b48-a265-d86c18a08974"));
+    public static readonly OrderId OrderId = OrderId.From(Guid.Parse("d276b7c5-9351-404d-99af-5211c1eaf371"));
+    public static readonly OrderItemId OrderItemId = OrderItemId.From(Guid.Parse("75a28d03-fff1-4e8d-a3da-7dc5f811229b"));
+    public static readonly PackingStationId PackingStationId = PackingStationId.From(Guid.Parse("7c30c1ac-e97f-4056-a646-3050e6e731c0"));
+    public static readonly PackageId PackageId = PackageId.From(Guid.Parse("b83c6dfc-ba29-42ae-ae2c-868528446c92"));
+    public static readonly PackageItemId PackageItemId = PackageItemId.From(Guid.Parse("23b4a1d7-3669-48a3-9a13-aaf608dece77"));
+    public static readonly SortingZoneId SortingZoneId = SortingZoneId.From(Guid.Parse("e1d0983f-224a-4afa-8e0d-8ff21ef12712"));
+    public static readonly ShipmentId ShipmentId = ShipmentId.From(Guid.Parse("59a53d2d-b7b0-4947-86c0-fb1fc590576d"));
+    public static readonly ShipmentEventId ShipmentEventId = ShipmentEventId.From(Guid.Parse("18c92ea1-bbd7-4e85-b3b2-2e3d49be5c5a"));
+    public static readonly ExceptionCaseId ExceptionCaseId = ExceptionCaseId.From(Guid.Parse("872a3012-5085-4dc2-9bc1-7bdd5b933eff"));
+    public static readonly EmployeeId EmployeeSorterId = EmployeeId.From(Guid.Parse("16f020b5-f512-4e7f-b00f-aeace604e7fc"));
+    public static readonly EmployeeId EmployeeShippingId = EmployeeId.From(Guid.Parse("d1034f33-ec6c-4491-84e9-8772dbcbc847"));
+    public static readonly EmployeeId EmployeeSupervisorId = EmployeeId.From(Guid.Parse("2c73c065-4d17-4197-bbb4-ef6bbf27f64f"));
+    public static readonly EmployeeId EmployeeAdminId = EmployeeId.From(Guid.Parse("18384e39-891a-4577-b885-7960bf543795"));
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {

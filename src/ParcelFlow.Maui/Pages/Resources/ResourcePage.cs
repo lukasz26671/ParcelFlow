@@ -151,7 +151,8 @@ public partial class ResourcePage : ContentPage
     private async Task ApplyNavigationQueryAsync()
     {
         var version = Interlocked.Increment(ref _navigationQueryVersion);
-        // Let both QueryProperty setters land before loading once.
+
+        // czekamy aż obydwa settery QueryProperty się uzupełnią przed załadowaniem (nawigacja UI po powiązanych rekordach czasami nie wczytywała szczegółow)
         await Task.Delay(1);
         if (version != Volatile.Read(ref _navigationQueryVersion))
             return;
