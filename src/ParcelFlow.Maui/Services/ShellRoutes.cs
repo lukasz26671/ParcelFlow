@@ -21,6 +21,7 @@ public static class ShellRoutes
     public const string Simulator = "//app/simulator-section/simulator";
     public const string Reports = "//app/reports-section/reports";
     public const string System = "//app/system-section/system";
+    public const string ReferenceData = "//app/reference-data-section/reference-data";
     public const string Settings = "//app/settings-section/settings";
 
     public const string PathRoot = "/";
@@ -38,6 +39,7 @@ public static class ShellRoutes
     public const string PathExceptions = "/exceptions";
     public const string PathReports = "/reports";
     public const string PathSystem = "/system";
+    public const string PathReferenceData = "/reference-data";
     public const string PathWorkSupervisor = "/work/supervisor";
     public const string PathWork = "/work";
     public const string PathSettings = "/settings";

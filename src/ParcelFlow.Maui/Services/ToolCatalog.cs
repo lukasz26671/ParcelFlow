@@ -14,6 +14,7 @@ public static class ToolCatalog
         ToolKind.Simulator => "Symulator wysyłek",
         ToolKind.Reports => "Raporty operacyjne",
         ToolKind.System => "System",
+        ToolKind.ReferenceData => "Dane referencyjne",
         ToolKind.Settings => "Ustawienia",
         _ => "ParcelFlow",
     };
@@ -28,6 +29,7 @@ public static class ToolCatalog
         ToolKind.Simulator => "Kontrola przebiegu symulacji przesyłek po stronie serwera.",
         ToolKind.Reports => "Realizacja, pakowanie, sortownia i SLA incydentów.",
         ToolKind.System => "Stan połączenia, sesja oraz informacje o kliencie.",
+        ToolKind.ReferenceData => "Podgląd tabel bez osobnego rejestru: audyt, słowniki, serie numeracji i lookupy.",
         ToolKind.Settings => "Ustawienia lokalne i konfiguracja sesji demo.",
         _ => string.Empty,
     };
@@ -42,6 +44,7 @@ public static class ToolCatalog
         ToolKind.Simulator => AppIcon.Simulator,
         ToolKind.Reports => AppIcon.Reports,
         ToolKind.System => AppIcon.System,
+        ToolKind.ReferenceData => AppIcon.Database,
         ToolKind.Settings => AppIcon.Settings,
         _ => AppIcon.Work,
     };

@@ -28,6 +28,9 @@ public enum ToolKind
     [Description("system")]
     System,
 
+    [Description("reference-data")]
+    ReferenceData,
+
     [Description("settings")]
     Settings,
 }

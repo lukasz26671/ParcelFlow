@@ -51,7 +51,6 @@ public partial class AppShell : Shell
     private static string GetDefaultRoute(Session session)
     {
         var permissions = new HashSet<string>(session.Permissions, StringComparer.OrdinalIgnoreCase);
-        bool Has(string permission) => permissions.Contains(permission);
 
         var canUseSupervisor =
             Has(AppPermissions.OrdersRead) &&
@@ -78,14 +77,14 @@ public partial class AppShell : Shell
             return ShellRoutes.System;
 
         return ShellRoutes.Settings;
+
+        bool Has(string permission) => permissions.Contains(permission);
     }
 
     private void BuildNavigation(bool checkPermissions)
     {
         Items.Clear();
 
-        // One FlyoutItem only: multiple FlyoutItems each keep their own CurrentItem,
-        // so WinUI shows several "active" rows after automatic GoToAsync.
         var flyout = new FlyoutItem
         {
             Title = "ParcelFlow",
@@ -113,6 +112,7 @@ public partial class AppShell : Shell
             new("simulator", "Symulator wysyłek", ShellRoutes.PathWorkSimulator, AppIcon.Simulator, () => new ShipmentSimulatorPage(_api, _session)),
             new("reports", "Raporty", ShellRoutes.PathReports, AppIcon.Reports, () => new ReportsPage(_api, _session)),
             new("system", "System", ShellRoutes.PathSystem, AppIcon.System, () => new SystemStatusPage(_api, _session)),
+            new("reference-data", "Dane referencyjne", ShellRoutes.PathReferenceData, AppIcon.Database, () => new ReferenceDataPage(_api, _session)),
             new("settings", "Ustawienia", ShellRoutes.PathSettings, AppIcon.Settings, () => new SettingsPage(_api, _session)),
         ], checkPermissions);
 

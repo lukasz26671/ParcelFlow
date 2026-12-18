@@ -13,9 +13,9 @@ public sealed class SystemStatusPage : ToolsPage
 
     private async Task LoadSystemAsync()
     {
-        AddSection("Połączenie z API", "Stan usług i informacje o kliencie natywnym.", AppIcon.Network);
+        AddSection("Połączenie z API", "Stan usług", AppIcon.Network);
         AddMetric("Adres API", _api.BaseUrl, AppIcon.Cloud);
-        AddMetric("Aplikacja", "ParcelFlow Native · 1.0", AppIcon.System);
+        AddMetric("Aplikacja", "ParcelFlow · 1.0", AppIcon.System);
         try
         {
             var health = await _api.GetAsync(ApiRoutes.Health);

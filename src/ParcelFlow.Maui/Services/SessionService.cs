@@ -23,6 +23,7 @@ public sealed class SessionService(ParcelFlowApiClient api)
             [ShellRoutes.PathExceptions] = AccessRule.Require(AppPermissions.IncidentsRead),
             [ShellRoutes.PathReports] = AccessRule.Require(AppPermissions.ReportsRead),
             [ShellRoutes.PathSystem] = AccessRule.Require(AppPermissions.SystemRead),
+            [ShellRoutes.PathReferenceData] = AccessRule.Require(AppPermissions.SystemRead),
             [ShellRoutes.PathWorkSupervisor] = AccessRule.RequireAllAndAny(
                 [AppPermissions.OrdersRead, AppPermissions.IncidentsRead, AppPermissions.ShipmentsRead, AppPermissions.SortationRead],
                 [AppPermissions.PackagesRead, AppPermissions.ShipmentsCreate]),

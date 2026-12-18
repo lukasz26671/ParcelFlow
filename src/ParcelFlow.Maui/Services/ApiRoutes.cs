@@ -14,6 +14,8 @@ public static class ApiRoutes
     public const string Conveyors = "/api/conveyors";
     public const string ConveyorsSimulateSort = "/api/conveyors/simulate/sort";
     public const string Health = "/health";
+    public const string Audit = "/api/audit";
+    public const string DocumentNumberSeries = "/api/document-number-series";
     public const string ShipmentSimulationStatus = "/api/shipment-simulation/status";
     public const string ShipmentSimulationStart = "/api/shipment-simulation/start";
 
@@ -38,6 +40,7 @@ public static class ApiRoutes
         public const string Carriers = "/api/lookups/carriers";
         public const string SortingZones = "/api/lookups/sorting-zones";
         public const string ExceptionReasons = "/api/lookups/exception-reasons";
+        public const string DictionaryItems = "/api/lookups/dictionary-items";
         public const string Shipments = "/api/lookups/shipments";
     }
 
