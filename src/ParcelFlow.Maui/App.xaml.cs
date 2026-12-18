@@ -53,7 +53,7 @@ public partial class App : Application
             dictionaries.Remove(current);
         }
 
-        dictionaries.Insert(1, theme == AppTheme.Light ? new LightTheme() : new DarkTheme());
+        dictionaries.Add(theme == AppTheme.Light ? new LightTheme() : new DarkTheme());
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

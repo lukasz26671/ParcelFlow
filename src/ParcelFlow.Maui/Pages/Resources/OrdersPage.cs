@@ -1,9 +1,9 @@
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Resources;
 
-public sealed class OrdersPage : NativeResourcePage
+public sealed class OrdersPage : ResourcePage
 {
-    public OrdersPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("orders", api, session)
+    public OrdersPage(ParcelFlowApiClient api, SessionService session)
+        : base(ResourceKind.Orders, api, session)
     {
     }
 }

@@ -12,6 +12,7 @@
     <ProjectReference Include="..\ParcelFlow.Application\ParcelFlow.Application.csproj" />
     <ProjectReference Include="..\ParcelFlow.Infrastructure\ParcelFlow.Infrastructure.csproj" />
     <ProjectReference Include="..\ParcelFlow.ServiceDefaults\ParcelFlow.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\ParcelFlow.Common\ParcelFlow.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>

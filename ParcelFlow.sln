@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -24,6 +24,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParcelFlow.IntegrationTests", "tests\ParcelFlow.IntegrationTests\ParcelFlow.IntegrationTests.csproj", "{DD68EDC4-D59E-4168-8BBA-D37B6C614E79}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParcelFlow.Maui", "src\ParcelFlow.Maui\ParcelFlow.Maui.csproj", "{842557A5-491D-460C-9B0E-A0C2C03B7E92}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParcelFlow.Common", "src\ParcelFlow.Common\ParcelFlow.Common.csproj", "{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -143,11 +145,24 @@ Global
 		{842557A5-491D-460C-9B0E-A0C2C03B7E92}.Release|x64.Build.0 = Release|Any CPU
 		{842557A5-491D-460C-9B0E-A0C2C03B7E92}.Release|x86.ActiveCfg = Release|Any CPU
 		{842557A5-491D-460C-9B0E-A0C2C03B7E92}.Release|x86.Build.0 = Release|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Debug|x64.Build.0 = Debug|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Debug|x86.Build.0 = Debug|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Release|x64.ActiveCfg = Release|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Release|x64.Build.0 = Release|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Release|x86.ActiveCfg = Release|Any CPU
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{82EBE6E4-D3A5-4C07-AC42-7381A25CAD0A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{828EFAE6-C72B-45B5-BB5B-6563ABB08AF1} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{56A90E38-4091-499D-9AF9-7A8B2836E23D} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{1E38C113-66A8-437B-AA47-C981831593B0} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}

@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Storage;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Services;
 
 public sealed class ParcelFlowApiClient
 {
@@ -72,7 +72,7 @@ public sealed class ParcelFlowApiClient
         {
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
             var problem = TryParseObject(content);
-            throw new NativeApiException(
+            throw new ApiException(
                 Text(problem?["detail"], Text(problem?["title"], "Pobranie pliku nie powiodło się.")),
                 (int)response.StatusCode);
         }
@@ -157,14 +157,14 @@ public sealed class ParcelFlowApiClient
         }
         catch (HttpRequestException exception)
         {
-            throw new NativeApiException(
+            throw new ApiException(
                 "Nie można połączyć się z API. Sprawdź adres, uruchomienie serwera i certyfikat HTTPS.",
                 null,
                 exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new NativeApiException("Przekroczono limit czasu połączenia z API.", null, exception);
+            throw new ApiException("Przekroczono limit czasu połączenia z API.", null, exception);
         }
 
         using (response)
@@ -181,7 +181,7 @@ public sealed class ParcelFlowApiClient
                     ? title + Environment.NewLine + detail
                     : title + Environment.NewLine + detail + Environment.NewLine + "Kod: " + code;
 
-                throw new NativeApiException(message, (int)response.StatusCode);
+                throw new ApiException(message, (int)response.StatusCode);
             }
 
             if (string.IsNullOrWhiteSpace(content))
@@ -227,10 +227,4 @@ public sealed class ParcelFlowApiClient
             return null;
         }
     }
-}
-
-public sealed class NativeApiException(string message, int? statusCode, Exception? innerException = null)
-    : Exception(message, innerException)
-{
-    public int? StatusCode { get; } = statusCode;
 }

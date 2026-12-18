@@ -20,6 +20,44 @@
         </Style>
     </Shell.Resources>
 
+    <Shell.ItemTemplate>
+        <DataTemplate>
+            <Grid Padding="16,11"
+                  ColumnDefinitions="28,*"
+                  ColumnSpacing="12"
+                  BackgroundColor="Transparent">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroupList>
+                        <VisualStateGroup Name="CommonStates">
+                            <VisualState Name="Normal">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState Name="Selected">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource AppSelection}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </VisualStateManager.VisualStateGroups>
+                <Label Text="{Binding StyleId}"
+                       FontFamily="Segoe MDL2 Assets"
+                       FontSize="16"
+                       TextColor="{DynamicResource AppMuted}"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center" />
+                <Label Grid.Column="1"
+                       Text="{Binding Title}"
+                       FontSize="14"
+                       TextColor="{DynamicResource AppText}"
+                       VerticalTextAlignment="Center"
+                       LineBreakMode="TailTruncation" />
+            </Grid>
+        </DataTemplate>
+    </Shell.ItemTemplate>
+
     <Shell.FlyoutHeader>
         <Grid Padding="20,22,18,18"
               BackgroundColor="{DynamicResource AppBackground}"
@@ -53,7 +91,7 @@
                        CharacterSpacing="1.5"
                        TextColor="{DynamicResource AppMuted}" />
                 <Label x:Name="FlyoutSessionLabel"
-                       Text="Native desktop client"
+                       Text="Desktop"
                        FontSize="11"
                        TextColor="{DynamicResource AppMuted}" />
             </VerticalStackLayout>
@@ -77,11 +115,11 @@
                        VerticalTextAlignment="Center" />
                 <VerticalStackLayout Grid.Column="1"
                                      Spacing="2">
-                    <Label Text="API CONNECTED CLIENT"
+                    <Label Text="API: Połączono"
                            FontSize="9"
                            CharacterSpacing="1"
                            TextColor="{DynamicResource AppMuted}" />
-                    <Label Text="Settings stored on this device"
+                    <Label Text="Ustawienia są zapisane na tym urządzeniu"
                            FontSize="10"
                            TextColor="{DynamicResource AppMuted}" />
                 </VerticalStackLayout>

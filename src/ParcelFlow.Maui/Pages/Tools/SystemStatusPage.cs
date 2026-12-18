@@ -1,35 +1,25 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Tools;
 
-public sealed class SystemStatusPage : NativeToolsPage
+public sealed class SystemStatusPage : ToolsPage
 {
-    public SystemStatusPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("system", api, session)
+    public SystemStatusPage(ParcelFlowApiClient api, SessionService session)
+        : base(ToolKind.System, api, session)
     {
     }
 
-    protected override Task LoadContentAsync()
-    {
-        return LoadSystemAsync();
-    }
+    protected override Task LoadContentAsync() => LoadSystemAsync();
 
     private async Task LoadSystemAsync()
     {
-        AddSection("Połączenie z API", "Stan usług i informacje o kliencie natywnym.");
-        AddMetric("Adres API", _api.BaseUrl);
-        AddMetric("Aplikacja", "ParcelFlow Native · 1.0");
+        AddSection("Połączenie z API", "Stan usług i informacje o kliencie natywnym.", AppIcon.Network);
+        AddMetric("Adres API", _api.BaseUrl, AppIcon.Cloud);
+        AddMetric("Aplikacja", "ParcelFlow Native · 1.0", AppIcon.System);
         try
         {
-            var health = await _api.GetAsync("/health");
-            AddMetric("Health check", NativeJson.Flatten(health));
+            var health = await _api.GetAsync(ApiRoutes.Health);
+            AddMetric("Health check", Json.Flatten(health), AppIcon.Activity);
         }
         catch (Exception exception)
         {
@@ -39,18 +29,18 @@ public sealed class SystemStatusPage : NativeToolsPage
         try
         {
             var session = _session.Current ?? await _session.RefreshAsync();
-            AddMetric("Sesja", session.IsAuthenticated ? "Aktywna" : "Niezalogowana");
-            AddMetric("Persona", session.DisplayName ?? session.PersonaKey ?? "—");
-            AddMetric("Tryb autoryzacji", session.AuthMode ?? "—");
-            AddMetric("Role", string.Join(", ", session.Roles));
-            AddMetric("Uprawnienia", session.Permissions.Length.ToString(CultureInfo.InvariantCulture));
+            AddMetric("Sesja", session.IsAuthenticated ? "Aktywna" : "Niezalogowana", AppIcon.Activity);
+            AddMetric("Persona", session.DisplayName ?? session.PersonaKey ?? "—", AppIcon.People);
+            AddMetric("Tryb autoryzacji", session.AuthMode ?? "—", AppIcon.System);
+            AddMetric("Role", string.Join(", ", session.Roles), AppIcon.People);
+            AddMetric("Uprawnienia", session.Permissions.Length.ToString(CultureInfo.InvariantCulture), AppIcon.Check);
         }
         catch (Exception exception)
         {
             AddText("Nie udało się pobrać sesji: " + exception.GetBaseException().Message, true);
         }
 
-        AddButton("Odśwież status", LoadAsync);
-        _feedback.Text = "Informacje diagnostyczne aktualizowane na żądanie.";
+        AddButton("Odśwież status", () => LoadAsync(), AppIcon.Refresh);
+        Feedback.Text = "Informacje diagnostyczne aktualizowane na żądanie.";
     }
 }

@@ -1,15 +1,14 @@
-using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Tools;
 
-public sealed class SettingsPage : NativeToolsPage
+public sealed class SettingsPage : ToolsPage
 {
     private SettingsFormView? _form;
-    private IReadOnlyList<NativePersona> _personas = [];
+    private IReadOnlyList<Persona> _personas = [];
 
-    public SettingsPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("settings", api, session)
+    public SettingsPage(ParcelFlowApiClient api, SessionService session)
+        : base(ToolKind.Settings, api, session)
     {
     }
 
@@ -27,7 +26,7 @@ public sealed class SettingsPage : NativeToolsPage
         _form.ShowCodes.IsToggled = Preferences.Default.Get("ParcelFlow.ShowErrorCodes", false);
         _form.SaveClicked += OnSaveClicked;
         _form.RefreshClicked += OnRefreshClicked;
-        _body.Add(_form);
+        Body.Add(_form);
 
         try
         {
@@ -35,24 +34,22 @@ public sealed class SettingsPage : NativeToolsPage
             var currentPersona = Preferences.Default.Get(ParcelFlowApiClient.DemoPersonaPreferenceKey, "admin");
             var impersonation = Preferences.Default.Get(ParcelFlowApiClient.ImpersonationPreferenceKey, string.Empty);
             _form.SetPersonas(_personas, currentPersona, impersonation);
-            _form.SetCanImpersonate(_session.Current?.Permissions.Contains(
-                "Users.Manage", StringComparer.OrdinalIgnoreCase) == true);
+            _form.SetCanImpersonate(_session.Can(AppPermissions.UsersManage));
             if (_personas.Count == 0)
-            {
                 _form.ShowPersonaMessage("API nie udostępnia listy person demo w tym środowisku.");
-            }
         }
         catch (Exception exception)
         {
             _form.ShowPersonaMessage("Persony demo niedostępne: " + exception.GetBaseException().Message);
         }
 
-        _feedback.Text = "Ustawienia są lokalne. Operacje biznesowe i autoryzacja nadal przechodzą przez API.";
+        Feedback.Text = "Ustawienia są lokalne. Operacje biznesowe i autoryzacja nadal przechodzą przez API.";
     }
 
     private async void OnSaveClicked(object? sender, EventArgs e)
     {
-        if (_form is null) return;
+        if (_form is null)
+            return;
         _form.SetBusy(true);
         try
         {
@@ -73,40 +70,31 @@ public sealed class SettingsPage : NativeToolsPage
             Preferences.Default.Set("ParcelFlow.Density", _form.Density.SelectedIndex == 1 ? "compact" : "comfortable");
             Preferences.Default.Set("ParcelFlow.ShowErrorCodes", _form.ShowCodes.IsToggled);
             if (Application.Current is App app)
-            {
                 app.SetTheme(theme);
-            }
 
-            var canManageUsers = _session.Current?.Permissions.Contains(
-                "Users.Manage", StringComparer.OrdinalIgnoreCase) == true;
+            var canManageUsers = _session.Can(AppPermissions.UsersManage);
             var currentPersona = Preferences.Default.Get(ParcelFlowApiClient.DemoPersonaPreferenceKey, "admin");
-            var selectedPersona = _form.Persona.SelectedItem as NativePersona;
+            var selectedPersona = _form.Persona.SelectedItem as Persona;
             var personaChanged = selectedPersona is not null && selectedPersona.Key != currentPersona;
 
             if (personaChanged)
-            {
                 _session.SwitchPersona(selectedPersona!.Key);
-            }
             else if (canManageUsers)
             {
-                if (_form.Impersonation.SelectedItem is NativePersona impersonated)
-                {
+                if (_form.Impersonation.SelectedItem is Persona impersonated)
                     _session.StartImpersonation(impersonated.Key);
-                }
                 else
-                {
                     _session.StopImpersonation();
-                }
             }
 
             await RefreshSessionAsync();
-            _feedback.Text = "Ustawienia zapisane.";
-            _feedback.TextColor = (Color)Application.Current!.Resources["AppSuccess"];
+            Feedback.Text = "Ustawienia zapisane.";
+            Feedback.SetDynamicResource(Label.TextColorProperty, "AppSuccess");
         }
         catch (Exception exception)
         {
-            _feedback.Text = "Nie udało się zapisać ustawień: " + exception.GetBaseException().Message;
-            _feedback.TextColor = (Color)Application.Current!.Resources["AppDanger"];
+            Feedback.Text = "Nie udało się zapisać ustawień: " + exception.GetBaseException().Message;
+            Feedback.SetDynamicResource(Label.TextColorProperty, "AppDanger");
         }
         finally
         {
@@ -116,18 +104,19 @@ public sealed class SettingsPage : NativeToolsPage
 
     private async void OnRefreshClicked(object? sender, EventArgs e)
     {
-        if (_form is null) return;
+        if (_form is null)
+            return;
         _form.SetBusy(true);
         try
         {
             await RefreshSessionAsync();
-            _feedback.Text = "Sesja odświeżona.";
-            _feedback.TextColor = (Color)Application.Current!.Resources["AppSuccess"];
+            Feedback.Text = "Sesja odświeżona.";
+            Feedback.SetDynamicResource(Label.TextColorProperty, "AppSuccess");
         }
         catch (Exception exception)
         {
-            _feedback.Text = "Nie udało się odświeżyć sesji: " + exception.GetBaseException().Message;
-            _feedback.TextColor = (Color)Application.Current!.Resources["AppDanger"];
+            Feedback.Text = "Nie udało się odświeżyć sesji: " + exception.GetBaseException().Message;
+            Feedback.SetDynamicResource(Label.TextColorProperty, "AppDanger");
         }
         finally
         {
@@ -139,8 +128,6 @@ public sealed class SettingsPage : NativeToolsPage
     {
         await _session.RefreshAsync();
         if (Shell.Current is AppShell shell)
-        {
             await shell.RefreshNavigationAsync(navigateToDefault: false);
-        }
     }
 }

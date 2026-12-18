@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
+    <ProjectReference Include="..\ParcelFlow.Common\ParcelFlow.Common.csproj" />
   </ItemGroup>
 
 </Project>

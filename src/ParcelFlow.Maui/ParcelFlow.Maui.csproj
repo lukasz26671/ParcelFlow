@@ -22,17 +22,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <MauiIcon Include="Resources\AppIcon\appicon.svg"
-                  ForegroundFile="Resources\AppIcon\appiconfg.svg"
-                  Color="#0B1422" />
-        <MauiSplashScreen Include="Resources\Splash\splash.svg"
-                          Color="#0B1422"
-                          BaseSize="128,128" />
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0B1422" />
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B1422" BaseSize="128,128" />
         <MauiImage Include="Resources\Images\*" />
         <MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="222,185" />
         <MauiFont Include="Resources\Fonts\*" />
-        <MauiAsset Include="Resources\Raw\**"
-                   LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
         <MauiAsset Remove="Resources\Raw\wwwroot\**" />
     </ItemGroup>
 
@@ -43,6 +38,67 @@
 
     <ItemGroup>
         <ProjectReference Include="..\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
+        <ProjectReference Include="..\ParcelFlow.Common\ParcelFlow.Common.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Components\DataCard.xaml.cs">
+        <DependentUpon>DataCard.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\DetailField.xaml.cs">
+        <DependentUpon>DetailField.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\LabeledControl.xaml.cs">
+        <DependentUpon>LabeledControl.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\MetricCard.xaml.cs">
+        <DependentUpon>MetricCard.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\Notice.xaml.cs">
+        <DependentUpon>Notice.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\PageHeader.xaml.cs">
+        <DependentUpon>PageHeader.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\SectionHeader.xaml.cs">
+        <DependentUpon>SectionHeader.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Components\StatusBadge.xaml.cs">
+        <DependentUpon>StatusBadge.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Dashboard\MainPage.xaml.cs">
+        <DependentUpon>MainPage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Resources\EntityFormPage.xaml.cs">
+        <DependentUpon>EntityFormPage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Resources\ResourcePage.cs">
+        <DependentUpon>ResourcePage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Resources\ResourcePage.Actions.cs">
+        <DependentUpon>ResourcePage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Resources\ResourcePage.Data.cs">
+        <DependentUpon>ResourcePage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Tools\ToolsPage.Components.cs">
+        <DependentUpon>ToolsPage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Tools\ToolsPage.cs">
+        <DependentUpon>ToolsPage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Tools\ToolsPage.Helpers.cs">
+        <DependentUpon>ToolsPage.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Pages\Tools\Views\SettingsFormView.xaml.cs">
+        <DependentUpon>SettingsFormView.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Themes\DarkTheme.xaml.cs">
+        <DependentUpon>DarkTheme.xaml</DependentUpon>
+      </Compile>
+      <Compile Update="Themes\LightTheme.xaml.cs">
+        <DependentUpon>LightTheme.xaml</DependentUpon>
+      </Compile>
     </ItemGroup>
 
 </Project>

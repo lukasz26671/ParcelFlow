@@ -1,0 +1,11 @@
+global using AppPermissions = ParcelFlow.Common.Authorization.Permissions;
+global using ParcelFlow.Maui.Components;
+global using ParcelFlow.Maui.Models;
+global using ParcelFlow.Maui.Services;
+global using ParcelFlow.Maui.Services.Forms;
+global using ParcelFlow.Maui.Themes;
+global using ParcelFlow.Maui.Pages.Dashboard;
+global using ParcelFlow.Maui.Pages.Resources;
+global using ParcelFlow.Maui.Pages.Resources.Creators;
+global using ParcelFlow.Maui.Pages.Tools;
+global using ParcelFlow.Maui.Pages.Tools.Views;

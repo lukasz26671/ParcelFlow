@@ -1,9 +1,9 @@
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Resources;
 
-public sealed class ExceptionsPage : NativeResourcePage
+public sealed class ExceptionsPage : ResourcePage
 {
-    public ExceptionsPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("exceptions", api, session)
+    public ExceptionsPage(ParcelFlowApiClient api, SessionService session)
+        : base(ResourceKind.Exceptions, api, session)
     {
     }
 }

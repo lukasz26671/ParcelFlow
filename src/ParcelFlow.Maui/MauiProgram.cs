@@ -31,7 +31,7 @@ public static class MauiProgram
             Timeout = TimeSpan.FromSeconds(30),
         });
         builder.Services.AddSingleton<ParcelFlowApiClient>();
-        builder.Services.AddSingleton<NativeSessionService>();
+        builder.Services.AddSingleton<SessionService>();
         builder.Services.AddSingleton<AppShell>();
 
 #if DEBUG

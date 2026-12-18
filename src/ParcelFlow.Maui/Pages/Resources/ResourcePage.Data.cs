@@ -1,0 +1,380 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text.Json.Nodes;
+
+namespace ParcelFlow.Maui.Pages.Resources;
+
+public partial class ResourcePage
+{
+    private readonly ObservableCollection<ListRow> _visibleRows = [];
+
+    internal ObservableCollection<ListRow> VisibleRows => _visibleRows;
+
+    private void CancelPendingSearchReload()
+    {
+        _searchDebounce?.Cancel();
+        _searchDebounce = null;
+    }
+
+    private async Task ReloadAfterMutationAsync(string? selectEntityId = null, bool clearSearch = false)
+    {
+        CancelPendingSearchReload();
+        if (clearSearch)
+            SearchInput.Text = string.Empty;
+
+        await LoadAsync();
+        if (string.IsNullOrWhiteSpace(selectEntityId))
+            return;
+
+        var row = _rows.FirstOrDefault(item =>
+            string.Equals(item.Id, selectEntityId, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+            return;
+
+        ResourceCollection.SelectedItem = row;
+    }
+
+    private async Task LoadAsync(bool append = false)
+    {
+        if (!append)
+            CancelPendingSearchReload();
+
+        var request = new CancellationTokenSource();
+        var previous = _activeLoad;
+        _activeLoad = request;
+        previous?.Cancel();
+
+        await _loadSemaphore.WaitAsync();
+        try
+        {
+            if (!ReferenceEquals(_activeLoad, request))
+                return;
+
+            BeginLoad(append);
+            var path = BuildLoadPath(append ? _page + 1 : 1);
+            var node = await _api.GetAsync(path, request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_activeLoad, request))
+                return;
+
+            MergeRows(ExtractItems(node));
+            _page = append ? _page + 1 : 1;
+            _totalCount = ReadTotalCount(node);
+            _hasMore = _definition.Paged && _rows.Count < _totalCount;
+            ApplySearch();
+            UpdateCountAndFeedback();
+            if (!append)
+                await ApplyPendingSelectionAsync();
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (ReferenceEquals(_activeLoad, request))
+            {
+                FeedbackLabel.Text = "Błąd API: " + exception.GetBaseException().Message;
+                FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppDanger");
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_activeLoad, request))
+                EndLoad();
+            _loadSemaphore.Release();
+            request.Dispose();
+        }
+    }
+
+    private void BeginLoad(bool append)
+    {
+        _loading = true;
+        FeedbackLabel.Text = append ? UiText.FetchingMore : UiText.FetchingData;
+        FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppMuted");
+        LoadingIndicator.IsVisible = true;
+        LoadingIndicator.IsRunning = true;
+        RefreshButton.IsEnabled = false;
+        LoadMoreButton.IsEnabled = false;
+        LoadMoreButton.Text = append ? UiText.LoadingMore : UiText.LoadMore;
+
+        if (append)
+            return;
+
+        _page = 0;
+        _totalCount = 0;
+        _hasMore = false;
+        _rows.Clear();
+        ResourceCollection.SelectedItem = null;
+        SelectionHint.IsVisible = true;
+        SelectionHint.Text = UiText.SelectRecordHint;
+        DetailLayout.Clear();
+        DetailActions.Clear();
+    }
+
+    private void EndLoad()
+    {
+        _activeLoad = null;
+        _loading = false;
+        LoadingIndicator.IsRunning = false;
+        LoadingIndicator.IsVisible = false;
+        RefreshButton.IsEnabled = true;
+        LoadMoreButton.IsVisible = _hasMore;
+        LoadMoreButton.IsEnabled = _hasMore;
+        LoadMoreButton.Text = UiText.LoadMore;
+    }
+
+    private string BuildLoadPath(int targetPage)
+    {
+        if (!_definition.Paged)
+            return _definition.Endpoint;
+
+        return new PagedQuery(
+            _definition.Endpoint,
+            _sortBy,
+            SearchInput.Text?.Trim(),
+            targetPage,
+            SortDir: _sortDir).ToPath();
+    }
+
+    private static JsonArray ExtractItems(JsonNode? node) => node switch
+    {
+        JsonArray array => array,
+        JsonObject obj when obj[JsonFields.Items] is JsonArray pagedItems => pagedItems,
+        _ => [],
+    };
+
+    private void MergeRows(JsonArray items)
+    {
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            var row = MapRow(item);
+            if (_rows.All(existing => !string.Equals(existing.Id, row.Id, StringComparison.OrdinalIgnoreCase)))
+                _rows.Add(row);
+        }
+    }
+
+    private int ReadTotalCount(JsonNode? node)
+    {
+        if (node is JsonObject paged &&
+            int.TryParse(Json.GetText(paged, JsonFields.TotalCount, "0"), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var total))
+        {
+            return total;
+        }
+
+        return _rows.Count;
+    }
+
+    private void UpdateCountAndFeedback()
+    {
+        CountLabel.Text = _definition.Paged
+            ? $"{_rows.Count} z {_totalCount} rekordów"
+            : $"{_rows.Count} rekordów";
+
+        FeedbackLabel.Text = _rows.Count == 0
+            ? UiText.NoData
+            : $"Dane pobrane z ParcelFlow API · {_rows.Count} z {_totalCount}";
+        FeedbackLabel.SetDynamicResource(Label.TextColorProperty, "AppMuted");
+    }
+
+    private async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_creating)
+            return;
+
+        _searchDebounce?.Cancel();
+        var debounce = new CancellationTokenSource();
+        _searchDebounce = debounce;
+
+        try
+        {
+            await Task.Delay(350, debounce.Token);
+            if (_definition.Paged)
+                await LoadAsync();
+            else
+                ApplySearch();
+        }
+        catch (OperationCanceledException) when (debounce.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_searchDebounce, debounce))
+                _searchDebounce = null;
+            debounce.Dispose();
+        }
+    }
+
+    private ListRow MapRow(JsonObject item)
+    {
+        var title = Json.GetText(item, _definition.TitleField);
+        var subtitleParts = _definition.SubtitleFields
+            .Select(field => Json.GetText(item, field, string.Empty))
+            .Where(value => !string.IsNullOrWhiteSpace(value) && value != "—");
+        var subtitle = string.Join(" · ", subtitleParts);
+        var status = Json.GetText(item, _definition.StatusField, string.Empty);
+        var meta = _definition.MetaField is null
+            ? string.Empty
+            : Json.GetText(item, _definition.MetaField, string.Empty);
+
+        if (_definition.FormatMetaAsMoney)
+            meta = Json.FormatMoney(meta);
+
+        return new ListRow
+        {
+            Id = Json.GetText(item, JsonFields.Id, Guid.NewGuid().ToString()),
+            Title = title,
+            Subtitle = subtitle,
+            Status = StatusLabel.Translate(status, _kind),
+            Meta = meta,
+            Data = (JsonObject)item.DeepClone(),
+            IconGlyph = Icons.Glyph(_definition.Icon),
+        };
+    }
+
+    private void ApplySearch()
+    {
+        var query = SearchInput.Text?.Trim();
+        IEnumerable<ListRow> filtered = string.IsNullOrWhiteSpace(query)
+            ? _rows
+            : _rows.Where(row =>
+                row.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                row.Subtitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                row.Status.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                row.Meta.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+        if (!_definition.Paged || !string.IsNullOrWhiteSpace(query))
+            filtered = SortVisibleRows(filtered);
+
+        var visible = filtered.ToList();
+        _visibleRows.Clear();
+        foreach (var row in visible)
+            _visibleRows.Add(row);
+
+        if (!_definition.Paged)
+            CountLabel.Text = visible.Count + " rekordów";
+    }
+
+    private IEnumerable<ListRow> SortVisibleRows(IEnumerable<ListRow> rows)
+    {
+        var descending = string.Equals(_sortDir, "desc", StringComparison.OrdinalIgnoreCase);
+        return descending
+            ? rows.OrderByDescending(SortKey, StringComparer.OrdinalIgnoreCase)
+            : rows.OrderBy(SortKey, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private string SortKey(ListRow row) =>
+        Json.GetText(row.Data, _sortBy, string.Empty);
+
+    private async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var version = Interlocked.Increment(ref _selectionVersion);
+        if (e.CurrentSelection.FirstOrDefault() is not ListRow row)
+        {
+            SelectionHint.IsVisible = true;
+            return;
+        }
+
+        SelectionHint.IsVisible = true;
+        SelectionHint.Text = UiText.FetchingDetails;
+        DetailLayout.Clear();
+        DetailActions.Clear();
+        try
+        {
+            JsonObject detail = row.Data;
+            if (_definition.HasDetail)
+            {
+                var response = await _api.GetAsync(_definition.DetailEndpoint + Uri.EscapeDataString(row.Id));
+                if (version != Volatile.Read(ref _selectionVersion))
+                    return;
+
+                if (response is JsonObject detailObject)
+                    detail = detailObject;
+            }
+
+            if (version != Volatile.Read(ref _selectionVersion))
+                return;
+
+            SelectionHint.IsVisible = false;
+            AddDetailFields(detail);
+            await BuildDetailActionsAsync(row, detail);
+        }
+        catch (Exception exception)
+        {
+            if (version != Volatile.Read(ref _selectionVersion))
+                return;
+
+            SelectionHint.IsVisible = false;
+            var errorLabel = new Label
+            {
+                Text = exception.GetBaseException().Message,
+                FontSize = 12,
+            };
+            errorLabel.SetDynamicResource(Label.TextColorProperty, "AppDanger");
+            DetailLayout.Add(errorLabel);
+        }
+    }
+
+    private void AddDetailFields(JsonObject detail)
+    {
+        foreach (var property in detail)
+        {
+            if (DetailFormatter.ShouldSkipProperty(property.Key) ||
+                EntityRelations.IsRelationIdField(property.Key))
+                continue;
+
+            DetailLayout.Add(new DetailField(
+                DetailFormatter.FormatPropertyName(property.Key),
+                DetailFormatter.FormatValue(property.Key, property.Value),
+                Icons.Key(DetailFormatter.GetFieldIcon(property.Key))));
+        }
+
+        var links = EntityRelations.FromDetail(detail);
+        if (links.Count == 0)
+            return;
+
+        DetailLayout.Add(new DetailField(
+            UiText.RelatedRecords,
+            string.Join(Environment.NewLine, links.Select(link => link.ActionLabel + " · " + link.DisplayLabel)),
+            Icons.Key(AppIcon.Open)));
+    }
+
+    private async Task ApplyPendingSelectionAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_pendingSelectId))
+            return;
+
+        var id = _pendingSelectId;
+        _pendingSelectId = null;
+
+        var row = _visibleRows.FirstOrDefault(item =>
+            string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+            row = _rows.FirstOrDefault(item =>
+                string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
+
+        if (row is null && _definition.HasDetail)
+        {
+            try
+            {
+                if (await _api.GetAsync(_definition.DetailEndpoint + Uri.EscapeDataString(id)) is JsonObject detail)
+                {
+                    row = MapRow(detail);
+                    if (_rows.All(existing => !string.Equals(existing.Id, row.Id, StringComparison.OrdinalIgnoreCase)))
+                        _rows.Insert(0, row);
+                    ApplySearch();
+                }
+            }
+            catch
+            {
+                // Selection is best-effort when the entity is outside the first page.
+            }
+        }
+
+        if (row is null)
+            return;
+
+        ResourceCollection.SelectedItem = row;
+        ResourceCollection.ScrollTo(row, position: ScrollToPosition.Center, animate: false);
+    }
+}

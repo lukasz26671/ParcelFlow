@@ -1,117 +1,118 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Storage;
 using Path = System.IO.Path;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Tools;
 
-public sealed class ReportsPage : NativeToolsPage
+public sealed class ReportsPage : ToolsPage
 {
-    public ReportsPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("reports", api, session)
-    {
-    }
-
     private DatePicker? _fromDate;
     private DatePicker? _toDate;
+
+    public ReportsPage(ParcelFlowApiClient api, SessionService session)
+        : base(ToolKind.Reports, api, session)
+    {
+    }
 
     protected override Task LoadContentAsync()
     {
         BuildReportsForm();
-        _feedback.Text = "Wybierz zakres dat, aby pobrać raporty z API.";
+        Feedback.Text = "Wybierz zakres dat raportu";
         return Task.CompletedTask;
     }
 
     private void BuildReportsForm()
     {
-        AddSection("Zakres raportów", "Domyślnie ostatnie 30 dni. Dane pobierane są z API.");
+        AddSection("Zakres raportów", "Domyślnie ostatnie 30 dni.", AppIcon.Calendar);
         _fromDate = new DatePicker { Date = DateTime.Today.AddDays(-30), Format = "yyyy-MM-dd" };
         _toDate = new DatePicker { Date = DateTime.Today, Format = "yyyy-MM-dd" };
         AddLabeledControl("Od", _fromDate);
         AddLabeledControl("Do", _toDate);
-        AddButton("Pobierz raporty", LoadReportsAsync);
+        AddButton("Pobierz raporty", LoadReportsAsync, AppIcon.Download);
     }
 
     private async Task LoadReportsAsync()
     {
-        if (_fromDate is null || _toDate is null) return;
+        if (_fromDate is null || _toDate is null)
+            return;
         if (_fromDate.Date > _toDate.Date)
         {
-            await DisplayAlert("Zakres dat", "Data początkowa nie może być późniejsza niż końcowa.", "OK");
+            await DisplayAlertAsync("Zakres dat", "Data początkowa nie może być późniejsza niż końcowa.", UiText.Ok);
             return;
         }
 
-        _body.Children.Clear();
+        Body.Children.Clear();
         var from = _fromDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var to = _toDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        AddSection("Raport realizacji", from + " – " + to);
+        AddSection("Raport realizacji", from + " – " + to, AppIcon.Reports);
         var fulfillment = await _api.GetAsync("/api/reports/fulfillment?from=" + from + "&to=" + to) as JsonObject
             ?? throw new InvalidOperationException("Brak raportu realizacji.");
-        AddMetric("Zamówienia przyjęte", NativeJson.GetText(fulfillment, "ordersReceived"));
-        AddMetric("Zamówienia ukończone", NativeJson.GetText(fulfillment, "ordersCompleted"));
-        AddMetric("Średni czas realizacji (h)", NativeJson.GetText(fulfillment, "averageOrderToPackageHours"));
+        AddMetric("Zamówienia przyjęte", Json.GetText(fulfillment, "ordersReceived"), AppIcon.Orders);
+        AddMetric("Zamówienia ukończone", Json.GetText(fulfillment, "ordersCompleted"), AppIcon.Check);
+        AddMetric("Średni czas realizacji", FormatHours(Json.GetText(fulfillment, "averageOrderToPackageHours")), AppIcon.Clock);
         AddThroughputChart(fulfillment["throughputByDay"] as JsonArray);
 
         var packing = await _api.GetAsync("/api/reports/packing-stations?from=" + from + "&to=" + to) as JsonObject;
-        AddSection("Stanowiska pakowania", "Wydajność operatorów i stanowisk.");
+        AddSection("Stanowiska pakowania", "Wydajność operatorów i stanowisk.", AppIcon.Packing);
         if (packing?["stations"] is JsonArray stations)
         {
             foreach (var station in stations.OfType<JsonObject>())
             {
                 AddStaticRow(
-                    NativeJson.GetText(station, "stationName"),
-                    "Operator: " + NativeJson.GetText(station, "operatorName") +
-                    " · Średnio: " + NativeJson.GetText(station, "averagePackMinutes") + " min",
-                    "Paczek: " + NativeJson.GetText(station, "packageCount"));
+                    Json.GetText(station, "stationName"),
+                    "Operator: " + Json.GetText(station, "operatorName") +
+                    " · Średnio: " + Json.GetText(station, "averagePackMinutes") + " min",
+                    "Paczek: " + Json.GetText(station, "packageCount"),
+                    AppIcon.Packing);
             }
         }
 
         var conveyor = await _api.GetAsync("/api/reports/conveyor-sorting?from=" + from + "&to=" + to) as JsonObject;
-        AddSection("Sortownia", "Przepływ przesyłek przez linie i strefy.");
+        AddSection("Sortownia", "Przepływ przesyłek przez linie i strefy.", AppIcon.Conveyors);
         if (conveyor is not null)
         {
-            AddMetric("Przesyłki bez przypisania", NativeJson.GetText(conveyor, "unassignedShipments"));
-            AddMetric("Paczki powiązane z incydentami", NativeJson.GetText(conveyor, "exceptionLinkedPackages"));
+            AddMetric("Przesyłki bez przypisania", Json.GetText(conveyor, "unassignedShipments"), AppIcon.Shipments);
+            AddMetric("Paczki powiązane z incydentami", Json.GetText(conveyor, "exceptionLinkedPackages"), AppIcon.Exceptions);
             if (conveyor["lines"] is JsonArray lines)
             {
                 foreach (var line in lines.OfType<JsonObject>())
                 {
                     AddStaticRow(
-                        NativeJson.GetText(line, "code") + " · " + NativeJson.GetText(line, "name"),
-                        NativeStatusLabel.Translate(NativeJson.GetText(line, "status", string.Empty)),
-                        "Przesyłki: " + NativeJson.GetText(line, "shipmentCount"));
+                        Json.GetText(line, JsonFields.Code) + " · " + Json.GetText(line, JsonFields.Name),
+                        StatusLabel.Translate(Json.GetText(line, JsonFields.Status, string.Empty), ResourceKind.Conveyors),
+                        "Przesyłki: " + Json.GetText(line, "shipmentCount"),
+                        AppIcon.Conveyors);
                 }
             }
         }
 
         var exceptions = await _api.GetAsync("/api/reports/exceptions-sla?from=" + from + "&to=" + to) as JsonObject;
-        AddSection("SLA incydentów", "Terminowość obsługi zgłoszeń.");
+        AddSection("SLA incydentów", "Terminowość obsługi zgłoszeń.", AppIcon.Exceptions);
         if (exceptions is not null)
         {
-            AddMetric("Otwarte", NativeJson.GetText(exceptions, "openCount"));
-            AddMetric("W realizacji", NativeJson.GetText(exceptions, "inProgressCount"));
-            AddMetric("Rozwiązane", NativeJson.GetText(exceptions, "resolvedCount"));
-            AddMetric("Po SLA", NativeJson.GetText(exceptions, "overdueOpenCount"));
-            AddMetric("Średni czas rozwiązania (h)", NativeJson.GetText(exceptions, "averageResolutionHours"));
+            AddMetric("Otwarte", Json.GetText(exceptions, "openCount"), AppIcon.Warning);
+            AddMetric("W realizacji", Json.GetText(exceptions, "inProgressCount"), AppIcon.Activity);
+            AddMetric("Rozwiązane", Json.GetText(exceptions, "resolvedCount"), AppIcon.Check);
+            AddMetric("Po SLA", Json.GetText(exceptions, "overdueOpenCount"), AppIcon.Clock);
+            AddMetric("Średni czas rozwiązania", FormatHours(Json.GetText(exceptions, "averageResolutionHours")), AppIcon.Chart);
         }
 
-        AddButton("Eksport CSV realizacji", DownloadFulfillmentCsvAsync);
+        AddButton("Eksport CSV realizacji", DownloadFulfillmentCsvAsync, AppIcon.Download);
         AddButton("Zmień zakres", () =>
         {
-            _body.Children.Clear();
+            Body.Children.Clear();
             BuildReportsForm();
             return Task.CompletedTask;
-        });
-        _feedback.Text = "Raporty pobrane z API.";
+        }, AppIcon.Filter);
+        Feedback.Text = "Raporty pobrane z API.";
     }
 
     private void AddThroughputChart(JsonArray? throughput)
     {
-        AddSection("Przepływ dzienny", "Liczba zamówień przyjętych i paczek spakowanych.");
+        AddSection("Przepływ dzienny", "Liczba zamówień przyjętych i paczek spakowanych.", AppIcon.Chart);
 
         var points = throughput?.OfType<JsonObject>().TakeLast(14).ToArray() ?? [];
         if (points.Length == 0)
@@ -122,7 +123,7 @@ public sealed class ReportsPage : NativeToolsPage
 
         static double ReadCount(JsonObject item, string key) =>
             double.TryParse(
-                NativeJson.GetText(item, key, "0"),
+                Json.GetText(item, key, "0"),
                 NumberStyles.Any,
                 CultureInfo.InvariantCulture,
                 out var value)
@@ -146,7 +147,7 @@ public sealed class ReportsPage : NativeToolsPage
 
         foreach (var point in points)
         {
-            var day = NativeJson.GetText(point, "day", string.Empty);
+            var day = Json.GetText(point, "day", string.Empty);
             var received = ReadCount(point, "ordersReceived");
             var packed = ReadCount(point, "packagesPacked");
 
@@ -183,14 +184,15 @@ public sealed class ReportsPage : NativeToolsPage
             chartContent.Children.Add(row);
         }
 
-        _body.Add(new Border
+        var chartBorder = new Border
         {
             Padding = 14,
-            BackgroundColor = Color.FromArgb("#111C2D"),
-            Stroke = Color.FromArgb("#273B55"),
             StrokeShape = new RoundRectangle { CornerRadius = 12 },
             Content = chartContent,
-        });
+        };
+        chartBorder.SetDynamicResource(VisualElement.BackgroundColorProperty, "AppCard");
+        chartBorder.SetDynamicResource(Border.StrokeProperty, "AppBorder");
+        Body.Add(chartBorder);
     }
 
     private static Label CreateChartLabel(string text, double size, bool bold, string resource)
@@ -237,7 +239,6 @@ public sealed class ReportsPage : NativeToolsPage
                 {
                     Text = label,
                     FontSize = 10,
-                    TextColor = Color.FromArgb("#A8BAD1"),
                     VerticalTextAlignment = TextAlignment.Center,
                 },
             },
@@ -245,12 +246,27 @@ public sealed class ReportsPage : NativeToolsPage
 
     private async Task DownloadFulfillmentCsvAsync()
     {
-        if (_fromDate is null || _toDate is null) return;
+        if (_fromDate is null || _toDate is null)
+            return;
         var from = _fromDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var to = _toDate.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var bytes = await _api.DownloadAsync("/api/reports/fulfillment/export.csv?from=" + from + "&to=" + to);
         var path = Path.Combine(FileSystem.CacheDirectory, "parcelflow-fulfillment-" + from + "-" + to + ".csv");
         await File.WriteAllBytesAsync(path, bytes);
         await Launcher.Default.OpenAsync(new OpenFileRequest("Raport realizacji CSV", new ReadOnlyFile(path)));
+    }
+
+    private static string FormatHours(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || raw == "—")
+            return raw;
+
+        if (!double.TryParse(raw, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var hours) &&
+            !double.TryParse(raw, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.GetCultureInfo("pl-PL"), out hours))
+        {
+            return raw;
+        }
+
+        return hours.ToString("0.#", CultureInfo.GetCultureInfo("pl-PL")) + " h";
     }
 }

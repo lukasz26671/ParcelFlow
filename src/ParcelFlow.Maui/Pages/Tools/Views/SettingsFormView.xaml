@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView
-    x:Class="ParcelFlow.Maui.SettingsFormView"
+    x:Class="ParcelFlow.Maui.Pages.Tools.Views.SettingsFormView"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:components="using:ParcelFlow.Maui.Components">
 
     <VerticalStackLayout Spacing="16">
         <Border Padding="16"
@@ -192,13 +193,14 @@
               ColumnSpacing="10">
             <Button x:Name="SaveButton"
                     Text="Zapisz ustawienia"
-                    ImageSource="{x:Null}"
-                    Style="{StaticResource PrimaryButtonStyle}" />
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    components:ButtonIcon.Icon="Check"
+                    components:ButtonIcon.Primary="True" />
             <Button x:Name="RefreshButton"
                     Grid.Column="1"
                     Text="Odśwież sesję"
-                    ImageSource="{x:Null}"
-                    Style="{StaticResource SecondaryButtonStyle}" />
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    components:ButtonIcon.Icon="Refresh" />
         </Grid>
     </VerticalStackLayout>
 </ContentView>

@@ -1,4 +1,4 @@
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Themes;
 
 public partial class DarkTheme : ResourceDictionary
 {

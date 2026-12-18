@@ -3,23 +3,23 @@ using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Graphics;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Dashboard;
 
 public partial class MainPage : ContentPage
 {
     private readonly ParcelFlowApiClient _api;
-    private readonly NativeSessionService _session;
+    private readonly SessionService _session;
     private bool _loading;
 
-    public MainPage(ParcelFlowApiClient api, NativeSessionService session)
+    public MainPage(ParcelFlowApiClient api, SessionService session)
     {
         InitializeComponent();
         _api = api;
         _session = session;
 
-        NativeIcons.Apply(OrdersButton, "orders");
-        NativeIcons.Apply(PackingButton, "packing");
-        NativeIcons.Apply(RefreshButton, "refresh");
+        Icons.Apply(OrdersButton, AppIcon.Orders);
+        Icons.Apply(PackingButton, AppIcon.Packing);
+        Icons.Apply(RefreshButton, AppIcon.Refresh);
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         UpdateResponsiveLayout();
     }
@@ -34,13 +34,13 @@ public partial class MainPage : ContentPage
         await RefreshDashboardAsync();
 
     private async void OnOrdersClicked(object? sender, EventArgs e) =>
-        await Shell.Current.GoToAsync("//operations/orders-section/orders");
+        await Shell.Current.GoToAsync(ShellRoutes.Orders);
 
     private async void OnCustomersClicked(object? sender, EventArgs e) =>
-        await Shell.Current.GoToAsync("//operations/customers-section/customers");
+        await Shell.Current.GoToAsync(ShellRoutes.Customers);
 
     private async void OnPackingClicked(object? sender, EventArgs e) =>
-        await Shell.Current.GoToAsync("//workstations/packing-workstation-section/packing-workstation");
+        await Shell.Current.GoToAsync(ShellRoutes.PackingWorkstation);
 
     private void UpdateResponsiveLayout()
     {
@@ -58,8 +58,8 @@ public partial class MainPage : ContentPage
 
         for (var index = 0; index < KpiGrid.Children.Count; index++)
         {
-            Grid.SetRow(KpiGrid.Children[index], index / kpiColumns);
-            Grid.SetColumn(KpiGrid.Children[index], index % kpiColumns);
+            KpiGrid.SetRow(KpiGrid.Children[index], index / kpiColumns);
+            KpiGrid.SetColumn(KpiGrid.Children[index], index % kpiColumns);
         }
 
         var twoPanels = Width >= 980;
@@ -70,20 +70,20 @@ public partial class MainPage : ContentPage
             RecentGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1.55, GridUnitType.Star)));
             RecentGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             RecentGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            Grid.SetRow(RecentGrid.Children[0], 0);
-            Grid.SetColumn(RecentGrid.Children[0], 0);
-            Grid.SetRow(RecentGrid.Children[1], 0);
-            Grid.SetColumn(RecentGrid.Children[1], 1);
+            RecentGrid.SetRow(RecentGrid.Children[0], 0);
+            RecentGrid.SetColumn(RecentGrid.Children[0], 0);
+            RecentGrid.SetRow(RecentGrid.Children[1], 0);
+            RecentGrid.SetColumn(RecentGrid.Children[1], 1);
         }
         else
         {
             RecentGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             RecentGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             RecentGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            Grid.SetRow(RecentGrid.Children[0], 0);
-            Grid.SetColumn(RecentGrid.Children[0], 0);
-            Grid.SetRow(RecentGrid.Children[1], 1);
-            Grid.SetColumn(RecentGrid.Children[1], 0);
+            RecentGrid.SetRow(RecentGrid.Children[0], 0);
+            RecentGrid.SetColumn(RecentGrid.Children[0], 0);
+            RecentGrid.SetRow(RecentGrid.Children[1], 1);
+            RecentGrid.SetColumn(RecentGrid.Children[1], 0);
         }
     }
 
@@ -107,13 +107,13 @@ public partial class MainPage : ContentPage
             var summary = await _api.GetAsync("/api/dashboard/summary") as JsonObject
                 ?? throw new InvalidOperationException("API zwróciło pusty pulpit.");
 
-            OrdersValueLabel.Text = NativeJson.GetText(summary, "orderCount");
-            PendingOrdersLabel.Text = "W toku: " + NativeJson.GetText(summary, "pendingOrderCount");
-            CustomersValueLabel.Text = NativeJson.GetText(summary, "customerCount");
-            ActiveCustomersLabel.Text = "Aktywni: " + NativeJson.GetText(summary, "activeCustomerCount");
-            ProductsValueLabel.Text = NativeJson.GetText(summary, "productCount");
-            ActiveProductsLabel.Text = "Aktywne: " + NativeJson.GetText(summary, "activeProductCount");
-            OrderValueLabel.Text = NativeJson.FormatMoney(NativeJson.GetText(summary, "orderValueTotal"));
+            OrdersValueLabel.Text = Json.GetText(summary, "orderCount");
+            PendingOrdersLabel.Text = "W toku: " + Json.GetText(summary, "pendingOrderCount");
+            CustomersValueLabel.Text = Json.GetText(summary, "customerCount");
+            ActiveCustomersLabel.Text = "Aktywni: " + Json.GetText(summary, "activeCustomerCount");
+            ProductsValueLabel.Text = Json.GetText(summary, "productCount");
+            ActiveProductsLabel.Text = "Aktywne: " + Json.GetText(summary, "activeProductCount");
+            OrderValueLabel.Text = Json.FormatMoney(Json.GetText(summary, "orderValueTotal"));
 
             BindRecentOrders(summary["recentOrders"] as JsonArray);
             BindRecentCustomers(summary["recentCustomers"] as JsonArray);
@@ -139,11 +139,11 @@ public partial class MainPage : ContentPage
     {
         var rows = orders?.OfType<JsonObject>().Select(order => new DashboardOrderRow
         {
-            OrderNumber = NativeJson.GetText(order, "orderNumber"),
-            CustomerAndDate = NativeJson.GetText(order, "customerName") + " · " +
-                              NativeJson.FormatDate(NativeJson.GetText(order, "orderedAtUtc")),
-            Status = NativeStatusLabel.Translate(NativeJson.GetText(order, "status", string.Empty)),
-            Amount = NativeJson.FormatMoney(NativeJson.GetText(order, "totalAmount")),
+            OrderNumber = Json.GetText(order, "orderNumber"),
+            CustomerAndDate = Json.GetText(order, "customerName") + " · " +
+                              Json.FormatDate(Json.GetText(order, "orderedAtUtc")),
+            Status = StatusLabel.Translate(Json.GetText(order, "status", string.Empty)),
+            Amount = Json.FormatMoney(Json.GetText(order, "totalAmount")),
         }).ToArray() ?? [];
 
         BindableLayout.SetItemsSource(RecentOrdersLayout, rows);
@@ -154,12 +154,12 @@ public partial class MainPage : ContentPage
     {
         var rows = customers?.OfType<JsonObject>().Select(customer =>
         {
-            var name = NativeJson.GetText(customer, "name");
-            var active = NativeJson.GetText(customer, "isActive", "false") == "true";
+            var name = Json.GetText(customer, "name");
+            var active = Json.GetText(customer, "isActive", "false") == "true";
             return new DashboardCustomerRow
             {
                 Name = name,
-                Code = NativeJson.GetText(customer, "code"),
+                Code = Json.GetText(customer, "code"),
                 Initial = string.IsNullOrWhiteSpace(name) || name == "—" ? "?" : name[..1].ToUpperInvariant(),
                 Status = active ? "Aktywny" : "Nieaktywny",
             };

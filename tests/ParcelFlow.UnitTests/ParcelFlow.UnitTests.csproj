@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ParcelFlow.Domain\ParcelFlow.Domain.csproj" />
     <ProjectReference Include="..\..\src\ParcelFlow.Application\ParcelFlow.Application.csproj" />
+    <ProjectReference Include="..\..\src\ParcelFlow.Common\ParcelFlow.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>

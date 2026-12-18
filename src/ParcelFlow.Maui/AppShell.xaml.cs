@@ -1,12 +1,14 @@
+using ParcelFlow.Maui.Pages.Resources;
+
 namespace ParcelFlow.Maui;
 
 public partial class AppShell : Shell
 {
     private readonly ParcelFlowApiClient _api;
-    private readonly NativeSessionService _session;
+    private readonly SessionService _session;
     private bool _refreshing;
 
-    public AppShell(ParcelFlowApiClient api, NativeSessionService session)
+    public AppShell(ParcelFlowApiClient api, SessionService session)
     {
         InitializeComponent();
         _api = api;
@@ -18,7 +20,9 @@ public partial class AppShell : Shell
 
     public async Task RefreshNavigationAsync(bool navigateToDefault = false)
     {
-        if (_refreshing) return;
+        if (_refreshing)
+            return;
+
         _refreshing = true;
         try
         {
@@ -26,13 +30,15 @@ public partial class AppShell : Shell
             FlyoutSessionLabel.Text = string.IsNullOrWhiteSpace(session.DisplayName)
                 ? "Native desktop client"
                 : session.DisplayName + (string.IsNullOrWhiteSpace(session.JobTitle) ? string.Empty : " · " + session.JobTitle);
+
+            var previous = CurrentState?.Location?.ToString();
             BuildNavigation(checkPermissions: true);
             if (navigateToDefault)
-            {
                 await GoToAsync(GetDefaultRoute(session));
-            }
+            else if (!string.IsNullOrWhiteSpace(previous))
+                await GoToAsync(previous);
         }
-        catch
+        catch (Exception)
         {
             BuildNavigation(checkPermissions: false);
         }
@@ -42,74 +48,80 @@ public partial class AppShell : Shell
         }
     }
 
-    private static string GetDefaultRoute(NativeSession session)
+    private static string GetDefaultRoute(Session session)
     {
         var permissions = new HashSet<string>(session.Permissions, StringComparer.OrdinalIgnoreCase);
+        bool Has(string permission) => permissions.Contains(permission);
+
         var canUseSupervisor =
-            permissions.Contains("Orders.Read") &&
-            permissions.Contains("Incidents.Read") &&
-            permissions.Contains("Shipments.Read") &&
-            permissions.Contains("Sortation.Read") &&
-            (permissions.Contains("Packages.Read") || permissions.Contains("Shipments.Create"));
+            Has(AppPermissions.OrdersRead) &&
+            Has(AppPermissions.IncidentsRead) &&
+            Has(AppPermissions.ShipmentsRead) &&
+            Has(AppPermissions.SortationRead) &&
+            (Has(AppPermissions.PackagesRead) || Has(AppPermissions.ShipmentsCreate));
 
         if (canUseSupervisor)
-            return "//workstations/supervisor-section/supervisor";
-        if (permissions.Contains("Orders.Read") && permissions.Contains("Packages.Pack"))
-            return "//workstations/packing-workstation-section/packing-workstation";
-        if (permissions.Contains("Sortation.Read") || permissions.Contains("Sortation.Assign"))
-            return "//workstations/sorting-workstation-section/sorting-workstation";
-        if (permissions.Contains("Shipments.Create"))
-            return "//workstations/shipping-workstation-section/shipping-workstation";
-        if (permissions.Contains("Orders.Read"))
-            return "//operations/dashboard-section/dashboard";
-        if (permissions.Contains("Shipments.Simulate"))
-            return "//workstations/simulator-section/simulator";
-        if (permissions.Contains("Reports.Read"))
-            return "//tools/reports-section/reports";
-        if (permissions.Contains("System.Read"))
-            return "//tools/system-section/system";
+            return ShellRoutes.Supervisor;
+        if (Has(AppPermissions.OrdersRead) && Has(AppPermissions.PackagesPack))
+            return ShellRoutes.PackingWorkstation;
+        if (Has(AppPermissions.SortationRead) || Has(AppPermissions.SortationAssign))
+            return ShellRoutes.SortingWorkstation;
+        if (Has(AppPermissions.ShipmentsCreate))
+            return ShellRoutes.ShippingWorkstation;
+        if (Has(AppPermissions.OrdersRead))
+            return ShellRoutes.Dashboard;
+        if (Has(AppPermissions.ShipmentsSimulate))
+            return ShellRoutes.Simulator;
+        if (Has(AppPermissions.ReportsRead))
+            return ShellRoutes.Reports;
+        if (Has(AppPermissions.SystemRead))
+            return ShellRoutes.System;
 
-        return "//tools/settings-section/settings";
+        return ShellRoutes.Settings;
     }
 
     private void BuildNavigation(bool checkPermissions)
     {
         Items.Clear();
 
-        AddGroup("Operacje", "operations",
+        // One FlyoutItem only: multiple FlyoutItems each keep their own CurrentItem,
+        // so WinUI shows several "active" rows after automatic GoToAsync.
+        var flyout = new FlyoutItem
+        {
+            Title = "ParcelFlow",
+            Route = "app",
+            FlyoutDisplayOptions = FlyoutDisplayOptions.AsMultipleItems,
+        };
+
+        AddEntries(flyout,
+        (NavigationEntry[])
         [
-            new("dashboard", "Pulpit", "/", "dashboard", () => new MainPage(_api, _session)),
-            new("orders", "Zamówienia", "/orders", "orders", () => new OrdersPage(_api, _session)),
-            new("customers", "Klienci", "/customers", "customers", () => new CustomersPage(_api, _session)),
-            new("products", "Produkty", "/products", "products", () => new ProductsPage(_api, _session)),
-            new("packages", "Paczki", "/packages", "packages", () => new PackagesPage(_api, _session)),
-            new("packing", "Pakowanie", "/packing", "packing", () => new PackingWorkstationPage(_api, _session)),
-            new("shipments", "Wysyłki", "/shipments", "shipments", () => new ShipmentsPage(_api, _session)),
-            new("exceptions", "Incydenty", "/exceptions", "exceptions", () => new ExceptionsPage(_api, _session)),
-            new("conveyors", "Sortownia", "/conveyors", "conveyors", () => new ConveyorsPage(_api, _session)),
+            new("dashboard", "Pulpit", ShellRoutes.PathRoot, AppIcon.Dashboard, () => new MainPage(_api, _session)),
+            new("orders", "Zamówienia", ShellRoutes.PathOrders, AppIcon.Orders, () => new OrdersPage(_api, _session)),
+            new("customers", "Klienci", ShellRoutes.PathCustomers, AppIcon.Customers, () => new CustomersPage(_api, _session)),
+            new("products", "Produkty", ShellRoutes.PathProducts, AppIcon.Products, () => new ProductsPage(_api, _session)),
+            new("packages", "Paczki", ShellRoutes.PathPackages, AppIcon.Packages, () => new PackagesPage(_api, _session)),
+            new("packing", "Pakowanie", ShellRoutes.PathPacking, AppIcon.Packing, () => new PackingWorkstationPage(_api, _session)),
+            new("shipments", "Wysyłki", ShellRoutes.PathShipments, AppIcon.Shipments, () => new ShipmentsPage(_api, _session)),
+            new("exceptions", "Incydenty", ShellRoutes.PathExceptions, AppIcon.Exceptions, () => new ExceptionsPage(_api, _session)),
+            new("conveyors", "Sortownia", ShellRoutes.PathConveyors, AppIcon.Conveyors, () => new ConveyorsPage(_api, _session)),
+            new("work", "Obszar pracy", ShellRoutes.PathWork, AppIcon.Work, () => new WorkspacesPage(_api, _session)),
+            new("packing-workstation", "Stanowisko pakowania", ShellRoutes.PathWorkPacking, AppIcon.Packing, () => new PackingWorkstationPage(_api, _session)),
+            new("sorting-workstation", "Stanowisko sortowania", ShellRoutes.PathWorkSorting, AppIcon.Conveyors, () => new SortingWorkstationPage(_api, _session)),
+            new("shipping-workstation", "Stanowisko wysyłek", ShellRoutes.PathWorkShipping, AppIcon.Shipments, () => new ShippingWorkstationPage(_api, _session)),
+            new("supervisor", "Nadzór", ShellRoutes.PathWorkSupervisor, AppIcon.Supervisor, () => new SupervisorPage(_api, _session)),
+            new("simulator", "Symulator wysyłek", ShellRoutes.PathWorkSimulator, AppIcon.Simulator, () => new ShipmentSimulatorPage(_api, _session)),
+            new("reports", "Raporty", ShellRoutes.PathReports, AppIcon.Reports, () => new ReportsPage(_api, _session)),
+            new("system", "System", ShellRoutes.PathSystem, AppIcon.System, () => new SystemStatusPage(_api, _session)),
+            new("settings", "Ustawienia", ShellRoutes.PathSettings, AppIcon.Settings, () => new SettingsPage(_api, _session)),
         ], checkPermissions);
 
-        AddGroup("Stanowiska", "workstations",
-        [
-            new("work", "Obszar pracy", "/work", "work", () => new WorkspacesPage(_api, _session)),
-            new("packing-workstation", "Stanowisko pakowania", "/work/packing", "packing", () => new PackingWorkstationPage(_api, _session)),
-            new("sorting-workstation", "Stanowisko sortowania", "/work/sorting", "conveyors", () => new SortingWorkstationPage(_api, _session)),
-            new("shipping-workstation", "Stanowisko wysyłek", "/work/shipping", "shipments", () => new ShippingWorkstationPage(_api, _session)),
-            new("supervisor", "Nadzór", "/work/supervisor", "supervisor", () => new SupervisorPage(_api, _session)),
-            new("simulator", "Symulator wysyłek", "/work/shipping-simulator", "simulator", () => new ShipmentSimulatorPage(_api, _session)),
-        ], checkPermissions);
-
-        AddGroup("Narzędzia", "tools",
-        [
-            new("reports", "Raporty", "/reports", "reports", () => new ReportsPage(_api, _session)),
-            new("system", "System", "/system", "system", () => new SystemStatusPage(_api, _session)),
-            new("settings", "Ustawienia", "/settings", "settings", () => new SettingsPage(_api, _session)),
-        ], checkPermissions);
+        if (flyout.Items.Count > 0)
+            Items.Add(flyout);
     }
 
-    private void AddGroup(
-        string title,
-        string route,
+    private void AddEntries(
+        FlyoutItem flyout,
         IReadOnlyList<NavigationEntry> entries,
         bool checkPermissions)
     {
@@ -117,40 +129,35 @@ public partial class AppShell : Shell
             ? entries.Where(entry => _session.CanAccess(entry.Path)).ToArray()
             : entries.ToArray();
 
-        if (visible.Length == 0) return;
-
-        var item = new FlyoutItem
-        {
-            Title = title,
-            Route = route,
-            FlyoutDisplayOptions = FlyoutDisplayOptions.AsMultipleItems,
-        };
-
         foreach (var entry in visible)
         {
+            var icon = Icons.Source(entry.Icon, size: 18);
+            var glyph = Icons.Glyph(entry.Icon);
             var section = new ShellSection
             {
                 Title = entry.Title,
                 Route = entry.Route + "-section",
-                Icon = NativeIcons.Source(entry.Icon, size: 18),
+                StyleId = glyph,
+                Icon = icon,
+                FlyoutIcon = icon,
             };
             section.Items.Add(new ShellContent
             {
                 Title = entry.Title,
                 Route = entry.Route,
-                Icon = NativeIcons.Source(entry.Icon, Color.FromArgb("#9FB2CE"), 18),
+                StyleId = glyph,
+                Icon = icon,
+                FlyoutIcon = icon,
                 ContentTemplate = new DataTemplate(() => entry.CreatePage()),
             });
-            item.Items.Add(section);
+            flyout.Items.Add(section);
         }
-
-                Items.Add(item);
     }
 
     private sealed record NavigationEntry(
         string Route,
         string Title,
         string Path,
-        string Icon,
+        AppIcon Icon,
         Func<Page> CreatePage);
 }

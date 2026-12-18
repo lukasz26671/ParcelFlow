@@ -1,34 +1,25 @@
-using System.Globalization;
-using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
+namespace ParcelFlow.Maui.Pages.Tools;
 
-namespace ParcelFlow.Maui;
-
-public sealed class WorkspacesPage : NativeToolsPage
+public sealed class WorkspacesPage : ToolsPage
 {
-    public WorkspacesPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("work", api, session)
+    public WorkspacesPage(ParcelFlowApiClient api, SessionService session)
+        : base(ToolKind.Workspaces, api, session)
     {
     }
 
-    protected override Task LoadContentAsync()
-    {
-        return LoadWorkspacesAsync();
-    }
+    protected override Task LoadContentAsync() => LoadWorkspacesAsync();
 
     private async Task LoadWorkspacesAsync()
     {
         var current = _session.Current ?? await _session.RefreshAsync();
-        var available = NativeWorkspaces.All.Where(workspace => workspace.IsAvailable(current.Permissions)).ToArray();
+        var available = Workspaces.All.Where(workspace => workspace.IsAvailable(current.Permissions)).ToArray();
 
-        AddSection("Witaj", string.IsNullOrWhiteSpace(current.DisplayName)
-            ? "Wybierz obszar pracy dostępny dla tej sesji."
-            : current.DisplayName + " · " + (current.JobTitle ?? "ParcelFlow"));
+        AddSection(
+            "Witaj",
+            string.IsNullOrWhiteSpace(current.DisplayName)
+                ? "Wybierz obszar pracy dostępny dla tej sesji."
+                : current.DisplayName + " · " + (current.JobTitle ?? "ParcelFlow"),
+            AppIcon.Work);
 
         foreach (var workspace in available)
         {
@@ -37,15 +28,15 @@ public sealed class WorkspacesPage : NativeToolsPage
                 workspace.Description,
                 "Otwórz obszar pracy",
                 async () => await Shell.Current.GoToAsync(workspace.Route),
-                workspace.Id);
+                Icons.ForRouteIcon(workspace.Id));
         }
 
         if (available.Length == 0)
         {
             AddText("Brak dostępnych obszarów dla tej persony.", true);
-            AddButton("Otwórz ustawienia", async () => await Shell.Current.GoToAsync("//tools/settings-section/settings"));
+            AddButton("Otwórz ustawienia", async () => await Shell.Current.GoToAsync(ShellRoutes.Settings), AppIcon.Settings);
         }
 
-        _feedback.Text = "Dostępne obszary: " + available.Length;
+        Feedback.Text = "Dostępne obszary: " + available.Length;
     }
 }

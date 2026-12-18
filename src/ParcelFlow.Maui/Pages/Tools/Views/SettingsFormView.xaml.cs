@@ -1,6 +1,6 @@
 using Microsoft.Maui.Controls;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Tools.Views;
 
 public partial class SettingsFormView : ContentView
 {
@@ -41,15 +41,15 @@ public partial class SettingsFormView : ContentView
         RefreshButton.Clicked += (_, args) => RefreshClicked?.Invoke(this, args);
     }
 
-    public void SetPersonas(IReadOnlyList<NativePersona> personas, string currentKey, string impersonationKey)
+    public void SetPersonas(IReadOnlyList<Persona> personas, string currentKey, string impersonationKey)
     {
         var items = personas.ToList();
         PersonaPicker.ItemsSource = items;
-        PersonaPicker.ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName));
+        PersonaPicker.ItemDisplayBinding = new Binding(nameof(ParcelFlow.Maui.Models.Persona.DisplayName));
         PersonaPicker.SelectedItem = items.FirstOrDefault(x => x.Key == currentKey) ?? items.FirstOrDefault();
 
         ImpersonationPicker.ItemsSource = items;
-        ImpersonationPicker.ItemDisplayBinding = new Binding(nameof(NativePersona.DisplayName));
+        ImpersonationPicker.ItemDisplayBinding = new Binding(nameof(ParcelFlow.Maui.Models.Persona.DisplayName));
         ImpersonationPicker.SelectedItem = items.FirstOrDefault(x => x.Key == impersonationKey);
     }
 

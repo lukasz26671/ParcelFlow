@@ -1,3 +1,4 @@
+using ParcelFlow.Api.Auth;
 using ParcelFlow.Api.Configuration;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;

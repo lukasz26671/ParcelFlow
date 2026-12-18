@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage
-    x:Class="ParcelFlow.Maui.MainPage"
+    x:Class="ParcelFlow.Maui.Pages.Dashboard.MainPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:components="clr-namespace:ParcelFlow.Maui"
+    xmlns:components="clr-namespace:ParcelFlow.Maui.Components"
     BackgroundColor="{DynamicResource AppBackground}"
     Title="Pulpit">
 
@@ -39,12 +39,15 @@
                                        VerticalOptions="Center">
                     <Button x:Name="OrdersButton"
                             Text="Zamówienia"
+                            components:ButtonIcon.Icon="Orders"
                             Clicked="OnOrdersClicked" />
                     <Button x:Name="PackingButton"
                             Text="Pakowanie"
+                            components:ButtonIcon.Icon="Packing"
                             Clicked="OnPackingClicked" />
                     <Button x:Name="RefreshButton"
                             Text="Odśwież"
+                            components:ButtonIcon.Icon="Refresh"
                             Clicked="OnRefreshClicked" />
                 </HorizontalStackLayout>
             </Grid>
@@ -242,6 +245,7 @@
                             <Button Grid.Column="1"
                                     Text="Zobacz wszystkie"
                                     Clicked="OnOrdersClicked"
+                                    components:ButtonIcon.Icon="Arrow"
                                     FontSize="11"
                                     Padding="10,6"
                                     BackgroundColor="{DynamicResource AppButtonBackground}"
@@ -271,7 +275,7 @@
                                                                  Spacing="5"
                                                                  HorizontalOptions="End"
                                                                  VerticalOptions="Center">
-                                                <components:NativeStatusBadge Text="{Binding Status}" />
+                                                <components:StatusBadge Text="{Binding Status}" />
                                                 <Label Text="{Binding Amount}"
                                                        FontSize="12"
                                                        FontAttributes="Bold"
@@ -285,15 +289,6 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
-                            <Label x:Name="RecentCustomersEmptyLabel"
-                                   Text="Brak klientów do wyświetlenia."
-                                   FontSize="12"
-                                   TextColor="{DynamicResource AppMuted}"
-                                   HorizontalTextAlignment="Center"
-                                   VerticalTextAlignment="Center"
-                                   Padding="16"
-                                   IsVisible="False" />
-                        </Grid>
                             <Label x:Name="RecentOrdersEmptyLabel"
                                    Text="Brak zamówień do wyświetlenia."
                                    FontSize="12"
@@ -328,6 +323,7 @@
                             <Button Grid.Column="1"
                                     Text="Lista"
                                     Clicked="OnCustomersClicked"
+                                    components:ButtonIcon.Icon="Customers"
                                     FontSize="11"
                                     Padding="10,6"
                                     BackgroundColor="{DynamicResource AppButtonBackground}"
@@ -368,7 +364,7 @@
                                                        FontSize="10"
                                                        TextColor="{DynamicResource AppMuted}" />
                                             </VerticalStackLayout>
-                                            <components:NativeStatusBadge Grid.Column="2"
+                                            <components:StatusBadge Grid.Column="2"
                                                                           Text="{Binding Status}" />
                                         </Grid>
                                         <BoxView HeightRequest="1"
@@ -377,6 +373,15 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
+                            <Label x:Name="RecentCustomersEmptyLabel"
+                                   Text="Brak klientów do wyświetlenia."
+                                   FontSize="12"
+                                   TextColor="{DynamicResource AppMuted}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   Padding="16"
+                                   IsVisible="False" />
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
             </Grid>

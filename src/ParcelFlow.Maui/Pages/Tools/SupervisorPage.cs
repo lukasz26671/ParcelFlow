@@ -1,77 +1,80 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using Microsoft.Maui.Storage;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls.Shapes;
-using Path = System.IO.Path;
+using ParcelFlow.Domain.Entities.Orders;
+using ParcelFlow.Domain.Entities.Warehouse;
 
-namespace ParcelFlow.Maui;
+namespace ParcelFlow.Maui.Pages.Tools;
 
-public sealed class SupervisorPage : NativeToolsPage
+public sealed class SupervisorPage : ToolsPage
 {
-    public SupervisorPage(ParcelFlowApiClient api, NativeSessionService session)
-        : base("supervisor", api, session)
+    public SupervisorPage(ParcelFlowApiClient api, SessionService session)
+        : base(ToolKind.Supervisor, api, session)
     {
     }
 
-    protected override Task LoadContentAsync()
-    {
-        return LoadSupervisorAsync();
-    }
+    protected override Task LoadContentAsync() => LoadSupervisorAsync();
 
     private async Task LoadSupervisorAsync()
     {
-        AddSection("Nadzór operacyjny", "Skrót kolejek i wyjątków wymagających decyzji.");
-        var received = await SafeArrayAsync("/api/orders?status=Received&page=1&pageSize=100");
-        var packing = await SafeArrayAsync("/api/orders?status=Packing&page=1&pageSize=100");
-        var packages = await SafeArrayAsync("/api/lookups/packages");
-        var incidents = await SafeArrayAsync("/api/exceptions?status=Open&page=1&pageSize=100");
-        var shipments = await SafeArrayAsync("/api/shipments?page=1&pageSize=8&sortBy=trackingNumber&sortDir=desc");
-        var conveyors = await SafeArrayAsync("/api/conveyors");
+        AddSection("Nadzór operacyjny", "Skrót kolejek i wyjątków wymagających decyzji.", AppIcon.Supervisor);
+        var received = await SafeArrayAsync(
+            ApiRoutes.OrdersPage(1, 100, JsonFields.OrderedAtUtc, "asc", OrderStatus.Received.ToString()));
+        var packing = await SafeArrayAsync(
+            ApiRoutes.OrdersPage(1, 100, JsonFields.OrderedAtUtc, "asc", OrderStatus.Packing.ToString()));
+        var packages = await SafeArrayAsync(ApiRoutes.Lookups.Packages);
+        var incidents = await SafeArrayAsync(ApiRoutes.ExceptionsOpen());
+        var shipments = await SafeArrayAsync(ApiRoutes.ShipmentsRecent());
+        var conveyors = await SafeArrayAsync(ApiRoutes.Conveyors);
 
         var queueCount = received.Count + packing.Count;
         var awaitingShipment = packages.OfType<JsonObject>()
-            .Count(item => !string.Equals(NativeJson.GetText(item, "hasActiveShipment", "false"), "true", StringComparison.OrdinalIgnoreCase));
+            .Count(item => !string.Equals(
+                Json.GetText(item, JsonFields.HasActiveShipment, "false"),
+                "true",
+                StringComparison.OrdinalIgnoreCase));
         var faulted = conveyors.OfType<JsonObject>()
-            .Count(item => string.Equals(NativeJson.GetText(item, "status", string.Empty), "Faulted", StringComparison.OrdinalIgnoreCase));
+            .Count(item => string.Equals(
+                Json.GetText(item, JsonFields.Status, string.Empty),
+                ConveyorLineStatus.Faulted.ToString(),
+                StringComparison.OrdinalIgnoreCase));
 
-        AddMetric("Zamówienia do pakowania", queueCount.ToString(CultureInfo.InvariantCulture));
-        AddMetric("Paczki oczekujące na wysyłkę", awaitingShipment.ToString(CultureInfo.InvariantCulture));
-        AddMetric("Otwarte incydenty", incidents.Count.ToString(CultureInfo.InvariantCulture));
-        AddMetric("Linie w awarii", faulted.ToString(CultureInfo.InvariantCulture));
+        AddMetric("Zamówienia do pakowania", queueCount.ToString(CultureInfo.InvariantCulture), AppIcon.Orders);
+        AddMetric("Paczki oczekujące na wysyłkę", awaitingShipment.ToString(CultureInfo.InvariantCulture), AppIcon.Packages);
+        AddMetric("Otwarte incydenty", incidents.Count.ToString(CultureInfo.InvariantCulture), AppIcon.Exceptions);
+        AddMetric("Linie w awarii", faulted.ToString(CultureInfo.InvariantCulture), AppIcon.Conveyors);
 
-        AddSection("Otwarte incydenty", "Incydenty można rozwiązać bez opuszczania widoku nadzoru.");
+        AddSection("Otwarte incydenty", "Incydenty można rozwiązać bez opuszczania widoku nadzoru.", AppIcon.Exceptions);
         foreach (var item in incidents.OfType<JsonObject>())
         {
-            var id = NativeJson.GetText(item, "id", string.Empty);
-            var title = NativeJson.GetText(item, "caseNumber");
-            var subtitle = NativeJson.GetText(item, "reason") + " · " + NativeJson.GetText(item, "packageNumber");
-            var status = NativeStatusLabel.Translate(NativeJson.GetText(item, "status", string.Empty));
-            if (_session.Can("Incidents.Resolve"))
+            var id = Json.GetText(item, JsonFields.Id, string.Empty);
+            var title = Json.GetText(item, JsonFields.CaseNumber);
+            var subtitle = Json.GetText(item, JsonFields.Reason) + " · " + Json.GetText(item, JsonFields.PackageNumber);
+            var status = StatusLabel.Translate(
+                Json.GetText(item, JsonFields.Status, string.Empty), ResourceKind.Exceptions);
+            if (_session.Can(AppPermissions.IncidentsResolve))
             {
                 AddRowCard(title, subtitle, status, async () =>
                 {
-                    await _api.PostAsync("/api/exceptions/" + id + "/resolve");
-                    await LoadAsync();
-                }, "exceptions");
+                    await _api.PostAsync(ApiRoutes.ExceptionResolve(id));
+                    await LoadAsync(force: true);
+                }, AppIcon.Exceptions);
             }
             else
             {
-                AddStaticRow(title, subtitle, status, "exceptions");
+                AddStaticRow(title, subtitle, status, AppIcon.Exceptions);
             }
         }
 
-        AddSection("Ostatnie wysyłki", "Najnowsze rekordy przesyłek.");
+        AddSection("Ostatnie wysyłki", "Najnowsze rekordy przesyłek.", AppIcon.Shipments);
         foreach (var item in shipments.OfType<JsonObject>().Take(8))
         {
             AddStaticRow(
-                NativeJson.GetText(item, "trackingNumber"),
-                NativeJson.GetText(item, "packageNumber") + " · " + NativeJson.GetText(item, "carrierName"),
-                NativeStatusLabel.Translate(NativeJson.GetText(item, "status", string.Empty)));
+                Json.GetText(item, JsonFields.TrackingNumber),
+                Json.GetText(item, JsonFields.PackageNumber) + " · " + Json.GetText(item, JsonFields.CarrierName),
+                StatusLabel.Translate(Json.GetText(item, JsonFields.Status, string.Empty), ResourceKind.Shipments),
+                AppIcon.Shipments);
         }
 
-        _feedback.Text = "Nadzór pobiera dane z aktualnych endpointów API.";
+        Feedback.Text = "Nadzór pobiera dane z aktualnych endpointów API.";
     }
 }

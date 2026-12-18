@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ParcelFlow.Api\ParcelFlow.Api.csproj" />
     <ProjectReference Include="..\..\src\ParcelFlow.Infrastructure\ParcelFlow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\ParcelFlow.Common\ParcelFlow.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>
