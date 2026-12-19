@@ -29,7 +29,7 @@ import type {
 } from '@/features/shipments/simulation-types'
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
-import { isApiProblemError } from '@/lib/api/errors'
+import { getErrorMessage } from '@/lib/api/errors'
 import { queryKeys } from '@/lib/query-keys'
 import { statusLabel } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -124,7 +124,7 @@ function ShipmentSimulatorBody() {
       )
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? error.problem.detail : 'Nie udało się uruchomić symulacji')
+      toast.error(getErrorMessage(error, 'Nie udało się uruchomić symulacji'))
     },
   })
 
@@ -136,7 +136,7 @@ function ShipmentSimulatorBody() {
       toast.message('Symulacja wstrzymana')
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? error.problem.detail : 'Nie udało się wstrzymać')
+      toast.error(getErrorMessage(error, 'Nie udało się wstrzymać'))
     },
   })
 
@@ -148,7 +148,7 @@ function ShipmentSimulatorBody() {
       toast.message('Symulacja wznowiona')
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? error.problem.detail : 'Nie udało się wznowić')
+      toast.error(getErrorMessage(error, 'Nie udało się wznowić'))
     },
   })
 
@@ -160,7 +160,7 @@ function ShipmentSimulatorBody() {
       toast.message('Symulacja zatrzymana')
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? error.problem.detail : 'Nie udało się zatrzymać')
+      toast.error(getErrorMessage(error, 'Nie udało się zatrzymać'))
     },
   })
 
@@ -224,7 +224,7 @@ function ShipmentSimulatorBody() {
         <Alert>
           <AlertTitle>Brak uprawnienia</AlertTitle>
           <AlertDescription>
-            Symulator wymaga uprawnienia Shipments.Simulate (Supervisor / Administrator).
+            Symulator jest dostępny tylko dla nadzorcy i administratora.
           </AlertDescription>
         </Alert>
       ) : null}

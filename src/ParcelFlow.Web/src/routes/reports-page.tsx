@@ -56,7 +56,7 @@ import { ReportKpiCard } from '@/features/reports/report-kpi-card'
 import { defaultReportRange, formatPlDate, formatPlRange, rangeEndingToday } from '@/features/reports/range'
 import { ordersExportUrl } from '@/features/orders/api'
 import { apiFetchBlob } from '@/lib/api/client'
-import { isApiProblemError } from '@/lib/api/errors'
+import { getErrorMessage } from '@/lib/api/errors'
 import { downloadBlob } from '@/lib/blobs'
 import { formatNumber } from '@/lib/format'
 import { queryKeys } from '@/lib/query-keys'
@@ -75,13 +75,6 @@ const PRESETS = [
   { label: '30 dni', days: 30 },
   { label: '60 dni', days: 60 },
 ] as const
-
-function errorMessage(error: unknown) {
-  if (isApiProblemError(error)) {
-    return error.problem.detail ?? error.message
-  }
-  return error instanceof Error ? error.message : 'Nieznany błąd'
-}
 
 function pct(part: number, whole: number) {
   if (whole <= 0) return null
@@ -219,7 +212,7 @@ export function ReportsPage() {
       const blob = await apiFetchBlob(path, { headers: { Accept: 'text/csv' } })
       downloadBlob(blob, fileName)
     } catch (error) {
-      toast.error(errorMessage(error))
+      toast.error(getErrorMessage(error))
     } finally {
       setExporting(null)
     }
@@ -229,7 +222,7 @@ export function ReportsPage() {
     <div className="grid gap-6">
       <PageHeader
         title="Raporty operacyjne"
-        description="Pulpit hali: realizacja, pakowanie, sortownia i SLA incydentów z danych SQL Server."
+        description="Realizacja zamówień, pakowanie, sortownia i terminowość incydentów w wybranym okresie."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -292,7 +285,7 @@ export function ReportsPage() {
               .filter(Boolean)
               .slice(0, 1)
               .map((err, i) => (
-                <span key={i}>{errorMessage(err)}</span>
+                <span key={i}>{getErrorMessage(err)}</span>
               ))}
             <Button
               type="button"

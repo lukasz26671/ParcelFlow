@@ -46,7 +46,7 @@ import type { ShipmentListItem } from '@/features/shipments/types'
 import { queryKeys } from '@/lib/query-keys'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 import { canShipPackage } from '@/lib/workflow'
@@ -181,7 +181,7 @@ export function ShipmentsPage() {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -328,9 +328,7 @@ export function ShipmentsPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać wysyłek</AlertTitle>
                   <AlertDescription>
-                    {shipmentsQuery.error instanceof Error
-                      ? shipmentsQuery.error.message
-                      : 'Nieznany błąd.'}
+                    {getErrorMessage(shipmentsQuery.error)}
                   </AlertDescription>
                 </Alert>
               </div>
@@ -399,11 +397,7 @@ export function ShipmentsPage() {
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono wysyłki</AlertTitle>
                 <AlertDescription>
-                  {isApiProblemError(detailQuery.error)
-                    ? (detailQuery.error.problem.detail ?? detailQuery.error.message)
-                    : detailQuery.error instanceof Error
-                      ? detailQuery.error.message
-                      : 'Nieznany błąd.'}
+                  {getErrorMessage(detailQuery.error)}
                 </AlertDescription>
               </Alert>
             ) : detail ? (

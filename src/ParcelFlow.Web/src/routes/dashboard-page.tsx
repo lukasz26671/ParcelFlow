@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -47,7 +47,7 @@ import { ReportKpiCard } from '@/features/reports/report-kpi-card'
 import { defaultReportRange, formatPlDate } from '@/features/reports/range'
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
-import { isApiProblemError } from '@/lib/api/errors'
+import { getErrorMessage } from '@/lib/api/errors'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 import { queryKeys } from '@/lib/query-keys'
 
@@ -182,11 +182,7 @@ export function DashboardPage() {
           <AlertTriangle />
           <AlertTitle>Nie udało się pobrać pulpitu</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-3">
-            {isApiProblemError(summaryQuery.error)
-              ? (summaryQuery.error.problem.detail ?? summaryQuery.error.message)
-              : summaryQuery.error instanceof Error
-                ? summaryQuery.error.message
-                : 'Nieznany błąd.'}
+            {getErrorMessage(summaryQuery.error)}
             <Button type="button" size="sm" variant="outline" onClick={() => void summaryQuery.refetch()}>
               Ponów
             </Button>

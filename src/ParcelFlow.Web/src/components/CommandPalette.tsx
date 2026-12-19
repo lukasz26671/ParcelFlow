@@ -61,7 +61,7 @@ const GUID_RE =
 /** Core destinations - one entry per area (no /work/* duplicates). */
 const destinations: PaletteItem[] = [
   { to: '/', label: 'Pulpit', icon: LayoutDashboard, keywords: 'dashboard home', usePathAccess: true },
-  { to: '/work', label: 'Workspace', icon: LayoutDashboard, keywords: 'tablet work packing sorting shipping supervisor', usePathAccess: true },
+  { to: '/work', label: 'Stanowiska', icon: LayoutDashboard, keywords: 'tablet work packing sorting shipping supervisor', usePathAccess: true },
   { to: '/orders', label: 'Zamówienia', icon: ShoppingCart, keywords: 'orders zamowienia', usePathAccess: true },
   { to: '/packages', label: 'Paczki', icon: Package, keywords: 'packages paczki', usePathAccess: true },
   { to: '/packing', label: 'Pakowanie', icon: PackageCheck, keywords: 'packing pack', usePathAccess: true },
@@ -89,7 +89,7 @@ const idleShortcuts: PaletteItem[] = [
   { to: '/packages', label: 'Paczki', icon: Package, usePathAccess: true },
   { to: '/shipments', label: 'Wysyłki', icon: Truck, usePathAccess: true },
   { to: '/exceptions', label: 'Incydenty', icon: AlertTriangle, usePathAccess: true },
-  { to: '/work', label: 'Workspace', icon: LayoutDashboard, usePathAccess: true },
+  { to: '/work', label: 'Stanowiska', icon: LayoutDashboard, usePathAccess: true },
 ]
 
 const createActions: PaletteItem[] = [

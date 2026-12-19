@@ -37,14 +37,6 @@ import {
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import {
   createOrder,
@@ -53,13 +45,14 @@ import {
   fetchOrders,
   fetchProductLookups,
 } from '@/features/orders/api'
+import { OrderItemsEditor } from '@/features/orders/order-items-editor'
 import type { OrderListItem } from '@/features/orders/types'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
 import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatDateTime, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { canPackOrder } from '@/lib/workflow'
@@ -190,7 +183,7 @@ export function OrdersPage() {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -317,9 +310,7 @@ export function OrdersPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać zamówień</AlertTitle>
                   <AlertDescription>
-                    {ordersQuery.error instanceof Error
-                      ? ordersQuery.error.message
-                      : 'Nieznany błąd.'}
+                    {getErrorMessage(ordersQuery.error)}
                   </AlertDescription>
                 </Alert>
               </div>
@@ -388,11 +379,7 @@ export function OrdersPage() {
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono zamówienia</AlertTitle>
                 <AlertDescription>
-                  {isApiProblemError(detailQuery.error)
-                    ? (detailQuery.error.problem.detail ?? detailQuery.error.message)
-                    : detailQuery.error instanceof Error
-                      ? detailQuery.error.message
-                      : 'Nieznany błąd.'}
+                  {getErrorMessage(detailQuery.error)}
                 </AlertDescription>
               </Alert>
             ) : detailQuery.data ? (
@@ -435,33 +422,14 @@ export function OrdersPage() {
                     </div>
                   ) : null}
                 </dl>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Produkt</TableHead>
-                      <TableHead>Ilość</TableHead>
-                      <TableHead className="text-right">Wartość</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {detailQuery.data.items.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>
-                          <div>{item.productName}</div>
-                          <div className="text-muted-foreground text-xs tabular-nums">
-                            <EntityLink kind="products" id={item.productId}>
-                              {item.productSku}
-                            </EntityLink>
-                          </div>
-                        </TableCell>
-                        <TableCell className="tabular-nums">{item.quantity}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatMoney(item.lineTotal)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <OrderItemsEditor
+                  orderId={detailQuery.data.id}
+                  items={detailQuery.data.items}
+                  canEdit={
+                    detailQuery.data.status === 'Received' &&
+                    (detailQuery.data.packages?.length ?? 0) === 0
+                  }
+                />
                 <RelatedDocuments packages={detailQuery.data.packages ?? []} />
                 <DocumentActivityTimeline
                   entityType="Order"

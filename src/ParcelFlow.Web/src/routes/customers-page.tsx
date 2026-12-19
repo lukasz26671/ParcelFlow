@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import { getErrorMessage } from '@/lib/api/errors'
 import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
 import { MoreHorizontal, Plus, Users } from 'lucide-react'
 import { CreateCustomerDialog } from '@/components/CreateCustomerDialog'
+import { EditCustomerDialog } from '@/components/EditCustomerDialog'
 import { EntityDataTable, PaginationBar } from '@/components/data-table/EntityDataTable'
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
 import { ListToolbar } from '@/components/ListToolbar'
@@ -33,6 +35,7 @@ const activityChips = [
 
 export function CustomersPage() {
   const [createOpen, setCreateOpen] = useState(false)
+  const [editCustomerId, setEditCustomerId] = useState<string | null>(null)
   const [activityFilter, setActivityFilter] = useState('all')
   const list = useEntityListState({
     defaultSorting: [{ id: 'name', desc: false }],
@@ -124,6 +127,14 @@ export function CustomersPage() {
               <DropdownMenuItem onClick={() => setSelectedId(row.original.id)}>
                 Otwórz szczegóły
               </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setSelectedId(row.original.id)
+                  setEditCustomerId(row.original.id)
+                }}
+              >
+                Edytuj
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ),
@@ -166,9 +177,7 @@ export function CustomersPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać klientów</AlertTitle>
                   <AlertDescription>
-                    {customersQuery.error instanceof Error
-                      ? customersQuery.error.message
-                      : 'Nieznany błąd.'}
+                    {getErrorMessage(customersQuery.error)}
                   </AlertDescription>
                 </Alert>
               </div>
@@ -272,6 +281,15 @@ export function CustomersPage() {
                 <Badge variant={selected.isActive ? 'secondary' : 'outline'} className="w-fit">
                   {selected.isActive ? 'Aktywny' : 'Nieaktywny'}
                 </Badge>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-fit"
+                  onClick={() => setEditCustomerId(selected.id)}
+                >
+                  Edytuj
+                </Button>
               </dl>
             )}
           </CardContent>
@@ -282,6 +300,13 @@ export function CustomersPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreated={(created) => setSelectedId(created.id)}
+      />
+      <EditCustomerDialog
+        customerId={editCustomerId}
+        open={!!editCustomerId}
+        onOpenChange={(open) => {
+          if (!open) setEditCustomerId(null)
+        }}
       />
     </div>
   )

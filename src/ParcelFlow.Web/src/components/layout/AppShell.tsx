@@ -59,29 +59,35 @@ type NavItem = {
   icon: typeof LayoutDashboard
 }
 
-const primaryNav: NavItem[] = [
-  { to: '/', label: 'Pulpit', icon: LayoutDashboard },
+const homeNav: NavItem[] = [{ to: '/', label: 'Pulpit', icon: LayoutDashboard }]
+
+const salesNav: NavItem[] = [
   { to: '/orders', label: 'Zamówienia', icon: ShoppingCart },
   { to: '/customers', label: 'Klienci', icon: Users },
   { to: '/products', label: 'Produkty', icon: Boxes },
-  { to: '/packages', label: 'Paczki', icon: Package },
-  { to: '/packing', label: 'Pakowanie', icon: PackageCheck },
-  { to: '/shipments', label: 'Wysyłki', icon: Truck },
-  { to: '/exceptions', label: 'Incydenty', icon: AlertTriangle },
-  { to: '/conveyors', label: 'Sortownia', icon: Workflow },
 ]
 
-const toolNav: NavItem[] = [
-  { to: '/work', label: 'Workspace', icon: LayoutGrid },
+const fulfillmentNav: NavItem[] = [
+  { to: '/packing', label: 'Pakowanie', icon: PackageCheck },
+  { to: '/packages', label: 'Paczki', icon: Package },
+  { to: '/conveyors', label: 'Sortownia', icon: Workflow },
+  { to: '/shipments', label: 'Wysyłki', icon: Truck },
+  { to: '/exceptions', label: 'Incydenty', icon: AlertTriangle },
+]
+
+const stationsNav: NavItem[] = [
+  { to: '/work', label: 'Stanowiska', icon: LayoutGrid },
   { to: '/work/supervisor', label: 'Nadzór', icon: ClipboardList },
   { to: '/work/shipping-simulator', label: 'Symulator wysyłek', icon: FlaskConical },
+]
+
+const adminNav: NavItem[] = [
   { to: '/reports', label: 'Raporty', icon: BarChart3 },
   { to: '/system', label: 'System', icon: Stethoscope },
   { to: '/settings', label: 'Ustawienia', icon: Settings },
 ]
 
-const allNav = [...primaryNav, ...toolNav]
-
+const allNav = [...homeNav, ...salesNav, ...fulfillmentNav, ...stationsNav, ...adminNav]
 function pageTitle(pathname: string): string {
   if (pathname === '/access-denied') return 'Brak dostępu'
   const match = [...allNav]
@@ -99,16 +105,18 @@ function NavGroup({
   items,
   pathname,
 }: {
-  label: string
+  label?: string
   items: NavItem[]
   pathname: string
 }) {
   if (items.length === 0) return null
   return (
     <SidebarGroup className="px-1 group-data-[collapsible=icon]:px-0">
-      <SidebarGroupLabel className="text-sidebar-foreground/45 px-2 text-[10px] tracking-[0.14em] uppercase">
-        {label}
-      </SidebarGroupLabel>
+      {label ? (
+        <SidebarGroupLabel className="text-sidebar-foreground/45 px-2 text-[10px] tracking-[0.14em] uppercase">
+          {label}
+        </SidebarGroupLabel>
+      ) : null}
       <SidebarGroupContent>
         <SidebarMenu className="group-data-[collapsible=icon]:items-center">
           {items.map((item) => {
@@ -156,8 +164,7 @@ export function AppShell() {
   const { session, canAccess } = useSession()
   const homePath = defaultLandingPath(session?.permissions ?? [])
 
-  const visiblePrimary = primaryNav.filter((item) => canAccess(item.to))
-  const visibleTools = toolNav.filter((item) => canAccess(item.to))
+  const visible = (items: NavItem[]) => items.filter((item) => canAccess(item.to))
 
   useEffect(() => {
     applyPreferences(loadPreferences())
@@ -186,8 +193,11 @@ export function AppShell() {
         </SidebarHeader>
 
         <SidebarContent className="gap-4 py-3 group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:px-0">
-          <NavGroup label="Operacje" items={visiblePrimary} pathname={pathname} />
-          <NavGroup label="Narzędzia" items={visibleTools} pathname={pathname} />
+          <NavGroup items={visible(homeNav)} pathname={pathname} />
+          <NavGroup label="Sprzedaż" items={visible(salesNav)} pathname={pathname} />
+          <NavGroup label="Realizacja" items={visible(fulfillmentNav)} pathname={pathname} />
+          <NavGroup label="Stanowiska" items={visible(stationsNav)} pathname={pathname} />
+          <NavGroup label="Administracja" items={visible(adminNav)} pathname={pathname} />
         </SidebarContent>
 
         <SidebarFooter className="border-sidebar-border border-t px-3 py-3 group-data-[collapsible=icon]:hidden">

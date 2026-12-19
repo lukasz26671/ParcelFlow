@@ -62,7 +62,7 @@ import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 import { canPackOrder } from '@/lib/workflow'
@@ -257,7 +257,7 @@ export function PackagesPage() {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -412,9 +412,7 @@ export function PackagesPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać paczek</AlertTitle>
                   <AlertDescription>
-                    {packagesQuery.error instanceof Error
-                      ? packagesQuery.error.message
-                      : 'Nieznany błąd.'}
+                    {getErrorMessage(packagesQuery.error)}
                   </AlertDescription>
                 </Alert>
               </div>
@@ -487,11 +485,7 @@ export function PackagesPage() {
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono paczki</AlertTitle>
                 <AlertDescription>
-                  {isApiProblemError(detailQuery.error)
-                    ? (detailQuery.error.problem.detail ?? detailQuery.error.message)
-                    : detailQuery.error instanceof Error
-                      ? detailQuery.error.message
-                      : 'Nieznany błąd.'}
+                  {getErrorMessage(detailQuery.error)}
                 </AlertDescription>
               </Alert>
             ) : detail ? (

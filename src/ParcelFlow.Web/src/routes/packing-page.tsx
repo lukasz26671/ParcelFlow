@@ -29,7 +29,7 @@ import {
   fetchPackingStationLookups,
 } from '@/features/packages/api'
 import { useSession } from '@/features/session/SessionProvider'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatDateTime, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { canPackOrder, packOrderBlockedReason } from '@/lib/workflow'
@@ -195,7 +195,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -395,9 +395,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
               <Alert variant="destructive">
                 <AlertTitle>Nie udało się pobrać zamówienia</AlertTitle>
                 <AlertDescription>
-                  {isApiProblemError(detailQuery.error)
-                    ? (detailQuery.error.problem.detail ?? detailQuery.error.message)
-                    : 'Nieznany błąd.'}
+                  {getErrorMessage(detailQuery.error)}
                 </AlertDescription>
               </Alert>
             ) : detail ? (

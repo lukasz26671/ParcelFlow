@@ -34,14 +34,19 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
 import { Switch } from '@/components/ui/switch'
-import { createProduct, fetchProductCategoryLookups, fetchProducts } from '@/features/products/api'
+import {
+  createProduct,
+  fetchProductCategoryLookups,
+  fetchProducts,
+  updateProduct,
+} from '@/features/products/api'
 import type { ProductListItem } from '@/features/products/types'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFocusId } from '@/hooks/useFocusId'
 import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatMoney } from '@/lib/format'
 
 const createProductSchema = z.object({
@@ -77,6 +82,7 @@ export function ProductsPage() {
   const { openDiagnostics } = useErrorPresenter()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  const [editingProductId, setEditingProductId] = useState<string | null>(null)
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
@@ -129,6 +135,8 @@ export function ProductsPage() {
 
   useSyncedListSelection(products, selectedId, setSelectedId)
 
+  const isEditMode = editingProductId !== null
+
   const createMutation = useMutation({
     mutationFn: createProduct,
     meta: { suppressGlobalError: true },
@@ -167,7 +175,50 @@ export function ProductsPage() {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
+      })
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: (values: CreateProductFormValues) =>
+      updateProduct(editingProductId!, {
+        sku: values.sku.trim(),
+        name: values.name.trim(),
+        productCategoryId: values.productCategoryId,
+        unitPrice: values.unitPrice,
+        weightKg: values.weightKg,
+        isActive: values.isActive,
+      }),
+    meta: { suppressGlobalError: true },
+    onSuccess: async (updated) => {
+      setBannerError(null)
+      toast.success(`Zapisano ${updated.name}`)
+      await queryClient.invalidateQueries({ queryKey: ['products'] })
+      await queryClient.invalidateQueries({ queryKey: ['lookups', 'products'] })
+      setSelectedId(updated.id)
+      closeProductForm()
+    },
+    onError: (error) => {
+      if (isValidationProblem(error)) {
+        applyProblemFieldErrors(form.setError, error.problem)
+        setBannerError({
+          title: 'Popraw formularz',
+          detail: error.problem.detail ?? 'Sprawdź wymagane pola.',
+        })
+        return
+      }
+      if (isApiProblemError(error)) {
+        setBannerError({
+          title: error.problem.title ?? 'Nie udało się zapisać',
+          detail: error.problem.detail ?? error.message,
+        })
+        if (error.status >= 500) openDiagnostics(error.problem)
+        return
+      }
+      setBannerError({
+        title: 'Błąd sieci',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -225,6 +276,14 @@ export function ProductsPage() {
               <DropdownMenuItem onClick={() => setSelectedId(row.original.id)}>
                 Otwórz szczegóły
               </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setSelectedId(row.original.id)
+                  openEdit(row.original)
+                }}
+              >
+                Edytuj
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ),
@@ -238,13 +297,41 @@ export function ProductsPage() {
     label: `${c.name} (${c.code})`,
   }))
 
+  function closeProductForm() {
+    setCreateOpen(false)
+    setEditingProductId(null)
+    setBannerError(null)
+  }
+
   function openCreate() {
-    if (categoriesQuery.data?.[0] && !form.getValues('productCategoryId')) {
-      form.setValue('productCategoryId', categoriesQuery.data[0].id)
-    }
+    setEditingProductId(null)
+    form.reset({
+      sku: '',
+      name: '',
+      productCategoryId: categoriesQuery.data?.[0]?.id ?? '',
+      unitPrice: 0,
+      weightKg: 0.5,
+      isActive: true,
+    })
     setBannerError(null)
     setCreateOpen(true)
   }
+
+  function openEdit(product: ProductListItem) {
+    setEditingProductId(product.id)
+    form.reset({
+      sku: product.sku,
+      name: product.name,
+      productCategoryId: product.productCategoryId,
+      unitPrice: product.unitPrice,
+      weightKg: product.weightKg,
+      isActive: product.isActive,
+    })
+    setBannerError(null)
+    setCreateOpen(true)
+  }
+
+  const savePending = createMutation.isPending || updateMutation.isPending
 
   return (
     <div className="grid gap-5">
@@ -279,9 +366,7 @@ export function ProductsPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać produktów</AlertTitle>
                   <AlertDescription>
-                    {productsQuery.error instanceof Error
-                      ? productsQuery.error.message
-                      : 'Nieznany błąd.'}
+                    {getErrorMessage(productsQuery.error)}
                   </AlertDescription>
                 </Alert>
               </div>
@@ -378,6 +463,15 @@ export function ProductsPage() {
                     </Badge>
                   </div>
                 </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-fit"
+                  onClick={() => openEdit(selected)}
+                >
+                  Edytuj
+                </Button>
               </div>
             )}
           </CardContent>
@@ -387,18 +481,23 @@ export function ProductsPage() {
       <Dialog
         open={createOpen}
         onOpenChange={(next) => {
-          setCreateOpen(next)
-          if (!next) setBannerError(null)
+          if (!next) closeProductForm()
         }}
       >
         <DialogContent className="flex max-h-[min(92vh,40rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
           <DialogHeader className="border-border gap-1 border-b px-4 py-3 pr-12">
-            <DialogTitle>Nowy produkt</DialogTitle>
-            <DialogDescription>Podaj realny kod SKU z katalogu magazynowego.</DialogDescription>
+            <DialogTitle>{isEditMode ? 'Edytuj produkt' : 'Nowy produkt'}</DialogTitle>
+            <DialogDescription>
+              {isEditMode
+                ? 'Zaktualizuj dane SKU w katalogu.'
+                : 'Podaj realny kod SKU z katalogu magazynowego.'}
+            </DialogDescription>
           </DialogHeader>
           <form
             className="flex min-h-0 flex-1 flex-col"
-            onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
+            onSubmit={form.handleSubmit((values) =>
+              isEditMode ? updateMutation.mutate(values) : createMutation.mutate(values),
+            )}
           >
             <div className="grid flex-1 gap-4 overflow-y-auto px-4 py-3">
               {bannerError ? (
@@ -487,11 +586,11 @@ export function ProductsPage() {
               </div>
             </div>
             <DialogFooter className="mx-0 mb-0">
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button type="button" variant="outline" onClick={() => closeProductForm()}>
                 Anuluj
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Zapisywanie…' : 'Zapisz produkt'}
+              <Button type="submit" disabled={savePending}>
+                {savePending ? 'Zapisywanie…' : isEditMode ? 'Zapisz zmiany' : 'Zapisz produkt'}
               </Button>
             </DialogFooter>
           </form>

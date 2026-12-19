@@ -33,6 +33,14 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -40,14 +48,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
 import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { fetchEmployeeLookups } from '@/features/packages/api'
 import { fetchPackageLookups } from '@/features/shipments/api'
@@ -62,7 +62,7 @@ import {
 import type { ExceptionCaseListItem } from '@/features/exceptions/types'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
 
 const createExceptionSchema = z
@@ -195,7 +195,7 @@ export function ExceptionsPage() {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -215,7 +215,7 @@ export function ExceptionsPage() {
         if (error.status >= 500) openDiagnostics(error.problem)
         return
       }
-      toast.error(error instanceof Error ? error.message : 'Nieznany błąd.')
+      toast.error(getErrorMessage(error))
     },
   })
 
@@ -361,9 +361,7 @@ export function ExceptionsPage() {
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać incydentów</AlertTitle>
                   <AlertDescription>
-                    {casesQuery.error instanceof Error
-                      ? casesQuery.error.message
-                      : 'Nieznany błąd.'}
+                    {getErrorMessage(casesQuery.error)}
                   </AlertDescription>
                 </Alert>
               </div>
@@ -432,11 +430,7 @@ export function ExceptionsPage() {
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono incydentu</AlertTitle>
                 <AlertDescription>
-                  {isApiProblemError(detailQuery.error)
-                    ? (detailQuery.error.problem.detail ?? detailQuery.error.message)
-                    : detailQuery.error instanceof Error
-                      ? detailQuery.error.message
-                      : 'Nieznany błąd.'}
+                  {getErrorMessage(detailQuery.error)}
                 </AlertDescription>
               </Alert>
             ) : detail ? (
@@ -535,14 +529,14 @@ export function ExceptionsPage() {
         </Card>
       </div>
 
-      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
-        <SheetContent side="right" className="w-full gap-0 sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>Nowy incydent</SheetTitle>
-            <SheetDescription>Numer nadamy automatycznie po zapisie.</SheetDescription>
-          </SheetHeader>
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-h-[85vh] gap-4 overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Nowy incydent</DialogTitle>
+            <DialogDescription>Numer nadamy automatycznie po zapisie.</DialogDescription>
+          </DialogHeader>
           <form
-            className="flex min-h-0 flex-1 flex-col"
+            className="grid gap-4"
             onSubmit={form.handleSubmit((values) =>
               createMutation.mutate({
                 packageId: values.packageId || null,
@@ -553,7 +547,7 @@ export function ExceptionsPage() {
               }),
             )}
           >
-            <div className="grid flex-1 gap-4 overflow-y-auto px-4 pb-2">
+            <div className="grid gap-4">
               {bannerError ? (
                 <Alert variant="destructive">
                   <AlertTitle>{bannerError.title}</AlertTitle>
@@ -642,14 +636,17 @@ export function ExceptionsPage() {
                 ) : null}
               </div>
             </div>
-            <SheetFooter className="border-border border-t">
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                Anuluj
+              </Button>
               <Button type="submit" disabled={createMutation.isPending}>
                 {createMutation.isPending ? 'Zapisywanie…' : 'Otwórz incydent'}
               </Button>
-            </SheetFooter>
+            </DialogFooter>
           </form>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

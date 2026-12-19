@@ -27,6 +27,23 @@ export function isApiNetworkError(error: unknown): error is ApiNetworkError {
   return error instanceof ApiNetworkError
 }
 
+export const GENERIC_ERROR_MESSAGE = 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.'
+
+export const API_ERROR_CODES = {
+  orderNotEditable: 'order.not_editable',
+  orderItemDuplicate: 'order_item.duplicate_product',
+} as const
+
+export function isApiErrorCode(error: unknown, code: string): boolean {
+  return isApiProblemError(error) && error.problem.code === code
+}
+
+export function getErrorMessage(error: unknown, fallback = GENERIC_ERROR_MESSAGE): string {
+  if (isApiProblemError(error)) return error.problem.detail ?? error.message
+  if (error instanceof Error && error.message) return error.message
+  return fallback
+}
+
 export function isValidationProblem(error: unknown): error is ApiProblemError {
   return (
     isApiProblemError(error) &&

@@ -28,7 +28,7 @@ import {
   fetchShipments,
   fetchSortingZoneLookups,
 } from '@/features/shipments/api'
-import { isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { cn } from '@/lib/utils'
 import { canShipPackage, shipPackageBlockedReason } from '@/lib/workflow'
 
@@ -158,7 +158,7 @@ function ShippingWorkstationBody() {
       }
       setBannerError({
         title: 'Błąd sieci',
-        detail: error instanceof Error ? error.message : 'Nieznany błąd.',
+        detail: getErrorMessage(error),
       })
     },
   })
@@ -222,7 +222,7 @@ function ShippingWorkstationBody() {
       <div className="flex flex-wrap items-center gap-2">
         {!canCreate ? (
           <Badge variant="secondary" className="h-8 w-fit px-2.5 text-xs">
-            Tylko podgląd (brak Shipments.Create)
+            Tylko podgląd - brak uprawnień do tworzenia wysyłek
           </Badge>
         ) : null}
         {canSimulate ? (

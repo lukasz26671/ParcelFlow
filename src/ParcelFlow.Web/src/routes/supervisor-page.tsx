@@ -26,7 +26,7 @@ import { fetchOrders } from '@/features/orders/api'
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
 import { fetchPackageLookups, fetchShipments } from '@/features/shipments/api'
-import { isApiProblemError } from '@/lib/api/errors'
+import { getErrorMessage } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -55,11 +55,7 @@ function QueryBlock({
       <Alert variant="destructive">
         <AlertTitle>Błąd: {label}</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center gap-2">
-          {isApiProblemError(query.error)
-            ? (query.error.problem.detail ?? query.error.message)
-            : query.error instanceof Error
-              ? query.error.message
-              : 'Nieznany błąd.'}
+          {getErrorMessage(query.error)}
           <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
             Ponów
           </Button>
@@ -153,7 +149,7 @@ export function SupervisorPage() {
       await queryClient.invalidateQueries({ queryKey: ['exceptions'] })
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? (error.problem.detail ?? error.message) : 'Błąd')
+      toast.error(getErrorMessage(error, 'Operacja nie powiodła się.'))
     },
   })
 
@@ -166,6 +162,7 @@ export function SupervisorPage() {
     <div className="mx-auto grid w-full max-w-[1200px] gap-6">
       <PageHeader
         title="Nadzór"
+        description="Kolejki, incydenty wymagające decyzji i stan linii w jednym miejscu."
         actions={
           <div className="flex flex-wrap gap-2">
             {canSimulate ? (
@@ -189,7 +186,7 @@ export function SupervisorPage() {
       {canSortation && conveyorsQuery.isSuccess && faultedLines.length > 0 ? (
         <Alert variant="destructive">
           <AlertTriangle />
-          <AlertTitle>Linie w awarii (symulator)</AlertTitle>
+          <AlertTitle>Linie w awarii</AlertTitle>
           <AlertDescription>
             {faultedLines.map((l) => l.name).join(', ')}
             {canSortation ? (
@@ -291,7 +288,7 @@ export function SupervisorPage() {
               {canPack ? (
                 <Button asChild variant="ghost" size="sm" className="h-7 gap-1 px-2">
                   <Link to="/work/packing">
-                    Workspace
+                    Stanowisko
                     <ArrowRight className="size-3.5" />
                   </Link>
                 </Button>
@@ -341,7 +338,7 @@ export function SupervisorPage() {
               {canShipments ? (
                 <Button asChild variant="ghost" size="sm" className="h-7 gap-1 px-2">
                   <Link to="/work/shipping">
-                    Workspace
+                    Stanowisko
                     <ArrowRight className="size-3.5" />
                   </Link>
                 </Button>
@@ -413,9 +410,9 @@ export function SupervisorPage() {
         {canSortation ? (
           <section className="grid gap-2">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-medium">Linie (symulator)</h2>
+              <h2 className="text-sm font-medium">Linie przenośnika</h2>
               <Button asChild variant="ghost" size="sm" className="h-7 px-2">
-                <Link to="/work/sorting">Workspace</Link>
+                <Link to="/work/sorting">Stanowisko</Link>
               </Button>
             </div>
             <Separator />

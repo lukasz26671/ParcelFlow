@@ -1,49 +1,35 @@
-import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { LayoutGrid, MoreHorizontal } from 'lucide-react'
+import { ArrowRight, History, LayoutGrid, MoreHorizontal, Workflow } from 'lucide-react'
 import { toast } from 'sonner'
 import { EntityLink } from '@/components/EntityLink'
+import { OperationalEmptyState } from '@/components/OperationalEmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { FeedListSkeleton, TableListSkeleton } from '@/components/skeletons'
-import { LookupCombobox } from '@/components/LookupCombobox'
+import { Skeleton } from '@/components/ui/skeleton'
+import { FeedListSkeleton } from '@/components/skeletons'
 import { fetchAuditEntries } from '@/features/audit/api'
-import {
-  fetchConveyorLines,
-  setConveyorStatus,
-  simulateSort,
-} from '@/features/conveyors/api'
+import { fetchConveyorLines, setConveyorStatus } from '@/features/conveyors/api'
 import {
   useOperationsConnectionState,
   type HubConnectionState,
 } from '@/features/realtime/operations-hub'
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
-import { fetchPackageLookups, fetchSortingZoneLookups } from '@/features/shipments/api'
-import { isApiProblemError } from '@/lib/api/errors'
+import { getErrorMessage } from '@/lib/api/errors'
+import { formatDateTime } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 import { cn } from '@/lib/utils'
-import { canSortPackage } from '@/lib/workflow'
 
 const statuses = ['Offline', 'Idle', 'Running', 'Faulted'] as const
 
@@ -62,8 +48,48 @@ function hubBadge(state: HubConnectionState) {
     case 'connecting':
       return { label: 'Łączenie…', className: 'bg-muted text-muted-foreground' }
     default:
-      return { label: 'Offline', className: 'bg-muted text-muted-foreground' }
+      return { label: 'Brak połączenia', className: 'bg-muted text-muted-foreground' }
   }
+}
+
+function zoneCountLabel(n: number) {
+  if (n === 1) return '1 strefa'
+  const last = n % 10
+  const teen = n % 100 >= 12 && n % 100 <= 14
+  return last >= 2 && last <= 4 && !teen ? `${n} strefy` : `${n} stref`
+}
+
+function StatTile({
+  label,
+  value,
+  loading,
+  tone,
+}: {
+  label: string
+  value: number
+  loading: boolean
+  tone?: 'ok' | 'bad'
+}) {
+  return (
+    <Card className="gap-1 py-4">
+      <CardContent className="grid gap-1 px-4">
+        <p className="text-muted-foreground text-xs">{label}</p>
+        {loading ? (
+          <Skeleton className="h-8 w-12" />
+        ) : (
+          <p
+            className={cn(
+              'text-3xl font-semibold tabular-nums',
+              tone === 'ok' && value > 0 && 'text-[var(--pf-signal)]',
+              tone === 'bad' && value > 0 && 'text-destructive',
+            )}
+          >
+            {value}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
 }
 
 export function ConveyorsPage() {
@@ -72,21 +98,11 @@ export function ConveyorsPage() {
   const canReadAudit = hasPermission(Permissions.SystemRead)
   const hubState = useOperationsConnectionState()
   const hub = hubBadge(hubState)
-  const [packageId, setPackageId] = useState('')
-  const [zoneId, setZoneId] = useState('')
 
   const linesQuery = useQuery({ queryKey: ['conveyors'], queryFn: fetchConveyorLines })
-  const packagesQuery = useQuery({
-    queryKey: ['lookups', 'packages'],
-    queryFn: fetchPackageLookups,
-  })
-  const zonesQuery = useQuery({
-    queryKey: ['lookups', 'sorting-zones'],
-    queryFn: fetchSortingZoneLookups,
-  })
   const auditQuery = useQuery({
     queryKey: ['audit', 'recent'],
-    queryFn: () => fetchAuditEntries({ page: 1, pageSize: 20 }),
+    queryFn: () => fetchAuditEntries({ page: 1, pageSize: 10 }),
     enabled: canReadAudit,
     meta: { suppressGlobalError: true },
   })
@@ -100,68 +116,24 @@ export function ConveyorsPage() {
       await queryClient.invalidateQueries({ queryKey: ['audit'] })
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? (error.problem.detail ?? error.message) : 'Błąd')
+      toast.error(getErrorMessage(error, 'Operacja nie powiodła się.'))
     },
   })
-
-  const sortMutation = useMutation({
-    mutationFn: () => simulateSort(packageId, zoneId),
-    meta: { suppressGlobalError: true },
-    onSuccess: async (result) => {
-      toast.success(`${result.packageNumber} → ${result.sortingZoneCode}`)
-      setPackageId('')
-      await queryClient.invalidateQueries({ queryKey: ['packages'] })
-      await queryClient.invalidateQueries({ queryKey: ['shipments'] })
-      await queryClient.invalidateQueries({ queryKey: ['lookups', 'packages'] })
-      await queryClient.invalidateQueries({ queryKey: ['audit'] })
-      await queryClient.invalidateQueries({ queryKey: ['reports'] })
-    },
-    onError: (error) => {
-      toast.error(isApiProblemError(error) ? (error.problem.detail ?? error.message) : 'Błąd')
-    },
-  })
-
-  const packageOptions = useMemo(
-    () =>
-      (packagesQuery.data ?? [])
-        .filter((p) => canSortPackage(p.status))
-        .map((p) => ({
-          value: p.id,
-          label: `${p.packageNumber} - ${p.orderNumber}`,
-        })),
-    [packagesQuery.data],
-  )
-  const zoneOptions = useMemo(
-    () =>
-      (zonesQuery.data ?? []).map((z) => ({
-        value: z.id,
-        label: `${z.code} - ${z.name}`,
-      })),
-    [zonesQuery.data],
-  )
 
   const lines = linesQuery.data ?? []
   const runningCount = lines.filter((l) => l.status === 'Running').length
   const faultedCount = lines.filter((l) => l.status === 'Faulted').length
-  const anyRunning = runningCount > 0
+  const loading = linesQuery.isLoading
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid w-full max-w-[1200px] gap-4">
       <PageHeader
         title="Sortownia"
-        description="Symulator - bez integracji PLC."
+        description="Podgląd linii przenośnika i zdarzeń. Sortowanie paczek wykonasz na stanowisku tabletowym."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="gap-2">
-              <Link to="/work/sorting">
-                <LayoutGrid className="size-4" />
-                Tryb tablet
-              </Link>
-            </Button>
-            <Badge variant="outline" className={cn('h-7 px-2.5', hub.className)}>
-              SignalR · {hub.label}
-            </Badge>
-          </div>
+          <Badge variant="outline" className={cn('h-7 px-2.5', hub.className)}>
+            {hub.label}
+          </Badge>
         }
       />
 
@@ -169,11 +141,11 @@ export function ConveyorsPage() {
         <Alert>
           <AlertTitle>
             {hubState === 'reconnecting'
-              ? 'Połączenie odświeżające jest niestabilne'
+              ? 'Połączenie na żywo jest niestabilne'
               : 'Brak połączenia na żywo'}
           </AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-3">
-            Dane REST nadal są źródłem prawdy.
+            Dane są pobierane normalnie, ale mogą się odświeżać z opóźnieniem.
             <Button
               type="button"
               size="sm"
@@ -181,7 +153,6 @@ export function ConveyorsPage() {
               onClick={() => {
                 void queryClient.invalidateQueries({ queryKey: ['conveyors'] })
                 void queryClient.invalidateQueries({ queryKey: ['audit'] })
-                void queryClient.invalidateQueries({ queryKey: ['lookups', 'packages'] })
               }}
             >
               Odśwież teraz
@@ -190,52 +161,84 @@ export function ConveyorsPage() {
         </Alert>
       )}
 
-      <section className="grid gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium">Linie</h2>
-          {linesQuery.isSuccess ? (
-            <p className="text-muted-foreground text-xs tabular-nums">
-              {lines.length} łącznie · {runningCount} w pracy · {faultedCount} awaria
-            </p>
+      <Card className="border-primary/30 bg-primary/5">
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="bg-primary text-primary-foreground grid size-14 shrink-0 place-items-center rounded-2xl">
+              <LayoutGrid className="size-7" />
+            </span>
+            <div className="grid gap-1">
+              <h2 className="text-lg font-semibold">Stanowisko sortowni</h2>
+              <p className="text-muted-foreground max-w-xl text-sm">
+                Pełnoekranowy tryb tabletowy: skan paczki, wybór strefy i sterowanie liniami
+                dużymi przyciskami.
+              </p>
+            </div>
+          </div>
+          <Button asChild size="lg" className="h-14 shrink-0 gap-2 px-6 text-base">
+            <Link to="/work/sorting">
+              Otwórz tryb tabletowy
+              <ArrowRight className="size-5" />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-3 gap-3">
+        <StatTile label="Linie łącznie" value={lines.length} loading={loading} />
+        <StatTile label="W pracy" value={runningCount} loading={loading} tone="ok" />
+        <StatTile label="Awarie" value={faultedCount} loading={loading} tone="bad" />
+      </div>
+
+      <Card>
+        <CardHeader className="border-b [.border-b]:pb-3">
+          <CardTitle>Linie przenośnika</CardTitle>
+          <CardDescription>Zmień status linii z menu przy wybranej pozycji.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 pt-4">
+          {loading ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Skeleton className="h-20 rounded-xl" />
+              <Skeleton className="h-20 rounded-xl" />
+            </div>
           ) : null}
-        </div>
-        <Separator />
-        {linesQuery.isLoading ? <TableListSkeleton columns={4} rows={3} /> : null}
-        {linesQuery.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>Nie udało się pobrać linii</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center gap-2">
-              {linesQuery.error instanceof Error ? linesQuery.error.message : 'Nieznany błąd'}
-              <Button type="button" size="sm" variant="outline" onClick={() => void linesQuery.refetch()}>
-                Ponów
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {linesQuery.isSuccess && lines.length === 0 ? (
-          <p className="text-muted-foreground py-3 text-sm">Brak linii.</p>
-        ) : null}
-        {linesQuery.isSuccess && lines.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nazwa</TableHead>
-                <TableHead>Kod</TableHead>
-                <TableHead>Strefy</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-12" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          {linesQuery.isError ? (
+            <Alert variant="destructive">
+              <AlertTitle>Nie udało się pobrać linii</AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                {getErrorMessage(linesQuery.error)}
+                <Button type="button" size="sm" variant="outline" onClick={() => void linesQuery.refetch()}>
+                  Ponów
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {linesQuery.isSuccess && lines.length === 0 ? (
+            <OperationalEmptyState
+              variant="embedded"
+              icon={<Workflow />}
+              title="Brak linii"
+              description="Nie skonfigurowano jeszcze żadnej linii przenośnika."
+            />
+          ) : null}
+          {linesQuery.isSuccess && lines.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2">
               {lines.map((line) => (
-                <TableRow key={line.id}>
-                  <TableCell className="font-medium">{line.name}</TableCell>
-                  <TableCell className="tabular-nums">{line.code}</TableCell>
-                  <TableCell className="tabular-nums">{line.zoneCount}</TableCell>
-                  <TableCell>
+                <div
+                  key={line.id}
+                  className={cn(
+                    'border-border flex items-center justify-between gap-3 rounded-xl border p-4',
+                    line.status === 'Faulted' && 'border-destructive/40 bg-destructive/5',
+                  )}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{line.name}</p>
+                    <p className="text-muted-foreground text-xs tabular-nums">
+                      {line.code} · {zoneCountLabel(line.zoneCount)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
                     <StatusBadge status={line.status} />
-                  </TableCell>
-                  <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -243,7 +246,7 @@ export function ConveyorsPage() {
                           variant="ghost"
                           size="icon-sm"
                           disabled={statusMutation.isPending}
-                          aria-label={`Status ${line.name}`}
+                          aria-label={`Zmień status: ${line.name}`}
                         >
                           <MoreHorizontal className="size-4" />
                         </Button>
@@ -260,111 +263,71 @@ export function ConveyorsPage() {
                         ))}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </TableCell>
-                </TableRow>
+                  </div>
+                </div>
               ))}
-            </TableBody>
-          </Table>
-        ) : null}
-      </section>
-
-      <section className="grid max-w-lg gap-3">
-        <h2 className="text-sm font-medium">Przypisz do strefy (symulacja)</h2>
-        <Separator />
-        {!anyRunning && linesQuery.isSuccess ? (
-          <Alert>
-            <AlertTitle>Brak linii w pracy</AlertTitle>
-            <AlertDescription>
-              Ustaw status „Praca” na linii, zanim przypiszesz paczkę.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {packagesQuery.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>Nie udało się pobrać paczek</AlertTitle>
-          </Alert>
-        ) : null}
-        {zonesQuery.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>Nie udało się pobrać stref</AlertTitle>
-          </Alert>
-        ) : null}
-        <div className="grid gap-2">
-          <Label htmlFor="conveyor-package">Paczka</Label>
-          <LookupCombobox
-            id="conveyor-package"
-            value={packageId}
-            onChange={setPackageId}
-            options={packageOptions}
-            placeholder="Wybierz paczkę…"
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="conveyor-zone">Strefa</Label>
-          <LookupCombobox
-            id="conveyor-zone"
-            value={zoneId}
-            onChange={setZoneId}
-            options={zoneOptions}
-            placeholder="Wybierz strefę…"
-          />
-        </div>
-        <Button
-          type="button"
-          disabled={!packageId || !zoneId || sortMutation.isPending || !anyRunning}
-          onClick={() => sortMutation.mutate()}
-        >
-          {sortMutation.isPending ? 'Przypisywanie…' : 'Przypisz do strefy'}
-        </Button>
-      </section>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       {canReadAudit ? (
-      <section className="grid gap-2">
-        <h2 className="text-sm font-medium">Ostatnie zdarzenia</h2>
-        <Separator />
-        {auditQuery.isLoading ? <FeedListSkeleton rows={4} /> : null}
-        {auditQuery.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>Nie udało się pobrać audytu</AlertTitle>
-          </Alert>
-        ) : null}
-        {auditQuery.isSuccess && (auditQuery.data?.items.length ?? 0) === 0 ? (
-          <p className="text-muted-foreground text-sm">Brak wpisów.</p>
-        ) : null}
-        {auditQuery.isSuccess ? (
-          <ul className="divide-border divide-y text-sm">
-            {(auditQuery.data?.items ?? []).map((entry) => (
-              <li key={entry.id} className="py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">
-                    {entry.entityType === 'ExceptionCase' ? 'Incydent' : entry.entityType}
-                    {' · '}
-                    {statusLabel(entry.action)}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {new Date(entry.occurredAtUtc).toLocaleString('pl-PL')}
-                  </span>
-                </div>
-                <p className="text-muted-foreground">{entry.summary}</p>
-                {entry.entityType === 'Package' && entry.entityId ? (
-                  <p className="mt-1 text-xs">
-                    <EntityLink kind="packages" id={entry.entityId}>
-                      Paczka
-                    </EntityLink>
-                  </p>
-                ) : null}
-                {entry.entityType === 'Order' && entry.entityId ? (
-                  <p className="mt-1 text-xs">
-                    <EntityLink kind="orders" id={entry.entityId}>
-                      Zamówienie
-                    </EntityLink>
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
+        <Card>
+          <CardHeader className="border-b [.border-b]:pb-3">
+            <CardTitle>Ostatnie zdarzenia</CardTitle>
+            <CardDescription>Dziennik operacji na liniach i paczkach.</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {auditQuery.isLoading ? <FeedListSkeleton rows={4} /> : null}
+            {auditQuery.isError ? (
+              <Alert variant="destructive">
+                <AlertTitle>Nie udało się pobrać dziennika zdarzeń</AlertTitle>
+                <AlertDescription>{getErrorMessage(auditQuery.error)}</AlertDescription>
+              </Alert>
+            ) : null}
+            {auditQuery.isSuccess && (auditQuery.data?.items.length ?? 0) === 0 ? (
+              <OperationalEmptyState
+                variant="embedded"
+                icon={<History />}
+                title="Brak zdarzeń"
+                description="Wpisy pojawią się po pierwszych operacjach na liniach."
+              />
+            ) : null}
+            {auditQuery.isSuccess && (auditQuery.data?.items.length ?? 0) > 0 ? (
+              <ul className="divide-border divide-y text-sm">
+                {(auditQuery.data?.items ?? []).map((entry) => (
+                  <li key={entry.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium">
+                        {entry.entityType === 'ExceptionCase' ? 'Incydent' : entry.entityType}
+                        {' · '}
+                        {statusLabel(entry.action)}
+                      </span>
+                      <span className="text-muted-foreground text-xs tabular-nums">
+                        {formatDateTime(entry.occurredAtUtc)}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground">{entry.summary}</p>
+                    {entry.entityType === 'Package' && entry.entityId ? (
+                      <p className="mt-1 text-xs">
+                        <EntityLink kind="packages" id={entry.entityId}>
+                          Paczka
+                        </EntityLink>
+                      </p>
+                    ) : null}
+                    {entry.entityType === 'Order' && entry.entityId ? (
+                      <p className="mt-1 text-xs">
+                        <EntityLink kind="orders" id={entry.entityId}>
+                          Zamówienie
+                        </EntityLink>
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
     </div>
   )

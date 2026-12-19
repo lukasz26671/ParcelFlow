@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ScanLine, Workflow } from 'lucide-react'
+import { ScanLine, Workflow, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { WorkstationShell } from '@/components/layout/WorkstationShell'
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
@@ -21,12 +21,19 @@ import {
 import { useSession } from '@/features/session/SessionProvider'
 import { Permissions } from '@/features/session/types'
 import { fetchPackageLookups, fetchSortingZoneLookups } from '@/features/shipments/api'
-import { isApiProblemError } from '@/lib/api/errors'
+import { getErrorMessage } from '@/lib/api/errors'
 import { statusLabel } from '@/lib/status'
 import { canSortPackage, sortPackageBlockedReason } from '@/lib/workflow'
 import { cn } from '@/lib/utils'
 
 type RecentSort = AssignSortResult & { at: string }
+
+function zoneCountLabel(n: number) {
+  if (n === 1) return '1 strefa'
+  const last = n % 10
+  const teen = n % 100 >= 12 && n % 100 <= 14
+  return last >= 2 && last <= 4 && !teen ? `${n} strefy` : `${n} stref`
+}
 
 export function SortingWorkstationPage() {
   return (
@@ -66,6 +73,7 @@ function SortingWorkstationBody() {
   const zones = useMemo(() => zonesQuery.data ?? [], [zonesQuery.data])
   // Domyślnie pierwsza strefa, dopóki użytkownik nie wybierze innej.
   const selectedZoneId = pickedZoneId ?? zones[0]?.id ?? null
+  const selectedZone = zones.find((z) => z.id === selectedZoneId) ?? null
   const selectedPackage = packages.find((p) => p.id === selectedPackageId) ?? null
 
   useEffect(() => {
@@ -80,7 +88,7 @@ function SortingWorkstationBody() {
       await queryClient.invalidateQueries({ queryKey: ['conveyors'] })
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? (error.problem.detail ?? error.message) : 'Błąd')
+      toast.error(getErrorMessage(error, 'Operacja nie powiodła się.'))
     },
   })
 
@@ -98,7 +106,7 @@ function SortingWorkstationBody() {
       scanRef.current?.focus()
     },
     onError: (error) => {
-      toast.error(isApiProblemError(error) ? (error.problem.detail ?? error.message) : 'Błąd')
+      toast.error(getErrorMessage(error, 'Operacja nie powiodła się.'))
       scanRef.current?.focus()
     },
   })
@@ -134,57 +142,98 @@ function SortingWorkstationBody() {
 
   const queue = useMemo(() => packages.slice(0, 40), [packages])
 
+  const runningCount = lines.filter((l) => l.status === 'Running').length
+
   return (
-    <div className="grid flex-1 gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="h-8 px-2.5 text-xs">
-          Symulacja sortowni - nie linia fizyczna
-        </Badge>
-        {!canAssign ? (
-          <Badge variant="secondary" className="h-8 px-2.5 text-xs">
-            Tylko podgląd (brak Sortation.Assign)
+    <div className="grid flex-1 content-start gap-4">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid gap-2">
+          <Label htmlFor="sorting-scan" className="text-sm font-medium">
+            Skan numeru paczki lub zamówienia
+          </Label>
+          <InputGroup className="h-14">
+            <InputGroupAddon>
+              <ScanLine className="size-5" />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="sorting-scan"
+              ref={scanRef}
+              value={scanValue}
+              onChange={(e) => setScanValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  applyScan(scanValue)
+                }
+              }}
+              placeholder="Zeskanuj kod lub wpisz numer i zatwierdź Enterem…"
+              className="h-14 text-lg"
+              autoComplete="off"
+            />
+          </InputGroup>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 lg:pb-2">
+          <Badge
+            variant={anyRunning ? 'secondary' : 'outline'}
+            className={cn('h-8 px-3 text-xs', anyRunning && 'text-[var(--pf-signal)]')}
+          >
+            {linesQuery.isLoading ? 'Linie…' : `Linie w pracy: ${runningCount}/${lines.length}`}
           </Badge>
-        ) : null}
+          <Badge variant="outline" className="h-8 px-3 text-xs">
+            Tryb symulacji
+          </Badge>
+          {!canAssign ? (
+            <Badge variant="secondary" className="h-8 px-3 text-xs">
+              Tylko podgląd - brak uprawnień do przypisywania
+            </Badge>
+          ) : null}
+        </div>
       </div>
 
-      <div className="grid gap-2">
-        <Label htmlFor="sorting-scan">Skan numeru paczki</Label>
-        <InputGroup className="h-12">
-          <InputGroupAddon>
-            <ScanLine />
-          </InputGroupAddon>
-          <InputGroupInput
-            id="sorting-scan"
-            ref={scanRef}
-            value={scanValue}
-            onChange={(e) => setScanValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                applyScan(scanValue)
-              }
-            }}
-            placeholder="Numer paczki / zamówienia…"
-            className="h-12 text-base"
-            autoComplete="off"
-          />
-        </InputGroup>
-      </div>
+      {!linesQuery.isLoading && !anyRunning ? (
+        <Alert>
+          <AlertTitle>Brak linii w pracy</AlertTitle>
+          <AlertDescription>
+            Uruchom linię (status „Praca”) w panelu linii poniżej, aby przypisywać paczki do stref.
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(14rem,0.9fr)_minmax(0,1.2fr)_minmax(14rem,0.9fr)]">
-        <Card className="gap-0 py-0">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
+        <Card className="gap-0 py-0 lg:sticky lg:top-20">
           <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
-            <CardTitle>Kolejka paczek</CardTitle>
-            <CardDescription>Wybierz lub zeskanuj</CardDescription>
+            <CardTitle className="flex items-center justify-between gap-2">
+              Kolejka paczek
+              {!packagesQuery.isLoading && !packagesQuery.isError ? (
+                <Badge variant="secondary" className="tabular-nums">
+                  {queue.length}
+                </Badge>
+              ) : null}
+            </CardTitle>
+            <CardDescription>Wybierz paczkę lub zeskanuj jej numer</CardDescription>
           </CardHeader>
-          <CardContent className="max-h-[28rem] overflow-y-auto px-0 pt-0">
+          <CardContent className="max-h-[32rem] overflow-y-auto px-0 pt-0 lg:max-h-[calc(100svh-17rem)]">
             {packagesQuery.isLoading ? <BlockCardsSkeleton count={3} /> : null}
-            {!packagesQuery.isLoading && queue.length === 0 ? (
+            {packagesQuery.isError ? (
+              <div className="p-4">
+                <Alert variant="destructive">
+                  <AlertTitle>Nie udało się pobrać kolejki</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    {getErrorMessage(packagesQuery.error)}
+                    <Button type="button" size="sm" variant="outline" onClick={() => void packagesQuery.refetch()}>
+                      Ponów
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              </div>
+            ) : null}
+            {!packagesQuery.isLoading && !packagesQuery.isError && queue.length === 0 ? (
               <div className="p-4">
                 <OperationalEmptyState
+                  variant="embedded"
                   icon={<Workflow />}
-                  title="Brak paczek"
-                  description="Spakuj zamówienie, zanim przypiszesz strefę."
+                  title="Brak paczek do sortowania"
+                  description="Paczki pojawią się tutaj po spakowaniu zamówienia."
                 />
               </div>
             ) : null}
@@ -193,19 +242,24 @@ function SortingWorkstationBody() {
                 <li key={pkg.id}>
                   <button
                     type="button"
+                    aria-pressed={selectedPackageId === pkg.id}
                     className={cn(
-                      'hover:bg-muted/50 min-h-14 w-full px-4 py-3.5 text-left transition-colors',
-                      selectedPackageId === pkg.id && 'bg-accent/50',
+                      'hover:bg-muted/50 flex min-h-16 w-full items-center justify-between gap-3 border-l-4 border-transparent px-4 py-3 text-left transition-colors',
+                      selectedPackageId === pkg.id && 'bg-accent/50 border-primary',
                     )}
                     onClick={() => setSelectedPackageId(pkg.id)}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium tabular-nums">{pkg.packageNumber}</span>
-                      {pkg.hasActiveShipment ? (
-                        <span className="text-muted-foreground text-[11px]">Wysyłka</span>
-                      ) : null}
-                    </div>
-                    <p className="text-muted-foreground truncate text-xs">{pkg.orderNumber}</p>
+                    <span className="min-w-0">
+                      <span className="block font-medium tabular-nums">{pkg.packageNumber}</span>
+                      <span className="text-muted-foreground block truncate text-xs">
+                        Zamówienie {pkg.orderNumber}
+                      </span>
+                    </span>
+                    {pkg.hasActiveShipment ? (
+                      <Badge variant="secondary" className="shrink-0 text-[11px]">
+                        Wysyłka w toku
+                      </Badge>
+                    ) : null}
                   </button>
                 </li>
               ))}
@@ -213,42 +267,78 @@ function SortingWorkstationBody() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4">
+        <div className="grid min-w-0 content-start gap-4">
           <Card>
             <CardHeader className="border-b [.border-b]:pb-3">
-              <CardTitle>Strefa docelowa</CardTitle>
-              <CardDescription>
-                {selectedPackage
-                  ? `Paczka ${selectedPackage.packageNumber}`
-                  : 'Wybierz paczkę z kolejki lub skanu'}
-              </CardDescription>
+              <CardTitle>Przypisz do strefy</CardTitle>
+              <CardDescription>Wybierz strefę docelową dla paczki i zatwierdź.</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3 pt-4">
-              {!anyRunning ? (
-                <Alert>
-                  <AlertTitle>Brak linii w pracy</AlertTitle>
-                  <AlertDescription>
-                    Uruchom linię (status „Praca”) w panelu symulatora po prawej.
-                  </AlertDescription>
+            <CardContent className="grid gap-4 pt-4">
+              <div className="bg-muted/40 flex min-h-20 items-center justify-between gap-3 rounded-xl px-4 py-3">
+                {selectedPackage ? (
+                  <>
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Wybrana paczka</p>
+                      <p className="truncate text-2xl font-semibold tabular-nums">
+                        {selectedPackage.packageNumber}
+                      </p>
+                      <p className="text-muted-foreground truncate text-xs">
+                        Zamówienie {selectedPackage.orderNumber}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                      aria-label="Odznacz paczkę"
+                      onClick={() => setSelectedPackageId(null)}
+                    >
+                      <X className="size-5" />
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    Wybierz paczkę z kolejki lub zeskanuj jej numer.
+                  </p>
+                )}
+              </div>
+              {zonesQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}
+              {zonesQuery.isError ? (
+                <Alert variant="destructive">
+                  <AlertTitle>Nie udało się pobrać stref</AlertTitle>
+                  <AlertDescription>{getErrorMessage(zonesQuery.error)}</AlertDescription>
                 </Alert>
               ) : null}
-              <div className="grid gap-2 sm:grid-cols-2">
+              {!zonesQuery.isLoading && !zonesQuery.isError && zones.length === 0 ? (
+                <OperationalEmptyState
+                  variant="embedded"
+                  icon={<Workflow />}
+                  title="Brak stref sortowania"
+                  description="Skonfiguruj strefy w module sortowni."
+                />
+              ) : null}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {zones.map((zone) => (
                   <Button
                     key={zone.id}
                     type="button"
                     variant={selectedZoneId === zone.id ? 'default' : 'outline'}
-                    className="h-14 flex-col gap-0.5 text-base"
+                    aria-pressed={selectedZoneId === zone.id}
+                    className="h-20 flex-col gap-1 rounded-xl text-xl"
                     onClick={() => setSelectedZoneId(zone.id)}
                   >
                     <span className="font-semibold tabular-nums">{zone.code}</span>
-                    <span className="text-xs font-normal opacity-80">{zone.name}</span>
+                    <span className="max-w-full truncate text-xs font-normal opacity-80">
+                      {zone.name}
+                    </span>
                   </Button>
                 ))}
               </div>
               <Button
                 type="button"
-                className="h-12 text-base"
+                size="lg"
+                className="h-14 text-base"
                 disabled={
                   !canAssign ||
                   !selectedPackageId ||
@@ -258,75 +348,109 @@ function SortingWorkstationBody() {
                 }
                 onClick={() => sortMutation.mutate()}
               >
-                {sortMutation.isPending ? 'Przypisywanie…' : 'Przypisz do strefy'}
+                {sortMutation.isPending
+                  ? 'Przypisywanie…'
+                  : selectedPackage && selectedZone
+                    ? `Przypisz ${selectedPackage.packageNumber} → ${selectedZone.code}`
+                    : 'Przypisz do strefy'}
               </Button>
             </CardContent>
           </Card>
 
-          <Card className="gap-0 py-0">
-            <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
-              <CardTitle>Ostatnio obsłużone</CardTitle>
-            </CardHeader>
-            <CardContent className="px-0 pt-0">
-              {recent.length === 0 ? (
-                <p className="text-muted-foreground px-4 py-3 text-sm">
-                  Po przypisaniu pojawią się tu potwierdzenia z tej sesji.
-                </p>
-              ) : (
-                <ul className="divide-border divide-y">
-                  {recent.map((item, index) => (
-                    <li key={`${item.packageId}-${index}`} className="px-4 py-3 text-sm">
-                      <p className="font-medium tabular-nums">
-                        {item.packageNumber} → {item.sortingZoneCode}
-                      </p>
-                      <p className="text-muted-foreground text-xs">
-                        {new Date(item.at).toLocaleTimeString('pl-PL')}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader className="border-b [.border-b]:pb-3">
-            <CardTitle>Linie (symulator)</CardTitle>
-            <CardDescription>Status linii na hali - nie PLC.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 pt-4">
-            {linesQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}
-            {lines.map((line) => (
-              <div key={line.id} className="border-border grid gap-2 rounded-xl border p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium">{line.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {line.code} · {line.zoneCount} stref
-                    </p>
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            <Card>
+              <CardHeader className="border-b [.border-b]:pb-3">
+                <CardTitle>Linie przenośnika</CardTitle>
+                <CardDescription>Zmień stan linii przyciskami poniżej.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-3 pt-4">
+                {linesQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}
+                {linesQuery.isError ? (
+                  <Alert variant="destructive">
+                    <AlertTitle>Nie udało się pobrać linii</AlertTitle>
+                    <AlertDescription className="flex flex-wrap items-center gap-2">
+                      {getErrorMessage(linesQuery.error)}
+                      <Button type="button" size="sm" variant="outline" onClick={() => void linesQuery.refetch()}>
+                        Ponów
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                {!linesQuery.isLoading && !linesQuery.isError && lines.length === 0 ? (
+                  <OperationalEmptyState
+                    variant="embedded"
+                    icon={<Workflow />}
+                    title="Brak linii"
+                    description="Nie skonfigurowano jeszcze żadnej linii przenośnika."
+                  />
+                ) : null}
+                {lines.map((line) => (
+                  <div key={line.id} className="border-border grid gap-3 rounded-xl border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{line.name}</p>
+                        <p className="text-muted-foreground text-xs">
+                          {line.code} · {zoneCountLabel(line.zoneCount)}
+                        </p>
+                      </div>
+                      <StatusBadge status={line.status} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
+                      {(['Running', 'Idle', 'Faulted', 'Offline'] as const).map((status) => (
+                        <Button
+                          key={status}
+                          type="button"
+                          size="sm"
+                          className="min-h-11"
+                          variant={line.status === status ? 'default' : 'outline'}
+                          disabled={!canAssign || statusMutation.isPending}
+                          onClick={() => statusMutation.mutate({ id: line.id, status })}
+                        >
+                          {statusLabel(status)}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
-                  <StatusBadge status={line.status} />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(['Running', 'Idle', 'Faulted', 'Offline'] as const).map((status) => (
-                    <Button
-                      key={status}
-                      type="button"
-                      size="sm"
-                      className="min-h-10"
-                      variant={line.status === status ? 'default' : 'outline'}
-                      disabled={!canAssign || statusMutation.isPending}
-                      onClick={() => statusMutation.mutate({ id: line.id, status })}
-                    >
-                      {statusLabel(status)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card className="gap-0 py-0">
+              <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
+                <CardTitle>Ostatnio obsłużone</CardTitle>
+                <CardDescription>Potwierdzenia z tej sesji</CardDescription>
+              </CardHeader>
+              <CardContent className="px-0 pt-0">
+                {recent.length === 0 ? (
+                  <div className="p-4">
+                    <OperationalEmptyState
+                      variant="embedded"
+                      icon={<Workflow />}
+                      title="Nic jeszcze nie przypisano"
+                      description="Po przypisaniu paczki do strefy pojawi się tutaj potwierdzenie."
+                    />
+                  </div>
+                ) : (
+                  <ul className="divide-border divide-y">
+                    {recent.map((item, index) => (
+                      <li
+                        key={`${item.packageId}-${index}`}
+                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                      >
+                        <p className="font-medium tabular-nums">
+                          {item.packageNumber} → {item.sortingZoneCode}
+                        </p>
+                        <p className="text-muted-foreground text-xs tabular-nums">
+                          {new Date(item.at).toLocaleTimeString('pl-PL')}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </div>
   )
