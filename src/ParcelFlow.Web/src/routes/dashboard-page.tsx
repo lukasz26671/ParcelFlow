@@ -190,7 +190,7 @@ export function DashboardPage() {
         </Alert>
       ) : null}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <ReportKpiCard
           label="Zamówienia"
           loading={summaryQuery.isLoading}
@@ -236,7 +236,7 @@ export function DashboardPage() {
       </section>
 
       {visibleActions.length > 0 ? (
-        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
           {visibleActions.map((action) => (
             <Button key={action.to} asChild variant="outline" className="h-auto justify-start gap-3 py-3">
               <Link to={action.to}>
@@ -249,8 +249,8 @@ export function DashboardPage() {
       ) : null}
 
       {canReports ? (
-        <section className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(16rem,0.8fr)]">
-          <Card>
+        <section className="grid items-stretch gap-4 xl:grid-cols-6">
+          <Card className="h-full xl:col-span-4">
             <CardHeader className="border-b">
               <CardTitle>Przepływ realizacji</CardTitle>
               <CardAction>
@@ -324,7 +324,7 @@ export function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="h-full xl:col-span-2">
             <CardHeader className="border-b">
               <CardTitle>Struktura zamówień</CardTitle>
             </CardHeader>
@@ -382,8 +382,8 @@ export function DashboardPage() {
       ) : null}
 
       {canReports ? (
-        <section className="grid gap-4 lg:grid-cols-3">
-          <Card size="sm">
+        <section className="grid items-stretch gap-4 lg:grid-cols-3 xl:grid-cols-6">
+          <Card size="sm" className="h-full xl:col-span-2">
             <CardHeader className="border-b">
               <CardTitle>Stanowiska pakowania</CardTitle>
               <CardAction>
@@ -427,7 +427,7 @@ export function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card size="sm">
+          <Card size="sm" className="h-full xl:col-span-2">
             <CardHeader className="border-b">
               <CardTitle>Linie przenośnika</CardTitle>
               <CardAction>
@@ -477,7 +477,7 @@ export function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card size="sm">
+          <Card size="sm" className="h-full xl:col-span-2">
             <CardHeader className="border-b">
               <CardTitle>SLA incydentów</CardTitle>
               <CardAction>
@@ -540,8 +540,8 @@ export function DashboardPage() {
         </section>
       ) : null}
 
-      <section className="grid min-h-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(14rem,0.7fr)]">
-        <Card>
+      <section className="grid min-h-0 items-stretch gap-4 xl:grid-cols-6">
+        <Card className="h-full xl:col-span-4">
           <CardHeader className="border-b">
             <CardTitle>Ostatnie zamówienia</CardTitle>
             <CardAction>
@@ -598,7 +598,7 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="h-full xl:col-span-2">
           <CardHeader className="border-b">
             <CardTitle>Ostatni klienci</CardTitle>
             <CardAction>
