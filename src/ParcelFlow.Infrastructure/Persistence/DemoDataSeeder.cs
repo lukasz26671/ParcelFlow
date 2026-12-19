@@ -98,7 +98,7 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
         var product = Product.Create(
             "RTR-AX1800",
             "Router Wi-Fi 6 AX1800",
-            CategoryId,
+            [CategoryId, CategoryAccessoriesId],
             249.99m,
             0.850m,
             id: ProductId);

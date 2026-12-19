@@ -134,7 +134,7 @@ export function PackageLabelActions({
       ) : null}
 
       <Dialog open={!!previewUrl} onOpenChange={(open) => !open && closePreview()}>
-        <DialogContent className="flex max-h-[90vh] max-w-3xl flex-col gap-3">
+        <DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] flex-col gap-3 sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>Podgląd etykiety {packageNumber}</DialogTitle>
             <DialogDescription>

@@ -6,6 +6,7 @@ import type {
   ProductCategoryLookup,
   ProductDetail,
   ProductListItem,
+  UpdateProductPayload,
 } from './types'
 
 export { fetchProductCategoryLookups } from '@/features/lookups/api'
@@ -19,6 +20,13 @@ export function fetchProducts(query: ListQuery = {}) {
 export function createProduct(payload: CreateProductPayload) {
   return apiFetch<ProductDetail>('/api/products', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateProduct(productId: string, payload: UpdateProductPayload) {
+  return apiFetch<ProductDetail>(`/api/products/${productId}`, {
+    method: 'PUT',
     body: JSON.stringify(payload),
   })
 }

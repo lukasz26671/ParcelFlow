@@ -13,7 +13,7 @@ public sealed class ProductCategory : AuditableEntity
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
 
-    public ICollection<Product> Products { get; private set; } = new List<Product>();
+    public ICollection<ProductCategoryLink> ProductLinks { get; private set; } = new List<ProductCategoryLink>();
 
     public static ProductCategory Create(
         string code,

@@ -10,7 +10,7 @@ import { CreateProductCategoryDialog } from '@/components/CreateProductCategoryD
 import { EntityDataTable, PaginationBar } from '@/components/data-table/EntityDataTable'
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
 import { ListToolbar } from '@/components/ListToolbar'
-import { LookupCombobox } from '@/components/LookupCombobox'
+import { MultiSelectCombobox } from '@/components/MultiSelectCombobox'
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -57,7 +57,10 @@ const createProductSchema = z.object({
     .max(64)
     .regex(/^[A-Za-z0-9-]+$/, 'Dozwolone litery, cyfry i myślniki.'),
   name: z.string().trim().min(1, 'Nazwa jest wymagana.').max(200),
-  productCategoryId: z.guid({ error: 'Wybierz kategorię.' }),
+  productCategoryIds: z
+    .array(z.guid())
+    .min(1, 'Wybierz co najmniej jedną kategorię.')
+    .max(8, 'Produkt może mieć co najwyżej 8 kategorii.'),
   unitPrice: z
     .number({ error: 'Cena musi być liczbą.' })
     .min(0, 'Cena nie może być ujemna.')
@@ -70,6 +73,24 @@ const createProductSchema = z.object({
 })
 
 type CreateProductFormValues = z.infer<typeof createProductSchema>
+
+function CategoryBadges({ categories }: { categories: ProductListItem['categories'] }) {
+  if (categories.length === 0) {
+    return <span className="text-muted-foreground">-</span>
+  }
+  const visible = categories.slice(0, 3)
+  const extra = categories.length - visible.length
+  return (
+    <div className="flex flex-wrap gap-1">
+      {visible.map((category) => (
+        <Badge key={category.id} variant="secondary">
+          {category.name}
+        </Badge>
+      ))}
+      {extra > 0 ? <Badge variant="outline">+{extra}</Badge> : null}
+    </div>
+  )
+}
 
 const activityChips = [
   { id: 'all', label: 'Wszystkie' },
@@ -122,7 +143,7 @@ export function ProductsPage() {
     defaultValues: {
       sku: '',
       name: '',
-      productCategoryId: '',
+      productCategoryIds: [],
       unitPrice: 0,
       weightKg: 0.5,
       isActive: true,
@@ -150,7 +171,7 @@ export function ProductsPage() {
       form.reset({
         sku: '',
         name: '',
-        productCategoryId: categoriesQuery.data?.[0]?.id ?? '',
+        productCategoryIds: [],
         unitPrice: 0,
         weightKg: 0.5,
         isActive: true,
@@ -185,7 +206,7 @@ export function ProductsPage() {
       updateProduct(editingProductId!, {
         sku: values.sku.trim(),
         name: values.name.trim(),
-        productCategoryId: values.productCategoryId,
+        productCategoryIds: values.productCategoryIds,
         unitPrice: values.unitPrice,
         weightKg: values.weightKg,
         isActive: values.isActive,
@@ -234,11 +255,10 @@ export function ProductsPage() {
         header: 'SKU',
         cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
       }),
-      helper.accessor('categoryName', {
-        header: 'Kategoria',
-        cell: (info) => (
-          <span className="text-muted-foreground">{info.getValue()}</span>
-        ),
+      helper.accessor((row) => row.categories.map((c) => c.name).join(', '), {
+        id: 'categoryName',
+        header: 'Kategorie',
+        cell: ({ row }) => <CategoryBadges categories={row.original.categories} />,
       }),
       helper.accessor('unitPrice', {
         header: 'Cena',
@@ -308,7 +328,7 @@ export function ProductsPage() {
     form.reset({
       sku: '',
       name: '',
-      productCategoryId: categoriesQuery.data?.[0]?.id ?? '',
+      productCategoryIds: [],
       unitPrice: 0,
       weightKg: 0.5,
       isActive: true,
@@ -322,7 +342,7 @@ export function ProductsPage() {
     form.reset({
       sku: product.sku,
       name: product.name,
-      productCategoryId: product.productCategoryId,
+      productCategoryIds: product.categories.map((c) => c.id),
       unitPrice: product.unitPrice,
       weightKg: product.weightKg,
       isActive: product.isActive,
@@ -337,7 +357,7 @@ export function ProductsPage() {
     <div className="grid gap-5">
       <PageHeader
         title="Produkty"
-        description="Katalog SKU - cena, waga i kategoria do zamówień."
+        description="Katalog SKU - cena, waga i kategorie do zamówień."
         actions={
           <Button type="button" size="sm" onClick={openCreate}>
             <Plus className="size-4" />
@@ -445,8 +465,8 @@ export function ProductsPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-muted-foreground text-xs">Kategoria</p>
-                    <p>{selected.categoryName}</p>
+                    <p className="text-muted-foreground text-xs">Kategorie</p>
+                    <CategoryBadges categories={selected.categories} />
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">Waga</p>
@@ -522,7 +542,7 @@ export function ProductsPage() {
               </div>
               <div className="grid gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Label>Kategoria</Label>
+                  <Label htmlFor="productCategoryIds">Kategorie</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -536,21 +556,23 @@ export function ProductsPage() {
                 </div>
                 <Controller
                   control={form.control}
-                  name="productCategoryId"
+                  name="productCategoryIds"
                   render={({ field }) => (
-                    <LookupCombobox
+                    <MultiSelectCombobox
+                      id="productCategoryIds"
                       value={field.value}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
                       options={categoryOptions}
-                      placeholder="Wybierz kategorię…"
-                      invalid={!!form.formState.errors.productCategoryId}
+                      placeholder="Wybierz kategorie…"
+                      maxSelected={8}
+                      invalid={!!form.formState.errors.productCategoryIds}
                     />
                   )}
                 />
-                {form.formState.errors.productCategoryId ? (
+                {form.formState.errors.productCategoryIds ? (
                   <p className="text-destructive text-xs">
-                    {form.formState.errors.productCategoryId.message}
+                    {form.formState.errors.productCategoryIds.message}
                   </p>
                 ) : null}
               </div>
@@ -601,10 +623,13 @@ export function ProductsPage() {
         open={categoryDialogOpen}
         onOpenChange={setCategoryDialogOpen}
         onCreated={(category) => {
-          form.setValue('productCategoryId', category.id, {
-            shouldValidate: true,
-            shouldDirty: true,
-          })
+          const current = form.getValues('productCategoryIds')
+          if (!current.includes(category.id) && current.length < 8) {
+            form.setValue('productCategoryIds', [...current, category.id], {
+              shouldValidate: true,
+              shouldDirty: true,
+            })
+          }
         }}
       />
     </div>

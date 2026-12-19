@@ -5,8 +5,7 @@ public sealed record ProductDetailDto(
     ProductId Id,
     string Sku,
     string Name,
-    ProductCategoryId ProductCategoryId,
-    string CategoryName,
+    IReadOnlyList<ProductCategoryDto> Categories,
     decimal UnitPrice,
     decimal WeightKg,
     bool IsActive);

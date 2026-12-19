@@ -36,7 +36,7 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
         {
             sku,
             name = "Phase 10 Switch",
-            productCategoryId = DemoDataSeeder.CategoryId,
+            productCategoryIds = new[] { DemoDataSeeder.CategoryId },
             unitPrice = 199.50m,
             weightKg = 0.75m,
             isActive = true,
@@ -59,7 +59,7 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
         {
             sku = "RTR-AX1800",
             name = "Dup",
-            productCategoryId = DemoDataSeeder.CategoryId,
+            productCategoryIds = new[] { DemoDataSeeder.CategoryId },
             unitPrice = 10m,
             weightKg = 0.1m,
             isActive = true,

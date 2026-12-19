@@ -16,10 +16,6 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.UnitPrice).HasPrecision(18, 2);
         builder.Property(x => x.WeightKg).HasPrecision(10, 3);
         builder.HasIndex(x => x.Sku).IsUnique();
-        builder.HasOne(x => x.ProductCategory)
-            .WithMany(x => x.Products)
-            .HasForeignKey(x => x.ProductCategoryId)
-            .OnDelete(DeleteBehavior.Restrict);
         AuditableEntityConfiguration.ConfigureAuditProperties(builder);
     }
 }

@@ -4,13 +4,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 
 export type CreateShipmentSheetValues = {
@@ -47,19 +47,16 @@ export function CreateShipmentSheet({
   onSubmit,
 }: CreateShipmentSheetProps) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>Nowa wysyłka</SheetTitle>
-          <SheetDescription>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] gap-4 overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Nowa wysyłka</DialogTitle>
+          <DialogDescription>
             Numer tracking nadamy automatycznie. Wybierz paczkę i przewoźnika.
-          </SheetDescription>
-        </SheetHeader>
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={form.handleSubmit(onSubmit)}
-        >
-          <div className="grid flex-1 gap-4 overflow-y-auto px-4 pb-2">
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="grid gap-4">
             {bannerError ? (
               <Alert variant="destructive">
                 <AlertTitle>{bannerError.title}</AlertTitle>
@@ -144,13 +141,16 @@ export function CreateShipmentSheet({
               <Textarea id="eventNotes" rows={3} {...form.register('eventNotes')} />
             </div>
           </div>
-          <SheetFooter className="border-border border-t">
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Anuluj
+            </Button>
             <Button type="submit" disabled={isPending || !packageOptions.length}>
               {isPending ? 'Zapisywanie…' : 'Zapisz wysyłkę'}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

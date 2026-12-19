@@ -11,7 +11,7 @@ namespace ParcelFlow.Application.Features.Products;
 public sealed record CreateProductCommand(
     string Sku,
     string Name,
-    ProductCategoryId ProductCategoryId,
+    IReadOnlyList<ProductCategoryId> ProductCategoryIds,
     decimal UnitPrice,
     decimal WeightKg,
     bool IsActive) : ICommand<ProductDetailDto>;

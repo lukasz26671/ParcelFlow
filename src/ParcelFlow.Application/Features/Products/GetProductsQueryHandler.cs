@@ -41,7 +41,7 @@ public sealed class GetProductsQueryHandler(IParcelFlowDbContext db)
             source = source.Where(p =>
                 p.Sku.Contains(search) ||
                 p.Name.Contains(search) ||
-                p.ProductCategory.Name.Contains(search));
+                p.CategoryLinks.Any(l => l.ProductCategory.Name.Contains(search)));
         }
 
         source = (query.SortBy?.ToLowerInvariant()) switch
@@ -53,8 +53,8 @@ public sealed class GetProductsQueryHandler(IParcelFlowDbContext db)
                 ? source.OrderByDescending(p => p.UnitPrice)
                 : source.OrderBy(p => p.UnitPrice),
             "categoryname" => paging.Descending
-                ? source.OrderByDescending(p => p.ProductCategory.Name)
-                : source.OrderBy(p => p.ProductCategory.Name),
+                ? source.OrderByDescending(p => p.CategoryLinks.Select(l => l.ProductCategory.Name).Min())
+                : source.OrderBy(p => p.CategoryLinks.Select(l => l.ProductCategory.Name).Min()),
             _ => paging.Descending
                 ? source.OrderByDescending(p => p.Sku)
                 : source.OrderBy(p => p.Sku),
@@ -68,8 +68,10 @@ public sealed class GetProductsQueryHandler(IParcelFlowDbContext db)
                 p.Id,
                 p.Sku,
                 p.Name,
-                p.ProductCategoryId,
-                p.ProductCategory.Name,
+                p.CategoryLinks
+                    .OrderBy(l => l.ProductCategory.Name)
+                    .Select(l => new ProductCategoryDto(l.ProductCategoryId, l.ProductCategory.Name))
+                    .ToList(),
                 p.UnitPrice,
                 p.WeightKg,
                 p.IsActive))

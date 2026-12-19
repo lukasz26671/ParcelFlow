@@ -12,32 +12,44 @@ public sealed class Product : AuditableEntity
     public ProductId Id { get; private set; }
     public string Sku { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
-    public ProductCategoryId ProductCategoryId { get; private set; }
     public decimal UnitPrice { get; private set; }
     public decimal WeightKg { get; private set; }
     public bool IsActive { get; private set; } = true;
 
-    public ProductCategory ProductCategory { get; private set; } = null!;
+    public ICollection<ProductCategoryLink> CategoryLinks { get; private set; } = new List<ProductCategoryLink>();
     public ICollection<OrderItem> OrderItems { get; private set; } = new List<OrderItem>();
 
     public static Product Create(
         string sku,
         string name,
-        ProductCategoryId productCategoryId,
+        IEnumerable<ProductCategoryId> productCategoryIds,
         decimal unitPrice,
         decimal weightKg,
         bool isActive = true,
         ProductId? id = null) =>
-        new()
+        CreateCore(sku, name, productCategoryIds, unitPrice, weightKg, isActive, id ?? ProductId.New());
+
+    private static Product CreateCore(
+        string sku,
+        string name,
+        IEnumerable<ProductCategoryId> productCategoryIds,
+        decimal unitPrice,
+        decimal weightKg,
+        bool isActive,
+        ProductId id)
+    {
+        var product = new Product
         {
-            Id = id ?? ProductId.New(),
+            Id = id,
             Sku = sku,
             Name = name,
-            ProductCategoryId = productCategoryId,
             UnitPrice = unitPrice,
             WeightKg = weightKg,
             IsActive = isActive,
         };
+        product.SetCategories(productCategoryIds);
+        return product;
+    }
 
     public void UpdateDetails(string sku, string name, decimal unitPrice, decimal weightKg)
     {
@@ -45,6 +57,22 @@ public sealed class Product : AuditableEntity
         Name = name;
         UnitPrice = unitPrice;
         WeightKg = weightKg;
+    }
+
+    public void SetCategories(IEnumerable<ProductCategoryId> productCategoryIds)
+    {
+        ArgumentNullException.ThrowIfNull(productCategoryIds);
+        var wanted = productCategoryIds.Distinct().ToHashSet();
+        foreach (var link in CategoryLinks.Where(l => !wanted.Contains(l.ProductCategoryId)).ToList())
+        {
+            CategoryLinks.Remove(link);
+        }
+
+        var existing = CategoryLinks.Select(l => l.ProductCategoryId).ToHashSet();
+        foreach (var categoryId in wanted.Where(c => !existing.Contains(c)))
+        {
+            CategoryLinks.Add(ProductCategoryLink.Create(Id, categoryId));
+        }
     }
 
     public void SetActive(bool isActive) => IsActive = isActive;

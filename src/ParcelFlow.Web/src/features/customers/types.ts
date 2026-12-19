@@ -36,3 +36,5 @@ export type CreateCustomerPayload = {
   country?: string | null
   isActive: boolean
 }
+
+export type UpdateCustomerPayload = CreateCustomerPayload

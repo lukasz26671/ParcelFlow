@@ -6,4 +6,5 @@ public enum AuditAction
     Sorted,
     Resolved,
     StatusChanged,
+    Updated,
 }

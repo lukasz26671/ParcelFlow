@@ -64,11 +64,11 @@ public sealed class EntityUpdateFromTests
     {
         var id = ProductId.New();
         var categoryId = ProductCategoryId.New();
-        var target = Product.Create("OLD-SKU", "Old", categoryId, 10m, 1m, isActive: true, id);
+        var target = Product.Create("OLD-SKU", "Old", [categoryId], 10m, 1m, isActive: true, id);
         var source = Product.Create(
             "NEW-SKU",
             "New",
-            ProductCategoryId.New(),
+            [ProductCategoryId.New()],
             25m,
             2.5m,
             isActive: false);
@@ -76,7 +76,7 @@ public sealed class EntityUpdateFromTests
         target.UpdateFrom(source);
 
         Assert.Equal(id, target.Id);
-        Assert.Equal(categoryId, target.ProductCategoryId);
+        Assert.Equal(categoryId, Assert.Single(target.CategoryLinks).ProductCategoryId);
         Assert.Equal("NEW-SKU", target.Sku);
         Assert.Equal("New", target.Name);
         Assert.Equal(25m, target.UnitPrice);

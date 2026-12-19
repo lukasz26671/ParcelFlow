@@ -3,6 +3,7 @@ using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Application.Authorization;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Features.Products;
+using ParcelFlow.Domain.Ids;
 using ParcelFlow.Application.Common.Paging;
 using ParcelFlow.Api.Endpoints.Helpers;
 using ParcelFlow.Api.Endpoints.Contracts;
@@ -44,12 +45,34 @@ public sealed class ProductEndpoints : IEndpointMapper
                     new CreateProductCommand(
                         body.Sku,
                         body.Name,
-                        body.ProductCategoryId,
+                        body.ProductCategoryIds,
                         body.UnitPrice,
                         body.WeightKg,
                         body.IsActive),
                     cancellationToken),
                 created => Results.Created(ApiLocations.V1($"products/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
+
+        group.MapPut("/{productId:guid}", async (
+            ProductId productId,
+            UpdateProductRequest body,
+            ICommandDispatcher commands,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+            ProblemDetailsMapper.Respond(
+                context,
+                await commands.Send(
+                    new UpdateProductCommand(
+                        productId,
+                        body.Sku,
+                        body.Name,
+                        body.ProductCategoryIds,
+                        body.UnitPrice,
+                        body.WeightKg,
+                        body.IsActive),
+                    cancellationToken),
+                Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate)
             .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 

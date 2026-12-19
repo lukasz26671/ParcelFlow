@@ -16,7 +16,7 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211185957_AuditActorEmployeeFk";
+    public override string LastMigrationId => "20261219122746_ProductMultipleCategories";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -81,9 +81,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
 
-                b.Property<Guid>("ProductCategoryId")
-                    .HasColumnType("uniqueidentifier");
-
                 b.Property<string>("Sku")
                     .IsRequired()
                     .HasMaxLength(64)
@@ -106,8 +103,6 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CreatedById");
-
-                b.HasIndex("ProductCategoryId");
 
                 b.HasIndex("Sku")
                     .IsUnique();
@@ -158,6 +153,21 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UpdatedById");
 
                 b.ToTable("ProductCategories");
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.ProductCategoryLink", b =>
+            {
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("ProductCategoryId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("ProductId", "ProductCategoryId");
+
+                b.HasIndex("ProductCategoryId");
+
+                b.ToTable("ProductCategoryLinks");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Customers.Customer", b =>
@@ -1308,18 +1318,10 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CreatedById")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("ParcelFlow.Domain.Entities.Catalog.ProductCategory", "ProductCategory")
-                    .WithMany("Products")
-                    .HasForeignKey("ProductCategoryId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("ParcelFlow.Domain.Entities.Employees.Employee", null)
                     .WithMany()
                     .HasForeignKey("UpdatedById")
                     .OnDelete(DeleteBehavior.Restrict);
-
-                b.Navigation("ProductCategory");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.ProductCategory", b =>
@@ -1333,6 +1335,25 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UpdatedById")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.ProductCategoryLink", b =>
+            {
+                b.HasOne("ParcelFlow.Domain.Entities.Catalog.ProductCategory", "ProductCategory")
+                    .WithMany("ProductLinks")
+                    .HasForeignKey("ProductCategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("ParcelFlow.Domain.Entities.Catalog.Product", "Product")
+                    .WithMany("CategoryLinks")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
+
+                b.Navigation("ProductCategory");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Customers.Customer", b =>
@@ -1682,12 +1703,14 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.Product", b =>
             {
+                b.Navigation("CategoryLinks");
+
                 b.Navigation("OrderItems");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Catalog.ProductCategory", b =>
             {
-                b.Navigation("Products");
+                b.Navigation("ProductLinks");
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Customers.Customer", b =>

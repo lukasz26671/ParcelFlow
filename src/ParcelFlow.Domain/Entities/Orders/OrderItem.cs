@@ -19,6 +19,8 @@ public sealed class OrderItem
     public Product Product { get; private set; } = null!;
     public ICollection<PackageItem> PackageItems { get; private set; } = new List<PackageItem>();
 
+    public void ChangeQuantity(int quantity) => Quantity = quantity;
+
     public static OrderItem Create(
         OrderId orderId,
         ProductId productId,

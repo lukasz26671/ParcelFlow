@@ -93,6 +93,52 @@ public sealed class OrderEndpoints : IEndpointMapper
             .RequireAuthorization(Permissions.OrdersCreate)
             .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
+        group.MapPost("/{orderId:guid}/items", async (
+            OrderId orderId,
+            AddOrderItemRequest body,
+            ICommandDispatcher commands,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+            ProblemDetailsMapper.Respond(
+                context,
+                await commands.Send(
+                    new AddOrderItemCommand(orderId, body.ProductId, body.Quantity),
+                    cancellationToken),
+                Results.Ok))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
+
+        group.MapPut("/{orderId:guid}/items/{itemId:guid}", async (
+            OrderId orderId,
+            OrderItemId itemId,
+            UpdateOrderItemRequest body,
+            ICommandDispatcher commands,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+            ProblemDetailsMapper.Respond(
+                context,
+                await commands.Send(
+                    new UpdateOrderItemCommand(orderId, itemId, body.Quantity),
+                    cancellationToken),
+                Results.Ok))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
+
+        group.MapDelete("/{orderId:guid}/items/{itemId:guid}", async (
+            OrderId orderId,
+            OrderItemId itemId,
+            ICommandDispatcher commands,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+            ProblemDetailsMapper.Respond(
+                context,
+                await commands.Send(
+                    new RemoveOrderItemCommand(orderId, itemId),
+                    cancellationToken),
+                Results.Ok))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
+
         var lookups = endpoints.MapGroup("/lookups").WithTags("Lookups");
 
         lookups.MapGet("/customers", async (

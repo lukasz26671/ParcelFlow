@@ -21,14 +21,16 @@ public sealed class CreateProductCommandHandler(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var category = await db.ProductCategories
+        var categoryIds = command.ProductCategoryIds.Distinct().ToList();
+        var categories = await db.ProductCategories
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == command.ProductCategoryId, cancellationToken);
+            .Where(c => categoryIds.Contains(c.Id))
+            .ToListAsync(cancellationToken);
 
-        if (category is null)
+        if (categories.Count != categoryIds.Count)
         {
             return Error.NotFound(
-                $"Kategoria produktu '{command.ProductCategoryId}' nie została znaleziona.",
+                "Co najmniej jedna kategoria produktu nie została znaleziona.",
                 ErrorCodes.ProductCategoryNotFound);
         }
 
@@ -44,7 +46,7 @@ public sealed class CreateProductCommandHandler(
         var product = Product.Create(
             sku,
             command.Name.Trim(),
-            category.Id,
+            categoryIds,
             command.UnitPrice,
             command.WeightKg,
             command.IsActive);
@@ -64,8 +66,7 @@ public sealed class CreateProductCommandHandler(
             product.Id,
             product.Sku,
             product.Name,
-            category.Id,
-            category.Name,
+            ProductDetailMapper.ToCategoryDtos(categories),
             product.UnitPrice,
             product.WeightKg,
             product.IsActive);

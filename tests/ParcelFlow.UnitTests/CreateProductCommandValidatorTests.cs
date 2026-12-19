@@ -13,7 +13,7 @@ public sealed class CreateProductCommandValidatorTests
         var result = await _validator.ValidateAsync(new CreateProductCommand(
             "SKU-OK-01",
             "Widget",
-            ProductCategoryId.New(),
+            [ProductCategoryId.New()],
             10m,
             0.5m,
             true));
@@ -27,7 +27,7 @@ public sealed class CreateProductCommandValidatorTests
         var result = await _validator.ValidateAsync(new CreateProductCommand(
             "",
             "Widget",
-            ProductCategoryId.New(),
+            [ProductCategoryId.New()],
             10m,
             0.5m,
             true));
