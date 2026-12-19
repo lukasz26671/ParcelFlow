@@ -1,0 +1,1 @@
+function e(e){return new Intl.NumberFormat(`pl-PL`,{style:`currency`,currency:`PLN`}).format(e)}function t(e){let t=e?new Date(e):null;return!t||Number.isNaN(t.getTime())?`-`:new Intl.DateTimeFormat(`pl-PL`,{dateStyle:`medium`,timeStyle:`short`}).format(t)}function n(e,t=0){return e.toLocaleString(`pl-PL`,{maximumFractionDigits:t,minimumFractionDigits:0})}export{e as n,n as r,t};

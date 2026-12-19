@@ -14,7 +14,7 @@ export type DashboardRecentCustomer = {
   code: string
   name: string
   isActive: boolean
-  createdAtUtc: string
+  lastOrderAtUtc: string
 }
 
 export type DashboardSummary = {

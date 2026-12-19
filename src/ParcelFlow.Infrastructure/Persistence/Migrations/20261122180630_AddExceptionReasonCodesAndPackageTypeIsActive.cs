@@ -8,11 +8,11 @@ namespace ParcelFlow.Infrastructure.Persistence.Migrations;
 /// <inheritdoc />
 public partial class _20261122180630_AddExceptionReasonCodesAndPackageTypeIsActive : Migration
 {
-    private static readonly Guid DamagedOuterReasonId = Guid.Parse("22222222-2222-2222-2222-222222222201");
-    private static readonly Guid MissingItemReasonId = Guid.Parse("22222222-2222-2222-2222-222222222202");
-    private static readonly Guid WrongAddressReasonId = Guid.Parse("22222222-2222-2222-2222-222222222203");
-    private static readonly Guid CarrierDelayReasonId = Guid.Parse("22222222-2222-2222-2222-222222222204");
-    private static readonly Guid OtherReasonId = Guid.Parse("22222222-2222-2222-2222-222222222205");
+    private static readonly Guid DamagedOuterReasonId = Guid.Parse("c8dbb32c-80f6-461c-a93e-f89f7b46a982");
+    private static readonly Guid MissingItemReasonId = Guid.Parse("42be2a2b-0b86-46fb-8575-a58c5a0491a4");
+    private static readonly Guid WrongAddressReasonId = Guid.Parse("5026a465-0370-4107-8f0a-934f4740aad6");
+    private static readonly Guid CarrierDelayReasonId = Guid.Parse("23f548e0-18d9-4d0b-b31d-d7f1f9aee131");
+    private static readonly Guid OtherReasonId = Guid.Parse("026de9de-fd58-49d6-ad98-e536e96f0d24");
 
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

@@ -15,6 +15,14 @@ public sealed class ReferenceDataSeeder(
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
+        var hasDictionaries = await dbContext.DictionaryItems.AnyAsync(cancellationToken);
+        var hasReasons = await dbContext.ExceptionReasonCodes.AnyAsync(cancellationToken);
+        if (hasDictionaries && hasReasons)
+        {
+            logger.LogInformation("Reference data already present; seed skipped.");
+            return;
+        }
+
         await EnsureDictionaryItemsAsync(cancellationToken);
         await EnsureExceptionReasonsAsync(cancellationToken);
         logger.LogInformation("Reference data ensured.");

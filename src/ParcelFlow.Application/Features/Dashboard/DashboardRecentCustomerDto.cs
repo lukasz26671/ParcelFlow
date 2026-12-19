@@ -12,4 +12,4 @@ public sealed record DashboardRecentCustomerDto(
     string Code,
     string Name,
     bool IsActive,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset LastOrderAtUtc);

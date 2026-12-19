@@ -2,6 +2,7 @@ import { Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import {
   AlertTriangle,
+  BarChart3,
   Boxes,
   ClipboardList,
   FlaskConical,
@@ -23,9 +24,12 @@ import { useSession } from '@/features/session/SessionProvider'
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
+  BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
+import { UserMenu } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -70,7 +74,7 @@ const toolNav: NavItem[] = [
   { to: '/work', label: 'Workspace', icon: LayoutGrid },
   { to: '/work/supervisor', label: 'Nadzór', icon: ClipboardList },
   { to: '/work/shipping-simulator', label: 'Symulator wysyłek', icon: FlaskConical },
-  { to: '/reports', label: 'Raporty', icon: ClipboardList },
+  { to: '/reports', label: 'Raporty', icon: BarChart3 },
   { to: '/system', label: 'System', icon: Stethoscope },
   { to: '/settings', label: 'Ustawienia', icon: Settings },
 ]
@@ -203,14 +207,21 @@ export function AppShell() {
           <Separator orientation="vertical" className="h-4" />
           <Breadcrumb className="min-w-0 flex-1">
             <BreadcrumbList>
+              {pathname !== '/' ? (
+                <>
+                  <BreadcrumbItem className="hidden sm:inline-flex">
+                    <BreadcrumbLink asChild>
+                      <Link to={homePath}>ParcelFlow</Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="hidden sm:block" />
+                </>
+              ) : null}
               <BreadcrumbItem>
                 <BreadcrumbPage className="font-medium">{title}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <p className="text-muted-foreground hidden max-w-[10rem] truncate text-xs md:block lg:max-w-xs">
-            {session?.displayName}
-          </p>
           <Button
             type="button"
             variant="outline"
@@ -222,6 +233,7 @@ export function AppShell() {
             Szukaj
             <kbd className="bg-muted rounded px-1.5 py-0.5 font-mono text-[10px]">Ctrl+K</kbd>
           </Button>
+          <UserMenu />
         </header>
 
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col p-4 md:p-6">
