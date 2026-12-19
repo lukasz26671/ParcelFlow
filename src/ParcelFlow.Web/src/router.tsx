@@ -6,6 +6,7 @@ import {
   redirect,
 } from '@tanstack/react-router'
 import { AppShell } from '@/components/layout/AppShell'
+import { RouteErrorFallback } from '@/components/AppErrorFallback'
 import type { Session } from '@/features/session/types'
 import { canAccessPath } from '@/features/session/workspace-config'
 import { lazyPage } from '@/lib/lazy-page'
@@ -20,6 +21,7 @@ const CustomersPage = lazyPage(() => import('@/routes/customers-page'), 'Custome
 const DashboardPage = lazyPage(() => import('@/routes/dashboard-page'), 'DashboardPage')
 const ConveyorsPage = lazyPage(() => import('@/routes/conveyors-page'), 'ConveyorsPage')
 const ExceptionsPage = lazyPage(() => import('@/routes/exceptions-page'), 'ExceptionsPage')
+const NotFoundPage = lazyPage(() => import('@/routes/not-found-page'), 'NotFoundPage')
 const OrdersPage = lazyPage(() => import('@/routes/orders-page'), 'OrdersPage')
 const PackagesPage = lazyPage(() => import('@/routes/packages-page'), 'PackagesPage')
 const PackingPage = lazyPage(() => import('@/routes/packing-page'), 'PackingPage')
@@ -206,9 +208,7 @@ const settingsRoute = createRoute({
 const catchAllRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/$',
-  beforeLoad: () => {
-    throw redirect({ to: '/work' })
-  },
+  component: NotFoundPage,
 })
 
 const routeTree = rootRoute.addChildren([
@@ -240,6 +240,7 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
+  defaultErrorComponent: RouteErrorFallback,
   context: {
     session: null,
     sessionLoading: true,

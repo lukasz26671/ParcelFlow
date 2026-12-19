@@ -29,6 +29,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -90,7 +91,7 @@ function pageTitle(pathname: string): string {
         : pathname === item.to || pathname.startsWith(`${item.to}/`),
     )
     .sort((a, b) => b.to.length - a.to.length)[0]
-  return match?.label ?? 'ParcelFlow'
+  return match?.label ?? 'Nie znaleziono strony'
 }
 
 function NavGroup({
@@ -151,6 +152,7 @@ function NavGroup({
 export function AppShell() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const title = pageTitle(pathname)
+  useDocumentTitle(title)
   const { session, canAccess } = useSession()
   const homePath = defaultLandingPath(session?.permissions ?? [])
 

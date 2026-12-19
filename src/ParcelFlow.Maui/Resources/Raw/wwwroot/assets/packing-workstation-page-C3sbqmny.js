@@ -1,1 +1,0 @@
-import{t as e}from"./WorkstationShell-DV7urUfw.js";import{PackingPage as t}from"./packing-page-BxjUQ9wl.js";import{X as n}from"./client-CEpCXEsj.js";var r=n();function i(){return(0,r.jsx)(e,{title:`Pakowanie`,exitTo:`/work`,children:(0,r.jsx)(t,{mode:`workstation`})})}export{i as PackingWorkstationPage};

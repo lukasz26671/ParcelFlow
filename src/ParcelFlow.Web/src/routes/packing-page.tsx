@@ -153,12 +153,13 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
     }
   }, [queue, selectedOrderId])
 
-  useEffect(() => {
-    const items = detailQuery.data?.items ?? []
-    const next: Record<string, number> = {}
-    for (const item of items) next[item.id] = item.quantity
-    setQtyOverrides(next)
-  }, [detailQuery.data?.id])
+  // Zmiana zamówienia czyści ręczne korekty ilości (pozycje mają wartość domyślną z zamówienia).
+  const detailId = detailQuery.data?.id
+  const [qtyDetailId, setQtyDetailId] = useState(detailId)
+  if (qtyDetailId !== detailId) {
+    setQtyDetailId(detailId)
+    setQtyOverrides({})
+  }
 
   const createMutation = useMutation({
     mutationFn: createPackage,

@@ -132,7 +132,8 @@ hardcode production hosts or secrets in source.
 ### MAUI HybridWebView (packaged React)
 
 MAUI does **not** hot-reload Vite. `HybridWebView` loads a **packaged** copy from
-`src/ParcelFlow.Maui/Resources/Raw/wwwroot` (`HybridRoot=wwwroot`). Building or
+`src/ParcelFlow.Maui/Resources/Raw/wwwroot` (`HybridRoot=wwwroot`, generated and
+git-ignored; a fresh clone gets it on the first MAUI or `build:maui` build). Building or
 running the MAUI project automatically runs `npm run build:maui` first, and Debug
 uses **unpackaged** Windows (`WindowsPackageType=None`) so Rider does not reuse a
 stale MSIX AppX `wwwroot` at the same `ApplicationVersion`.

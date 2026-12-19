@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -27,6 +28,12 @@ type DemoFormValues = z.infer<typeof demoSchema>
 export function SystemPage() {
   const { openDiagnostics } = useErrorPresenter()
   const [devOpen, setDevOpen] = useState(false)
+  const [crashPreview, setCrashPreview] = useState(false)
+
+  // Podgląd strony awarii: błąd rzucony w renderze trafia do AppErrorFallback.
+  if (crashPreview) {
+    throw new Error('Symulowana awaria interfejsu (narzędzia deweloperskie).')
+  }
   const healthQuery = useQuery({
     queryKey: ['health'],
     queryFn: fetchHealth,
@@ -129,7 +136,7 @@ export function SystemPage() {
                 size="sm"
                 onClick={() => problemMutation.mutate('not-found')}
               >
-                Symuluj 404
+                Symuluj API 404
               </Button>
               <Button
                 type="button"
@@ -137,11 +144,27 @@ export function SystemPage() {
                 size="sm"
                 onClick={() => problemMutation.mutate('exception')}
               >
-                Symuluj 500
+                Symuluj API 500
               </Button>
               <Button type="button" variant="outline" size="sm" onClick={() => conflictMutation.mutate()}>
-                Symuluj 409
+                Symuluj API 409
               </Button>
+            </div>
+            <div className="grid gap-2">
+              <p className="text-muted-foreground text-xs">Podgląd stron błędów interfejsu</p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/$" params={{ _splat: 'nieistniejaca-strona' }}>
+                    Strona 404
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/access-denied">Strona 403</Link>
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setCrashPreview(true)}>
+                  Awaria interfejsu
+                </Button>
+              </div>
             </div>
             {conflictMutation.isError && isApiProblemError(conflictMutation.error) ? (
               <Alert>

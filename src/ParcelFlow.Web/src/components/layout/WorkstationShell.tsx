@@ -3,6 +3,7 @@ import { ArrowLeft, Settings } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
 import { Button } from '@/components/ui/button'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useSession } from '@/features/session/SessionProvider'
 import { useOperationsConnectionState } from '@/features/realtime/operations-hub'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,7 @@ export function WorkstationShell({
   children,
 }: WorkstationShellProps) {
   const { session } = useSession()
+  useDocumentTitle(title)
   const hub = useOperationsConnectionState()
 
   return (

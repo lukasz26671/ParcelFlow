@@ -43,7 +43,7 @@ function SortingWorkstationBody() {
   const scanRef = useRef<HTMLInputElement>(null)
   const [scanValue, setScanValue] = useState('')
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null)
-  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null)
+  const [pickedZoneId, setSelectedZoneId] = useState<string | null>(null)
   const [recent, setRecent] = useState<RecentSort[]>([])
 
   const linesQuery = useQuery({ queryKey: ['conveyors'], queryFn: fetchConveyorLines })
@@ -63,16 +63,14 @@ function SortingWorkstationBody() {
     () => (packagesQuery.data ?? []).filter((p) => canSortPackage(p.status)),
     [packagesQuery.data],
   )
-  const zones = zonesQuery.data ?? []
+  const zones = useMemo(() => zonesQuery.data ?? [], [zonesQuery.data])
+  // Domyślnie pierwsza strefa, dopóki użytkownik nie wybierze innej.
+  const selectedZoneId = pickedZoneId ?? zones[0]?.id ?? null
   const selectedPackage = packages.find((p) => p.id === selectedPackageId) ?? null
 
   useEffect(() => {
     scanRef.current?.focus()
   }, [selectedPackageId, recent.length])
-
-  useEffect(() => {
-    if (!selectedZoneId && zones[0]) setSelectedZoneId(zones[0].id)
-  }, [zones, selectedZoneId])
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => setConveyorStatus(id, status),

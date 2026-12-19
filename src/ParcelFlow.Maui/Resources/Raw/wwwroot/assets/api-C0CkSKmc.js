@@ -1,1 +1,0 @@
-import{t as e}from"./client-CEpCXEsj.js";function t(t={}){let n=new URLSearchParams;return n.set(`page`,String(t.page??1)),n.set(`pageSize`,String(t.pageSize??30)),t.entityType&&n.set(`entityType`,t.entityType),t.entityId&&n.set(`entityId`,t.entityId),e(`/api/audit?${n}`)}export{t};

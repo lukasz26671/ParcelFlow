@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FlaskConical, Pause, Play, Square } from 'lucide-react'
@@ -85,9 +85,13 @@ function ShipmentSimulatorBody() {
     if (forceConfig) setConfigDirty(false)
   }
 
+  const hydrateConfig = useEffectEvent((next: ShipmentSimulationStatus) => {
+    syncFromStatus(next, true)
+  })
+
   useEffect(() => {
     if (status && !configHydrated && !configDirty) {
-      syncFromStatus(status, true)
+      hydrateConfig(status)
     }
   }, [status, configHydrated, configDirty])
 

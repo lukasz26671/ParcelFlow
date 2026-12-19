@@ -1,8 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { ShieldOff } from 'lucide-react'
-import { PageHeader } from '@/components/PageHeader'
+import { ArrowLeft, ShieldOff } from 'lucide-react'
+import { ErrorPageTemplate } from '@/components/ErrorPageTemplate'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useSession } from '@/features/session/SessionProvider'
 import { defaultLandingPath } from '@/features/session/workspace-config'
 
@@ -11,32 +10,41 @@ export function AccessDeniedPage() {
   const home = defaultLandingPath(session?.permissions ?? [])
 
   return (
-    <div className="mx-auto grid w-full max-w-lg gap-6">
-      <PageHeader title="Brak dostępu" description="Ta strona wymaga innego uprawnienia." />
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldOff className="size-5" />
-            403 - zabronione
-          </CardTitle>
-          <CardDescription>
-            Zalogowano jako {session?.displayName ?? '-'}
-            {session?.jobTitle ? ` · ${session.jobTitle}` : ''}. API odrzuci tę operację niezależnie
-            od menu.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to={home}>Przejdź do swojego workspace</Link>
+    <ErrorPageTemplate
+      code="403"
+      icon={<ShieldOff />}
+      title="Brak dostępu do tego widoku"
+      description={
+        <p>
+          {session?.displayName ? (
+            <>
+              Zalogowane konto{' '}
+              <span className="text-foreground font-medium">
+                {session.displayName}
+                {session.jobTitle ? ` · ${session.jobTitle}` : ''}
+              </span>{' '}
+              nie ma uprawnień do otwarcia tej strony.
+            </>
+          ) : (
+            'Twoje konto nie ma uprawnień do otwarcia tej strony.'
+          )}{' '}
+          Jeśli potrzebujesz dostępu, skontaktuj się z administratorem albo przejdź na swoje
+          stanowisko.
+        </p>
+      }
+      actions={
+        <>
+          <Button asChild size="lg">
+            <Link to={home}>
+              <ArrowLeft className="size-4" />
+              Wróć na swoje stanowisko
+            </Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link to="/work">Wybierz workspace</Link>
+          <Button asChild variant="outline" size="lg">
+            <Link to="/work">Wybierz inne stanowisko</Link>
           </Button>
-          <Button asChild variant="ghost">
-            <Link to="/settings">Ustawienia</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </>
+      }
+    />
   )
 }

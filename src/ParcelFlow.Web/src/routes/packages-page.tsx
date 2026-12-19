@@ -199,6 +199,7 @@ export function PackagesPage() {
   useSyncedListSelection(packages, selectedId, setSelectedId)
 
   const orderDetailId = orderDetailQuery.data?.id
+  const orderDetailItems = orderDetailQuery.data?.items
   useEffect(() => {
     if (!watchedOrderId || !z.guid().safeParse(watchedOrderId).success) {
       replace([{ orderItemId: '', quantity: 1 }])
@@ -210,13 +211,13 @@ export function PackagesPage() {
       return
     }
 
-    const items = orderDetailQuery.data?.items ?? []
+    const items = orderDetailItems ?? []
     replace(
       items.length
         ? items.map((item) => ({ orderItemId: item.id, quantity: item.quantity }))
         : [{ orderItemId: '', quantity: 1 }],
     )
-  }, [watchedOrderId, orderDetailId, replace])
+  }, [watchedOrderId, orderDetailId, orderDetailItems, replace])
 
   const createMutation = useMutation({
     mutationFn: createPackage,
