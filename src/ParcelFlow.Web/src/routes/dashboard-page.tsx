@@ -206,14 +206,12 @@ export function DashboardPage() {
         <ReportKpiCard
           label="Klienci"
           loading={summaryQuery.isLoading}
-          value={summary ? formatNumber(summary.activeCustomerCount) : '-'}
-          hint={summary ? `z ${formatNumber(summary.customerCount)} ogółem` : undefined}
+          value={summary ? formatNumber(summary.customerCount) : '-'}
         />
         <ReportKpiCard
           label="Produkty"
           loading={summaryQuery.isLoading}
-          value={summary ? formatNumber(summary.activeProductCount) : '-'}
-          hint={summary ? `z ${formatNumber(summary.productCount)} w katalogu` : undefined}
+          value={summary ? formatNumber(summary.productCount) : '-'}
         />
         <ReportKpiCard
           label="Ukończone"
