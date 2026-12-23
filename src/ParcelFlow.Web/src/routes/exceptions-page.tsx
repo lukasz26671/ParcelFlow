@@ -114,6 +114,7 @@ export function ExceptionsPage() {
   const casesQuery = useQuery({
     queryKey: ['exceptions', listQuery],
     queryFn: () => fetchExceptionCases(listQuery),
+    placeholderData: (previousData) => previousData,
   })
   const cases = casesQuery.data?.items ?? []
   const totalCount = casesQuery.data?.totalCount ?? 0
@@ -352,10 +353,11 @@ export function ExceptionsPage() {
               activeChipId={statusFilter}
               onChipChange={setStatusFilter}
               countLabel={`${totalCount}`}
+              isFetching={casesQuery.isFetching}
             />
           </CardHeader>
           <CardContent className="px-0 pt-0">
-            {casesQuery.isLoading ? <TableListSkeleton columns={5} rows={7} /> : null}
+            {casesQuery.isLoading ? <TableListSkeleton columns={5} rows={20} variant="exceptions" /> : null}
             {casesQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -425,7 +427,7 @@ export function ExceptionsPage() {
                 description="Kliknij wiersz na liście."
               />
             ) : detailQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="exception" />
             ) : detailQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono incydentu</AlertTitle>

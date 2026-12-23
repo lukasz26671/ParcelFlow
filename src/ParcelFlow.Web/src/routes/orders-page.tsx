@@ -115,6 +115,7 @@ export function OrdersPage() {
   const ordersQuery = useQuery({
     queryKey: ['orders', listQuery],
     queryFn: () => fetchOrders(listQuery),
+    placeholderData: (previousData) => previousData,
   })
   const orders = ordersQuery.data?.items ?? []
   const totalCount = ordersQuery.data?.totalCount ?? 0
@@ -301,10 +302,11 @@ export function OrdersPage() {
               activeChipId={statusFilter}
               onChipChange={setStatusFilter}
               countLabel={`${totalCount}`}
+              isFetching={ordersQuery.isFetching}
             />
           </CardHeader>
           <CardContent className="px-0 pt-0">
-            {ordersQuery.isLoading ? <TableListSkeleton columns={6} rows={7} /> : null}
+            {ordersQuery.isLoading ? <TableListSkeleton columns={6} rows={20} variant="orders" /> : null}
             {ordersQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -374,7 +376,7 @@ export function OrdersPage() {
                 description="Kliknij wiersz na liście."
               />
             ) : detailQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="order" />
             ) : detailQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono zamówienia</AlertTitle>

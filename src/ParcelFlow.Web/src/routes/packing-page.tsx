@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
-import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
+import { DetailPanelSkeleton, QueueListSkeleton } from '@/components/skeletons'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { fetchOrder, fetchOrders } from '@/features/orders/api'
@@ -340,7 +340,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
           </CardHeader>
           <CardContent className="px-0 pt-0">
             {queueQuery.isLoading || packingQuery.isLoading ? (
-              <TableListSkeleton columns={2} rows={6} />
+              <QueueListSkeleton rows={6} />
             ) : null}
             {!queueQuery.isLoading && queue.length === 0 ? (
               <div className="p-4">
@@ -390,7 +390,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
                 description="Wskaż pozycję z kolejki lub zeskanuj numer."
               />
             ) : detailQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="packing-order" />
             ) : detailQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>Nie udało się pobrać zamówienia</AlertTitle>

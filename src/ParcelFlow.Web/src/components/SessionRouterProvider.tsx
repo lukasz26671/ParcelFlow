@@ -37,7 +37,15 @@ export function SessionRouterProvider({ children: _children }: { children?: Reac
 
   if (isLoading && !session) {
     return (
-      <div className="text-muted-foreground flex min-h-svh items-center justify-center text-sm">
+      <div
+        className="text-muted-foreground flex min-h-svh items-center justify-center gap-2 text-sm"
+        role="status"
+        aria-live="polite"
+      >
+        <span
+          className="border-primary/70 border-t-primary size-4 animate-spin rounded-full border-2"
+          aria-hidden="true"
+        />
         Ładowanie sesji…
       </div>
     )

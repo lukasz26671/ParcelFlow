@@ -69,6 +69,7 @@ export function CustomersPage() {
   const customersQuery = useQuery({
     queryKey: queryKeys.customers.list(listQuery),
     queryFn: () => fetchCustomers(listQuery),
+    placeholderData: (previousData) => previousData,
   })
   const customers = customersQuery.data?.items ?? []
   const totalCount = customersQuery.data?.totalCount ?? 0
@@ -168,10 +169,11 @@ export function CustomersPage() {
               activeChipId={activityFilter}
               onChipChange={setActivityFilter}
               countLabel={`${totalCount}`}
+              isFetching={customersQuery.isFetching}
             />
           </CardHeader>
           <CardContent className="px-0 pt-0">
-            {customersQuery.isLoading ? <TableListSkeleton columns={6} rows={7} /> : null}
+            {customersQuery.isLoading ? <TableListSkeleton columns={6} rows={20} variant="customers" /> : null}
             {customersQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -241,7 +243,7 @@ export function CustomersPage() {
                 description="Kliknij wiersz na liście."
               />
             ) : customersQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="customer" />
             ) : !selected ? (
               <OperationalEmptyState
                 icon={<Users />}

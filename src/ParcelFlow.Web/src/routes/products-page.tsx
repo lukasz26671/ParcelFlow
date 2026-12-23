@@ -128,6 +128,7 @@ export function ProductsPage() {
   const productsQuery = useQuery({
     queryKey: ['products', listQuery],
     queryFn: () => fetchProducts(listQuery),
+    placeholderData: (previousData) => previousData,
   })
   const products = productsQuery.data?.items ?? []
   const totalCount = productsQuery.data?.totalCount ?? 0
@@ -377,10 +378,11 @@ export function ProductsPage() {
               activeChipId={activityFilter}
               onChipChange={setActivityFilter}
               countLabel={`${totalCount}`}
+              isFetching={productsQuery.isFetching}
             />
           </CardHeader>
           <CardContent className="px-0 pt-0">
-            {productsQuery.isLoading ? <TableListSkeleton columns={6} rows={7} /> : null}
+            {productsQuery.isLoading ? <TableListSkeleton columns={6} rows={20} variant="products" /> : null}
             {productsQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -450,7 +452,7 @@ export function ProductsPage() {
                 description="Kliknij wiersz na liście."
               />
             ) : productsQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="product" />
             ) : !selected ? (
               <OperationalEmptyState
                 icon={<Boxes />}

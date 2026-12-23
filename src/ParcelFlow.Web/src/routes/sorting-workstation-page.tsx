@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
-import { BlockCardsSkeleton } from '@/components/skeletons'
+import { ButtonGridSkeleton, QueueListSkeleton, StatusRowsSkeleton } from '@/components/skeletons'
 import {
   fetchConveyorLines,
   setConveyorStatus,
@@ -213,7 +213,7 @@ function SortingWorkstationBody() {
             <CardDescription>Wybierz paczkę lub zeskanuj jej numer</CardDescription>
           </CardHeader>
           <CardContent className="max-h-[32rem] overflow-y-auto px-0 pt-0 lg:max-h-[calc(100svh-17rem)]">
-            {packagesQuery.isLoading ? <BlockCardsSkeleton count={3} /> : null}
+            {packagesQuery.isLoading ? <QueueListSkeleton rows={6} /> : null}
             {packagesQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -303,7 +303,7 @@ function SortingWorkstationBody() {
                   </p>
                 )}
               </div>
-              {zonesQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}
+              {zonesQuery.isLoading ? <ButtonGridSkeleton count={6} /> : null}
               {zonesQuery.isError ? (
                 <Alert variant="destructive">
                   <AlertTitle>Nie udało się pobrać stref</AlertTitle>
@@ -364,7 +364,7 @@ function SortingWorkstationBody() {
                 <CardDescription>Zmień stan linii przyciskami poniżej.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3 pt-4">
-                {linesQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}
+                {linesQuery.isLoading ? <StatusRowsSkeleton rows={2} /> : null}
                 {linesQuery.isError ? (
                   <Alert variant="destructive">
                     <AlertTitle>Nie udało się pobrać linii</AlertTitle>

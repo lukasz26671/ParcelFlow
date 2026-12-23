@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { LoaderCircle, Search, X } from 'lucide-react'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { cn } from '@/lib/utils'
 
@@ -15,6 +15,7 @@ type ListToolbarProps = {
   activeChipId?: string
   onChipChange?: (id: string) => void
   countLabel?: string
+  isFetching?: boolean
   className?: string
 }
 
@@ -26,6 +27,7 @@ export function ListToolbar({
   activeChipId,
   onChipChange,
   countLabel,
+  isFetching = false,
   className,
 }: ListToolbarProps) {
   return (
@@ -52,7 +54,7 @@ export function ListToolbar({
           </InputGroupAddon>
         ) : null}
       </InputGroup>
-      {(chips && chips.length > 0) || countLabel ? (
+      {(chips && chips.length > 0) || countLabel || isFetching ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {chips && onChipChange ? (
             <div
@@ -80,9 +82,10 @@ export function ListToolbar({
           ) : (
             <span />
           )}
-          {countLabel ? (
-            <span className="text-muted-foreground text-xs tabular-nums">{countLabel}</span>
-          ) : null}
+          <span className="flex items-center gap-2">
+            {isFetching ? <LoaderCircle className="text-muted-foreground size-3.5 animate-spin" aria-label="Aktualizowanie listy" /> : null}
+            {countLabel ? <span className="text-muted-foreground text-xs tabular-nums">{countLabel}</span> : null}
+          </span>
         </div>
       ) : null}
     </div>

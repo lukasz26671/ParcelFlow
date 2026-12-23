@@ -17,7 +17,7 @@ export function ReportKpiCard({
   loading?: boolean
 }) {
   return (
-    <div className="bg-card border-border rounded-xl border px-4 py-3 shadow-sm">
+    <div className="bg-card border-border min-h-[5.5rem] rounded-xl border px-4 py-3 shadow-sm">
       <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
       {loading ? (
         <div className="mt-1.5 grid gap-2" aria-hidden>

@@ -43,7 +43,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { ChartSkeleton, TableListSkeleton } from '@/components/skeletons'
+import { ChartSkeleton, LineCardsSkeleton, TableListSkeleton } from '@/components/skeletons'
 import {
   fetchConveyorReport,
   fetchExceptionSlaReport,
@@ -491,7 +491,7 @@ export function ReportsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-4">
-              {packingQuery.isLoading ? <TableListSkeleton columns={4} rows={4} /> : null}
+              {packingQuery.isLoading ? <TableListSkeleton columns={5} rows={4} variant="packing-report" /> : null}
               {!packingQuery.isLoading && (packing?.stations.length ?? 0) === 0 ? (
                 <OperationalEmptyState
                   icon={<Package />}
@@ -548,7 +548,7 @@ export function ReportsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 pt-4">
-              {conveyorQuery.isLoading ? <TableListSkeleton columns={2} rows={3} /> : null}
+              {conveyorQuery.isLoading ? <LineCardsSkeleton rows={3} /> : null}
               {!conveyorQuery.isLoading && (conveyor?.lines.length ?? 0) === 0 ? (
                 <OperationalEmptyState
                   icon={<Truck />}
@@ -616,7 +616,7 @@ export function ReportsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="h-64 pt-4">
-              {exceptionsQuery.isLoading ? <ChartSkeleton className="h-full" /> : null}
+              {exceptionsQuery.isLoading ? <ChartSkeleton kind="pie" className="h-full" /> : null}
               {!exceptionsQuery.isLoading && exceptionMix.length === 0 ? (
                 <OperationalEmptyState
                   icon={<Siren />}

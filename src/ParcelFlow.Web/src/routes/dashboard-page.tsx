@@ -24,6 +24,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { DashboardVideos } from '@/components/DashboardVideos'
 import { EntityLink } from '@/components/EntityLink'
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
 import { PageHeader } from '@/components/PageHeader'
@@ -34,7 +35,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BlockCardsSkeleton, ChartSkeleton, FeedListSkeleton } from '@/components/skeletons'
+import { ChartSkeleton, RecentCustomersSkeleton, RecentOrdersSkeleton, StatusRowsSkeleton } from '@/components/skeletons'
 import { fetchDashboardSummary } from '@/features/dashboard/api'
 import {
   fetchConveyorReport,
@@ -329,7 +330,7 @@ export function DashboardPage() {
               <CardTitle>Struktura zamówień</CardTitle>
             </CardHeader>
             <CardContent className="h-72 pt-4">
-              {fulfillmentQuery.isLoading ? <ChartSkeleton className="h-full" /> : null}
+              {fulfillmentQuery.isLoading ? <ChartSkeleton kind="pie" className="h-full" /> : null}
               {fulfillmentQuery.isSuccess && orderMix.length === 0 ? (
                 <OperationalEmptyState
                   variant="embedded"
@@ -440,7 +441,7 @@ export function DashboardPage() {
               </CardAction>
             </CardHeader>
             <CardContent className="grid gap-2 pt-3">
-              {conveyorQuery.isLoading ? <BlockCardsSkeleton count={2} /> : null}
+              {conveyorQuery.isLoading ? <StatusRowsSkeleton rows={3} /> : null}
               {conveyorQuery.isSuccess && conveyor!.lines.length === 0 ? (
                 <OperationalEmptyState
                   variant="embedded"
@@ -554,7 +555,7 @@ export function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            {summaryQuery.isLoading ? <FeedListSkeleton rows={5} /> : null}
+            {summaryQuery.isLoading ? <RecentOrdersSkeleton rows={5} /> : null}
             {summaryQuery.isSuccess && summary!.recentOrders.length === 0 ? (
               <OperationalEmptyState
                 variant="embedded"
@@ -611,7 +612,7 @@ export function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            {summaryQuery.isLoading ? <FeedListSkeleton rows={4} /> : null}
+            {summaryQuery.isLoading ? <RecentCustomersSkeleton rows={4} /> : null}
             {summaryQuery.isSuccess && summary!.recentCustomers.length === 0 ? (
               <OperationalEmptyState
                 variant="embedded"
@@ -638,6 +639,7 @@ export function DashboardPage() {
             ) : null}
           </CardContent>
         </Card>
+        <DashboardVideos />
       </section>
     </div>
   )

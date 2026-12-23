@@ -126,6 +126,7 @@ export function PackagesPage() {
   const packagesQuery = useQuery({
     queryKey: ['packages', listQuery],
     queryFn: () => fetchPackages(listQuery),
+    placeholderData: (previousData) => previousData,
   })
   const packages = packagesQuery.data?.items ?? []
   const totalCount = packagesQuery.data?.totalCount ?? 0
@@ -403,10 +404,11 @@ export function PackagesPage() {
               activeChipId={statusFilter}
               onChipChange={setStatusFilter}
               countLabel={`${totalCount}`}
+              isFetching={packagesQuery.isFetching}
             />
           </CardHeader>
           <CardContent className="px-0 pt-0">
-            {packagesQuery.isLoading ? <TableListSkeleton columns={6} rows={7} /> : null}
+            {packagesQuery.isLoading ? <TableListSkeleton columns={6} rows={20} variant="packages" /> : null}
             {packagesQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -480,7 +482,7 @@ export function PackagesPage() {
                 description="Kliknij wiersz na liście."
               />
             ) : detailQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="package" />
             ) : detailQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono paczki</AlertTitle>

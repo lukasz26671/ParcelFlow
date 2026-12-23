@@ -10,6 +10,7 @@ import { DocumentHeader } from '@/components/DocumentHeader'
 import { WorkstationShell } from '@/components/layout/WorkstationShell'
 import { LookupCombobox } from '@/components/LookupCombobox'
 import { OperationalEmptyState } from '@/components/OperationalEmptyState'
+import { QueueListSkeleton } from '@/components/skeletons'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -267,7 +268,7 @@ function ShippingWorkstationBody() {
           </CardHeader>
           <CardContent className="max-h-[28rem] overflow-y-auto px-0 pt-0">
             {packagesQuery.isLoading ? (
-              <p className="text-muted-foreground px-4 py-3 text-sm">Ładowanie…</p>
+              <QueueListSkeleton rows={5} withStatus={false} />
             ) : null}
             {!packagesQuery.isLoading && queue.length === 0 ? (
               <div className="p-4">

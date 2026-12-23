@@ -17,25 +17,27 @@ export type RouterContext = {
 }
 
 const AccessDeniedPage = lazyPage(() => import('@/routes/access-denied-page'), 'AccessDeniedPage')
-const CustomersPage = lazyPage(() => import('@/routes/customers-page'), 'CustomersPage')
-const DashboardPage = lazyPage(() => import('@/routes/dashboard-page'), 'DashboardPage')
+const CustomersPage = lazyPage(() => import('@/routes/customers-page'), 'CustomersPage', 'record-customers')
+const DashboardPage = lazyPage(() => import('@/routes/dashboard-page'), 'DashboardPage', 'dashboard')
 const ConveyorsPage = lazyPage(() => import('@/routes/conveyors-page'), 'ConveyorsPage')
-const ExceptionsPage = lazyPage(() => import('@/routes/exceptions-page'), 'ExceptionsPage')
+const ExceptionsPage = lazyPage(() => import('@/routes/exceptions-page'), 'ExceptionsPage', 'record-exceptions')
 const NotFoundPage = lazyPage(() => import('@/routes/not-found-page'), 'NotFoundPage')
-const OrdersPage = lazyPage(() => import('@/routes/orders-page'), 'OrdersPage')
-const PackagesPage = lazyPage(() => import('@/routes/packages-page'), 'PackagesPage')
+const OrdersPage = lazyPage(() => import('@/routes/orders-page'), 'OrdersPage', 'record-orders')
+const PackagesPage = lazyPage(() => import('@/routes/packages-page'), 'PackagesPage', 'record-packages')
 const PackingPage = lazyPage(() => import('@/routes/packing-page'), 'PackingPage')
 const PackingWorkstationPage = lazyPage(
   () => import('@/routes/packing-workstation-page'),
   'PackingWorkstationPage',
+  'packing',
 )
-const ProductsPage = lazyPage(() => import('@/routes/products-page'), 'ProductsPage')
-const ReportsPage = lazyPage(() => import('@/routes/reports-page'), 'ReportsPage')
+const ProductsPage = lazyPage(() => import('@/routes/products-page'), 'ProductsPage', 'record-products')
+const ReportsPage = lazyPage(() => import('@/routes/reports-page'), 'ReportsPage', 'reports')
 const SettingsPage = lazyPage(() => import('@/routes/settings-page'), 'SettingsPage')
-const ShipmentsPage = lazyPage(() => import('@/routes/shipments-page'), 'ShipmentsPage')
+const ShipmentsPage = lazyPage(() => import('@/routes/shipments-page'), 'ShipmentsPage', 'record-shipments')
 const ShippingWorkstationPage = lazyPage(
   () => import('@/routes/shipping-workstation-page'),
   'ShippingWorkstationPage',
+  'shipping',
 )
 const ShipmentSimulatorPage = lazyPage(
   () => import('@/routes/shipment-simulator-page'),
@@ -44,6 +46,7 @@ const ShipmentSimulatorPage = lazyPage(
 const SortingWorkstationPage = lazyPage(
   () => import('@/routes/sorting-workstation-page'),
   'SortingWorkstationPage',
+  'sorting',
 )
 const SupervisorPage = lazyPage(() => import('@/routes/supervisor-page'), 'SupervisorPage')
 const SystemPage = lazyPage(() => import('@/routes/system-page'), 'SystemPage')

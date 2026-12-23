@@ -99,6 +99,7 @@ export function ShipmentsPage() {
   const shipmentsQuery = useQuery({
     queryKey: queryKeys.shipments.list(listQuery),
     queryFn: () => fetchShipments(listQuery),
+    placeholderData: (previousData) => previousData,
   })
   const shipments = shipmentsQuery.data?.items ?? []
   const totalCount = shipmentsQuery.data?.totalCount ?? 0
@@ -319,10 +320,11 @@ export function ShipmentsPage() {
               activeChipId={statusFilter}
               onChipChange={setStatusFilter}
               countLabel={`${totalCount}`}
+              isFetching={shipmentsQuery.isFetching}
             />
           </CardHeader>
           <CardContent className="px-0 pt-0">
-            {shipmentsQuery.isLoading ? <TableListSkeleton columns={5} rows={7} /> : null}
+            {shipmentsQuery.isLoading ? <TableListSkeleton columns={5} rows={20} variant="shipments" /> : null}
             {shipmentsQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -392,7 +394,7 @@ export function ShipmentsPage() {
                 description="Kliknij wiersz na liście."
               />
             ) : detailQuery.isLoading ? (
-              <DetailPanelSkeleton />
+              <DetailPanelSkeleton variant="shipment" />
             ) : detailQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>Nie znaleziono wysyłki</AlertTitle>
