@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -14,14 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { CustomerFormFields } from '@/features/customers/customer-form-fields'
+import { FormSkeleton } from '@/components/skeletons'
 import { Switch } from '@/components/ui/switch'
 import { fetchCustomer, updateCustomer } from '@/features/customers/api'
 import { applyProblemFieldErrors } from '@/features/errors/applyFieldErrors'
 import { useErrorPresenter } from '@/features/errors/ErrorPresenterProvider'
 import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
+import { isValidPhoneNumber } from '@/lib/phone-number'
+import { isValidPolishNip } from '@/lib/polish-nip'
 
 const editCustomerSchema = z.object({
   code: z
@@ -42,7 +44,16 @@ const editCustomerSchema = z.object({
   city: z.string().trim().max(128).optional(),
   postalCode: z.string().trim().max(32).optional(),
   country: z.string().trim().max(64).optional(),
+  nip: z.string().trim().max(18).optional(),
+  contactPerson: z.string().trim().max(200).optional(),
   isActive: z.boolean(),
+}).superRefine((values, context) => {
+  if (!isValidPhoneNumber(values.phone, values.country)) {
+    context.addIssue({ code: 'custom', path: ['phone'], message: 'Nieprawidłowy numer telefonu.' })
+  }
+  if (!isValidPolishNip(values.nip)) {
+    context.addIssue({ code: 'custom', path: ['nip'], message: 'NIP musi mieć 10 cyfr i prawidłową sumę kontrolną.' })
+  }
 })
 
 type EditCustomerFormValues = z.infer<typeof editCustomerSchema>
@@ -76,6 +87,8 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
       city: '',
       postalCode: '',
       country: 'PL',
+      nip: '',
+      contactPerson: '',
       isActive: true,
     },
   })
@@ -92,6 +105,8 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
       city: c.city ?? '',
       postalCode: c.postalCode ?? '',
       country: c.country ?? '',
+      nip: c.nip ?? '',
+      contactPerson: c.contactPerson ?? '',
       isActive: c.isActive,
     })
     setBannerError(null)
@@ -108,6 +123,8 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
         city: values.city?.trim() || null,
         postalCode: values.postalCode?.trim() || null,
         country: values.country?.trim() || null,
+        nip: values.nip?.trim() || null,
+        contactPerson: values.contactPerson?.trim() || null,
         isActive: values.isActive,
       }),
     meta: { suppressGlobalError: true },
@@ -152,11 +169,12 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
         onOpenChange(next)
       }}
     >
-      <DialogContent className="flex max-h-[min(90vh,42rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-        <DialogHeader className="border-border gap-1 border-b px-4 py-3 pr-12">
+      <DialogContent className="flex max-h-[min(92vh,48rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="border-border gap-1 border-b px-4 py-4 pr-12 sm:px-6">
           <DialogTitle>Edytuj klienta</DialogTitle>
           <DialogDescription>Zaktualizuj dane klienta w kartotece.</DialogDescription>
         </DialogHeader>
+        <FormProvider {...form}>
         <form
           className="flex min-h-0 flex-1 flex-col"
           onSubmit={form.handleSubmit((values) => {
@@ -165,14 +183,8 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
             saveMutation.mutate(values)
           })}
         >
-          <div className="grid flex-1 gap-3 overflow-y-auto px-4 py-3">
-            {detailQuery.isLoading ? (
-              <div className="grid gap-2">
-                <Skeleton className="h-9 w-full" />
-                <Skeleton className="h-9 w-full" />
-                <Skeleton className="h-9 w-2/3" />
-              </div>
-            ) : null}
+          <div className="grid flex-1 content-start gap-3 overflow-y-auto px-4 py-4 sm:px-6">
+            {detailQuery.isLoading ? <FormSkeleton /> : null}
             {detailQuery.isError ? (
               <Alert variant="destructive">
                 <AlertTitle>Nie udało się wczytać klienta</AlertTitle>
@@ -185,68 +197,20 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
                 <AlertDescription>{bannerError.detail}</AlertDescription>
               </Alert>
             ) : null}
-            {detailQuery.isSuccess ? (
-              <>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-customer-code">Kod</Label>
-                  <Input id="edit-customer-code" {...form.register('code')} />
-                  {form.formState.errors.code ? (
-                    <p className="text-destructive text-xs">{form.formState.errors.code.message}</p>
-                  ) : null}
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-customer-name">Nazwa</Label>
-                  <Input id="edit-customer-name" {...form.register('name')} />
-                  {form.formState.errors.name ? (
-                    <p className="text-destructive text-xs">{form.formState.errors.name.message}</p>
-                  ) : null}
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-customer-email">E-mail</Label>
-                    <Input id="edit-customer-email" type="email" {...form.register('email')} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-customer-phone">Telefon</Label>
-                    <Input id="edit-customer-phone" {...form.register('phone')} />
-                  </div>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="edit-customer-address">Adres</Label>
-                  <Input id="edit-customer-address" {...form.register('addressLine1')} />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-customer-city">Miasto</Label>
-                    <Input id="edit-customer-city" {...form.register('city')} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-customer-postal">Kod pocztowy</Label>
-                    <Input id="edit-customer-postal" {...form.register('postalCode')} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-customer-country">Kraj</Label>
-                    <Input id="edit-customer-country" {...form.register('country')} />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between rounded-sm border px-3 py-2.5">
-                  <Label htmlFor="edit-customer-active">Klient aktywny</Label>
-                  <Controller
-                    control={form.control}
-                    name="isActive"
-                    render={({ field }) => (
-                      <Switch
-                        id="edit-customer-active"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    )}
-                  />
-                </div>
-              </>
-            ) : null}
+            {detailQuery.isSuccess ? <CustomerFormFields idPrefix="edit-customer" withCode /> : null}
           </div>
-          <DialogFooter className="mx-0 mb-0">
+          <DialogFooter className="mx-0 mb-0 sm:items-center sm:justify-between sm:px-6">
+            <div className="flex items-center gap-2">
+              <Controller
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <Switch id="edit-customer-active" checked={field.value} onCheckedChange={field.onChange} />
+                )}
+              />
+              <Label htmlFor="edit-customer-active">Klient aktywny</Label>
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Anuluj
             </Button>
@@ -256,8 +220,10 @@ export function EditCustomerDialog({ customerId, open, onOpenChange }: EditCusto
             >
               {saveMutation.isPending ? 'Zapisywanie…' : 'Zapisz zmiany'}
             </Button>
+            </div>
           </DialogFooter>
         </form>
+        </FormProvider>
       </DialogContent>
     </Dialog>
   )

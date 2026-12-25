@@ -20,6 +20,14 @@ public sealed class CreateProductCommandValidator : AbstractValidator<CreateProd
             .MaximumLength(200)
             .WithMessage("Nazwa może mieć co najwyżej 200 znaków.");
 
+        RuleFor(x => x.Description)
+            .MaximumLength(2_000)
+            .WithMessage("Opis może mieć co najwyżej 2000 znaków.");
+
+        RuleFor(x => x.Barcode)
+            .MaximumLength(128)
+            .WithMessage("Kod kreskowy może mieć co najwyżej 128 znaków.");
+
         RuleFor(x => x.ProductCategoryIds)
             .NotNull()
             .WithMessage("Kategorie są wymagane.")
@@ -43,5 +51,23 @@ public sealed class CreateProductCommandValidator : AbstractValidator<CreateProd
             .WithMessage("Waga musi być większa od zera.")
             .LessThanOrEqualTo(1_000)
             .WithMessage("Waga może wynosić co najwyżej 1000 kg.");
+
+        RuleFor(x => x.LengthCm)
+            .Must(value => value is null || value > 0)
+            .WithMessage("Długość musi być większa od zera.")
+            .Must(value => value is null || value <= 10_000)
+            .WithMessage("Długość może wynosić co najwyżej 10000 cm.");
+
+        RuleFor(x => x.WidthCm)
+            .Must(value => value is null || value > 0)
+            .WithMessage("Szerokość musi być większa od zera.")
+            .Must(value => value is null || value <= 10_000)
+            .WithMessage("Szerokość może wynosić co najwyżej 10000 cm.");
+
+        RuleFor(x => x.HeightCm)
+            .Must(value => value is null || value > 0)
+            .WithMessage("Wysokość musi być większa od zera.")
+            .Must(value => value is null || value <= 10_000)
+            .WithMessage("Wysokość może wynosić co najwyżej 10000 cm.");
     }
 }

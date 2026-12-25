@@ -1,3 +1,4 @@
+using ParcelFlow.Domain.Entities.Orders;
 using ParcelFlow.Domain.Ids;
 namespace ParcelFlow.Api.Endpoints.Contracts;
 
@@ -6,5 +7,11 @@ public sealed record CreateProductRequest(
     string Name,
     IReadOnlyList<ProductCategoryId> ProductCategoryIds,
     decimal UnitPrice,
+    Vat Vat,
     decimal WeightKg,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? Description = null,
+    string? Barcode = null,
+    decimal? LengthCm = null,
+    decimal? WidthCm = null,
+    decimal? HeightCm = null);

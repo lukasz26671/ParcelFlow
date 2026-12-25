@@ -19,6 +19,8 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(x => x.City).HasMaxLength(128);
         builder.Property(x => x.PostalCode).HasMaxLength(32);
         builder.Property(x => x.Country).HasMaxLength(64);
+        builder.Property(x => x.Nip).HasMaxLength(128);
+        builder.Property(x => x.ContactPerson).HasMaxLength(200);
         builder.HasIndex(x => x.Code).IsUnique();
         AuditableEntityConfiguration.ConfigureAuditProperties(builder, createdAtRequired: true);
     }

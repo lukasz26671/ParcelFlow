@@ -17,4 +17,6 @@ public sealed record CreateCustomerCommand(
     string? City,
     string? PostalCode,
     string? Country,
-    bool IsActive) : ICommand<CustomerDetailDto>;
+    bool IsActive,
+    string? Nip = null,
+    string? ContactPerson = null) : ICommand<CustomerDetailDto>;

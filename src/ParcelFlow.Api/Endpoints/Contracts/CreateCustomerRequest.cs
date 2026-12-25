@@ -9,4 +9,6 @@ public sealed record CreateCustomerRequest(
     string? City,
     string? PostalCode,
     string? Country,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? Nip = null,
+    string? ContactPerson = null);

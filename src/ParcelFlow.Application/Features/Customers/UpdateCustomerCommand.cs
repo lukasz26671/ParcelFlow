@@ -13,4 +13,6 @@ public sealed record UpdateCustomerCommand(
     string? City,
     string? PostalCode,
     string? Country,
-    bool IsActive) : ICommand<CustomerDetailDto>;
+    bool IsActive,
+    string? Nip = null,
+    string? ContactPerson = null) : ICommand<CustomerDetailDto>;

@@ -195,6 +195,7 @@
   Exit code: 0
   sqlcmd -S .\SQLEXPRESS → 16 tables, 20 FKs
   Exit code: 0
+  $env:PARCELFLOW_SQL_DATABASE = "ParcelFlow_IntegrationTests"
   dotnet test ParcelFlow.sln --nologo
   Exit code: 0 (9 unit + 10 integration incl. SchemaTests)
   npm run build (ParcelFlow.Web)

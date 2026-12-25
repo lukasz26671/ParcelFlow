@@ -1,5 +1,6 @@
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
+using ParcelFlow.Domain.Entities.Catalog;
 using ParcelFlow.Domain.Entities.Orders;
 using ParcelFlow.Domain.Ids;
 
@@ -68,7 +69,8 @@ public sealed class OrderFulfillmentTests
             null,
             status,
             orderId);
-        order.Items.Add(OrderItem.Create(orderId, ProductId.New(), quantity, 10m, itemId));
+        var product = Product.Create("TEST-SKU", "Test product", [], 10m, Vat.Standard, 1m);
+        order.Items.Add(OrderItem.Create(orderId, product, quantity, itemId));
         return order;
     }
 }

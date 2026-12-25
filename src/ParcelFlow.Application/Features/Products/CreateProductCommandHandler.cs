@@ -48,8 +48,14 @@ public sealed class CreateProductCommandHandler(
             command.Name.Trim(),
             categoryIds,
             command.UnitPrice,
+            command.Vat,
             command.WeightKg,
-            command.IsActive);
+            command.IsActive,
+            description: command.Description,
+            barcode: command.Barcode,
+            lengthCm: command.LengthCm,
+            widthCm: command.WidthCm,
+            heightCm: command.HeightCm);
 
         db.Products.Add(product);
         await db.SaveChangesAsync(cancellationToken);
@@ -68,7 +74,13 @@ public sealed class CreateProductCommandHandler(
             product.Name,
             ProductDetailMapper.ToCategoryDtos(categories),
             product.UnitPrice,
+            product.Vat,
             product.WeightKg,
-            product.IsActive);
+            product.IsActive,
+            product.Description,
+            product.Barcode,
+            product.LengthCm,
+            product.WidthCm,
+            product.HeightCm);
     }
 }

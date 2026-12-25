@@ -14,12 +14,14 @@ public sealed class CreateCustomerCommandValidatorTests
             "CUST-OK",
             "Acme Sp. z o.o.",
             "ops@acme.local",
-            null,
+            "+48 500 123 456",
             null,
             "Warszawa",
             null,
             "PL",
-            true);
+            true,
+            "856 734 621-5",
+            "  J. Doe  ");
 
         var result = await _validator.TestValidateAsync(command);
         result.ShouldNotHaveAnyValidationErrors();
@@ -59,5 +61,48 @@ public sealed class CreateCustomerCommandValidatorTests
 
         var result = await _validator.TestValidateAsync(command);
         result.ShouldHaveValidationErrorFor(x => x.Email);
+    }
+
+    [Fact]
+    public async Task Business_metadata_length_limits_are_validated()
+    {
+        var command = new CreateCustomerCommand(
+            "CUST-X",
+            "Acme",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true,
+            new string('T', 129),
+            new string('C', 201));
+
+        var result = await _validator.TestValidateAsync(command);
+
+        result.ShouldHaveValidationErrorFor(x => x.Nip);
+        result.ShouldHaveValidationErrorFor(x => x.ContactPerson);
+    }
+
+    [Fact]
+    public async Task Invalid_nip_checksum_and_phone_number_fail_validation()
+    {
+        var command = new CreateCustomerCommand(
+            "CUST-X",
+            "Acme",
+            null,
+            "+48 123",
+            null,
+            null,
+            null,
+            "PL",
+            true,
+            "8567346214");
+
+        var result = await _validator.TestValidateAsync(command);
+
+        result.ShouldHaveValidationErrorFor(x => x.Nip);
+        result.ShouldHaveValidationErrorFor(x => x.Phone);
     }
 }

@@ -9,8 +9,14 @@ export type ProductListItem = {
   name: string
   categories: ProductCategory[]
   unitPrice: number
+  vat: number
   weightKg: number
   isActive: boolean
+  description: string | null
+  barcode: string | null
+  lengthCm: number | null
+  widthCm: number | null
+  heightCm: number | null
 }
 
 export type ProductDetail = ProductListItem
@@ -26,8 +32,14 @@ export type CreateProductPayload = {
   name: string
   productCategoryIds: string[]
   unitPrice: number
+  vat: number
   weightKg: number
   isActive: boolean
+  description?: string | null
+  barcode?: string | null
+  lengthCm?: number
+  widthCm?: number
+  heightCm?: number
 }
 
 export type UpdateProductPayload = CreateProductPayload

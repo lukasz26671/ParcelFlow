@@ -42,7 +42,9 @@ public sealed class GetCustomersQueryHandler(IParcelFlowDbContext db)
                 c.Code.Contains(search) ||
                 c.Name.Contains(search) ||
                 (c.City != null && c.City.Contains(search)) ||
-                (c.Email != null && c.Email.Contains(search)));
+                (c.Email != null && c.Email.Contains(search)) ||
+                (c.Nip != null && c.Nip.Contains(search)) ||
+                (c.ContactPerson != null && c.ContactPerson.Contains(search)));
         }
 
         source = (query.SortBy?.ToLowerInvariant()) switch
@@ -81,7 +83,9 @@ public sealed class GetCustomersQueryHandler(IParcelFlowDbContext db)
                 c.Country,
                 c.IsActive,
                 c.CreatedAtUtc!.Value,
-                c.Orders.Count))
+                c.Orders.Count,
+                c.Nip,
+                c.ContactPerson))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<CustomerListItemDto>(items, total, paging.SafePage, paging.SafePageSize);

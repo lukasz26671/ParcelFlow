@@ -15,7 +15,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -34,6 +34,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { DetailPanelSkeleton, TableListSkeleton } from '@/components/skeletons'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { FormField } from '@/components/FormField'
+import { FormSection } from '@/components/FormSection'
+import { ProductDetailPanel } from '@/features/products/product-detail-panel'
 import {
   createProduct,
   fetchProductCategoryLookups,
@@ -49,6 +53,13 @@ import { useSyncedListSelection } from '@/hooks/useSyncedListSelection'
 import { getErrorMessage, isApiProblemError, isValidationProblem } from '@/lib/api/errors'
 import { formatMoney } from '@/lib/format'
 
+const optionalDimensionSchema = (name: string) =>
+  z
+    .number({ error: `${name} musi być liczbą.` })
+    .gt(0, `${name} musi być większe od zera.`)
+    .max(10_000, `${name} może wynosić co najwyżej 10000 cm.`)
+    .optional()
+
 const createProductSchema = z.object({
   sku: z
     .string()
@@ -57,11 +68,13 @@ const createProductSchema = z.object({
     .max(64)
     .regex(/^[A-Za-z0-9-]+$/, 'Dozwolone litery, cyfry i myślniki.'),
   name: z.string().trim().min(1, 'Nazwa jest wymagana.').max(200),
+  description: z.string().trim().max(2_000, 'Opis może mieć co najwyżej 2000 znaków.').optional(),
+  barcode: z.string().trim().max(128, 'Kod kreskowy może mieć co najwyżej 128 znaków.').optional(),
   productCategoryIds: z
     .array(z.guid())
     .min(1, 'Wybierz co najmniej jedną kategorię.')
     .max(8, 'Produkt może mieć co najwyżej 8 kategorii.'),
-  unitPrice: z
+  grossPrice: z
     .number({ error: 'Cena musi być liczbą.' })
     .min(0, 'Cena nie może być ujemna.')
     .max(1_000_000),
@@ -69,10 +82,23 @@ const createProductSchema = z.object({
     .number({ error: 'Waga musi być liczbą.' })
     .gt(0, 'Waga musi być większa od zera.')
     .max(1_000),
+  lengthCm: optionalDimensionSchema('Długość'),
+  widthCm: optionalDimensionSchema('Szerokość'),
+  heightCm: optionalDimensionSchema('Wysokość'),
   isActive: z.boolean(),
+  vat: z.number(),
 })
 
 type CreateProductFormValues = z.infer<typeof createProductSchema>
+
+function calculateNetPrice(grossPrice: number, vat: number) {
+  const divisor = 1 + vat / 100
+  return divisor > 0 ? Math.round((grossPrice / divisor + Number.EPSILON) * 100) / 100 : 0
+}
+
+function calculateGrossPrice(netPrice: number, vat: number) {
+  return Math.round((netPrice * (1 + vat / 100) + Number.EPSILON) * 100) / 100
+}
 
 function CategoryBadges({ categories }: { categories: ProductListItem['categories'] }) {
   if (categories.length === 0) {
@@ -109,11 +135,11 @@ export function ProductsPage() {
   const debouncedSearch = useDebouncedValue(search, 300)
   const [activityFilter, setActivityFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'sku', desc: false }])
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [bannerError, setBannerError] = useState<{ title: string; detail: string } | null>(null)
   useFocusId(setSelectedId)
 
-  const sortBy = sorting[0]?.id ?? 'sku'
+  const sortBy = sorting[0]?.id ?? 'name'
   const sortDir = sorting[0]?.desc ? 'desc' : 'asc'
   const listQuery = {
     search: debouncedSearch.trim() || undefined,
@@ -144,10 +170,16 @@ export function ProductsPage() {
     defaultValues: {
       sku: '',
       name: '',
+      description: '',
+      barcode: '',
       productCategoryIds: [],
-      unitPrice: 0,
+      grossPrice: 0,
       weightKg: 0.5,
+      lengthCm: undefined,
+      widthCm: undefined,
+      heightCm: undefined,
       isActive: true,
+      vat: 23,
     },
   })
 
@@ -160,7 +192,17 @@ export function ProductsPage() {
   const isEditMode = editingProductId !== null
 
   const createMutation = useMutation({
-    mutationFn: createProduct,
+    mutationFn: (values: CreateProductFormValues) => {
+      const { grossPrice, ...productValues } = values
+      return createProduct({
+        ...productValues,
+        unitPrice: calculateNetPrice(grossPrice, values.vat),
+        sku: values.sku.trim(),
+        name: values.name.trim(),
+        description: values.description?.trim() || null,
+        barcode: values.barcode?.trim() || null,
+      })
+    },
     meta: { suppressGlobalError: true },
     onSuccess: async (created) => {
       setBannerError(null)
@@ -172,10 +214,16 @@ export function ProductsPage() {
       form.reset({
         sku: '',
         name: '',
+        description: '',
+        barcode: '',
         productCategoryIds: [],
-        unitPrice: 0,
+        grossPrice: 0,
         weightKg: 0.5,
+        lengthCm: undefined,
+        widthCm: undefined,
+        heightCm: undefined,
         isActive: true,
+        vat: 23,
       })
     },
     onError: (error) => {
@@ -207,10 +255,16 @@ export function ProductsPage() {
       updateProduct(editingProductId!, {
         sku: values.sku.trim(),
         name: values.name.trim(),
+        description: values.description?.trim() || null,
+        barcode: values.barcode?.trim() || null,
         productCategoryIds: values.productCategoryIds,
-        unitPrice: values.unitPrice,
+        unitPrice: calculateNetPrice(values.grossPrice, values.vat),
         weightKg: values.weightKg,
+        lengthCm: values.lengthCm,
+        widthCm: values.widthCm,
+        heightCm: values.heightCm,
         isActive: values.isActive,
+        vat: values.vat,
       }),
     meta: { suppressGlobalError: true },
     onSuccess: async (updated) => {
@@ -250,11 +304,12 @@ export function ProductsPage() {
     return [
       helper.accessor('name', {
         header: 'Produkt',
-        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
-      }),
-      helper.accessor('sku', {
-        header: 'SKU',
-        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+        cell: ({ row }) => (
+          <div className="grid gap-0.5">
+            <span className="font-medium">{row.original.name}</span>
+            <span className="text-muted-foreground text-xs tabular-nums">{row.original.sku}</span>
+          </div>
+        ),
       }),
       helper.accessor((row) => row.categories.map((c) => c.name).join(', '), {
         id: 'categoryName',
@@ -262,9 +317,12 @@ export function ProductsPage() {
         cell: ({ row }) => <CategoryBadges categories={row.original.categories} />,
       }),
       helper.accessor('unitPrice', {
-        header: 'Cena',
-        cell: (info) => (
-          <span className="block text-right tabular-nums">{formatMoney(info.getValue())}</span>
+        header: 'Cena netto',
+        cell: ({ row }) => (
+          <div className="grid gap-0.5 text-right tabular-nums">
+            <span>{formatMoney(row.original.unitPrice)}</span>
+            <span className="text-muted-foreground text-xs">VAT {row.original.vat}%</span>
+          </div>
         ),
       }),
       helper.accessor('isActive', {
@@ -329,10 +387,16 @@ export function ProductsPage() {
     form.reset({
       sku: '',
       name: '',
+      description: '',
+      barcode: '',
       productCategoryIds: [],
-      unitPrice: 0,
+      grossPrice: 0,
       weightKg: 0.5,
+      lengthCm: undefined,
+      widthCm: undefined,
+      heightCm: undefined,
       isActive: true,
+      vat: 23,
     })
     setBannerError(null)
     setCreateOpen(true)
@@ -343,10 +407,16 @@ export function ProductsPage() {
     form.reset({
       sku: product.sku,
       name: product.name,
+      description: product.description ?? '',
+      barcode: product.barcode ?? '',
       productCategoryIds: product.categories.map((c) => c.id),
-      unitPrice: product.unitPrice,
+      grossPrice: calculateGrossPrice(product.unitPrice, product.vat),
       weightKg: product.weightKg,
+      lengthCm: product.lengthCm ?? undefined,
+      widthCm: product.widthCm ?? undefined,
+      heightCm: product.heightCm ?? undefined,
       isActive: product.isActive,
+      vat: product.vat,
     })
     setBannerError(null)
     setCreateOpen(true)
@@ -368,12 +438,12 @@ export function ProductsPage() {
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]">
-        <Card className="overflow-hidden py-0">
+        <Card className="min-w-0 overflow-hidden py-0">
           <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
             <ListToolbar
               query={search}
               onQueryChange={setSearch}
-              placeholder="SKU, nazwa, kategoria…"
+              placeholder="SKU, nazwa, kod kreskowy, kategoria…"
               chips={activityChips}
               activeChipId={activityFilter}
               onChipChange={setActivityFilter}
@@ -381,8 +451,8 @@ export function ProductsPage() {
               isFetching={productsQuery.isFetching}
             />
           </CardHeader>
-          <CardContent className="px-0 pt-0">
-            {productsQuery.isLoading ? <TableListSkeleton columns={6} rows={20} variant="products" /> : null}
+          <CardContent className="flex flex-1 flex-col px-0 pt-0">
+            {productsQuery.isLoading ? <TableListSkeleton columns={6} rows={8} variant="products" /> : null}
             {productsQuery.isError ? (
               <div className="p-4">
                 <Alert variant="destructive">
@@ -426,6 +496,7 @@ export function ProductsPage() {
                 }
               />
             ) : null}
+            <div className="mt-auto">
             <PaginationBar
               page={page}
               pageSize={20}
@@ -437,64 +508,22 @@ export function ProductsPage() {
                 setActivityFilter('all')
               }}
             />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="border-b [.border-b]:pb-3">
-            <CardTitle>Szczegóły</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {!selectedId ? (
-              <OperationalEmptyState
-                icon={<Boxes />}
-                title="Wybierz produkt"
-                description="Kliknij wiersz na liście."
-              />
+        <Card className="min-w-0 xl:self-start">
+          <CardContent>
+            {selected ? (
+              <ProductDetailPanel product={selected} onEdit={() => openEdit(selected)} />
             ) : productsQuery.isLoading ? (
               <DetailPanelSkeleton variant="product" />
-            ) : !selected ? (
+            ) : (
               <OperationalEmptyState
                 icon={<Boxes />}
                 title="Wybierz produkt"
                 description="Kliknij wiersz na liście."
               />
-            ) : (
-              <div className="grid gap-3 text-sm">
-                <div>
-                  <p className="text-lg font-semibold">{selected.name}</p>
-                  <p className="text-muted-foreground text-xs tabular-nums">{selected.sku}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-muted-foreground text-xs">Kategorie</p>
-                    <CategoryBadges categories={selected.categories} />
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground text-xs">Waga</p>
-                    <p className="tabular-nums">{selected.weightKg.toFixed(3)} kg</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground text-xs">Cena</p>
-                    <p className="tabular-nums">{formatMoney(selected.unitPrice)}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground text-xs">Status</p>
-                    <Badge variant={selected.isActive ? 'secondary' : 'outline'}>
-                      {selected.isActive ? 'Aktywny' : 'Nieaktywny'}
-                    </Badge>
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="w-fit"
-                  onClick={() => openEdit(selected)}
-                >
-                  Edytuj
-                </Button>
-              </div>
             )}
           </CardContent>
         </Card>
@@ -506,8 +535,8 @@ export function ProductsPage() {
           if (!next) closeProductForm()
         }}
       >
-        <DialogContent className="flex max-h-[min(92vh,40rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-          <DialogHeader className="border-border gap-1 border-b px-4 py-3 pr-12">
+        <DialogContent className="flex max-h-[min(92vh,50rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+          <DialogHeader className="border-border gap-1 border-b px-4 py-4 pr-12 sm:px-6">
             <DialogTitle>{isEditMode ? 'Edytuj produkt' : 'Nowy produkt'}</DialogTitle>
             <DialogDescription>
               {isEditMode
@@ -521,85 +550,164 @@ export function ProductsPage() {
               isEditMode ? updateMutation.mutate(values) : createMutation.mutate(values),
             )}
           >
-            <div className="grid flex-1 gap-4 overflow-y-auto px-4 py-3">
+            <div className="grid flex-1 content-start gap-3 overflow-y-auto px-4 py-4 sm:px-6">
               {bannerError ? (
                 <Alert variant="destructive">
                   <AlertTitle>{bannerError.title}</AlertTitle>
                   <AlertDescription>{bannerError.detail}</AlertDescription>
                 </Alert>
               ) : null}
-              <div className="grid gap-2">
-                <Label htmlFor="sku">SKU</Label>
-                <Input id="sku" placeholder="np. RTR-AX1800" {...form.register('sku')} />
-                {form.formState.errors.sku ? (
-                  <p className="text-destructive text-xs">{form.formState.errors.sku.message}</p>
-                ) : null}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="name">Nazwa</Label>
-                <Input id="name" {...form.register('name')} />
-                {form.formState.errors.name ? (
-                  <p className="text-destructive text-xs">{form.formState.errors.name.message}</p>
-                ) : null}
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="productCategoryIds">Kategorie</Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1.5 px-2 text-xs"
-                    onClick={() => setCategoryDialogOpen(true)}
-                  >
-                    <Tags className="size-3.5" />
-                    Nowa kategoria
-                  </Button>
-                </div>
-                <Controller
-                  control={form.control}
-                  name="productCategoryIds"
-                  render={({ field }) => (
-                    <MultiSelectCombobox
-                      id="productCategoryIds"
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      options={categoryOptions}
-                      placeholder="Wybierz kategorie…"
-                      maxSelected={8}
-                      invalid={!!form.formState.errors.productCategoryIds}
+              <div className="divide-border divide-y">
+                <FormSection title="Katalog">
+                  <FormField id="name" label="Nazwa" error={form.formState.errors.name?.message}>
+                    <Input id="name" maxLength={200} {...form.register('name')} />
+                  </FormField>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField id="sku" label="SKU" error={form.formState.errors.sku?.message}>
+                      <Input id="sku" placeholder="np. RTR-AX1800" {...form.register('sku')} />
+                    </FormField>
+                    <FormField
+                      id="barcode"
+                      label="Kod kreskowy (opcjonalnie)"
+                      error={form.formState.errors.barcode?.message}
+                    >
+                      <Input id="barcode" maxLength={128} {...form.register('barcode')} />
+                    </FormField>
+                  </div>
+                  <div className="grid gap-2">
+                    <div className="flex h-4 items-center justify-between gap-2">
+                      <Label htmlFor="productCategoryIds">Kategorie</Label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="-mr-2 h-6 gap-1.5 px-2 text-xs"
+                        onClick={() => setCategoryDialogOpen(true)}
+                      >
+                        <Tags className="size-3.5" />
+                        Nowa kategoria
+                      </Button>
+                    </div>
+                    <Controller
+                      control={form.control}
+                      name="productCategoryIds"
+                      render={({ field }) => (
+                        <MultiSelectCombobox
+                          id="productCategoryIds"
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          options={categoryOptions}
+                          placeholder="Wybierz kategorie…"
+                          maxSelected={8}
+                          invalid={!!form.formState.errors.productCategoryIds}
+                        />
+                      )}
                     />
-                  )}
-                />
-                {form.formState.errors.productCategoryIds ? (
-                  <p className="text-destructive text-xs">
-                    {form.formState.errors.productCategoryIds.message}
-                  </p>
-                ) : null}
+                    {form.formState.errors.productCategoryIds ? (
+                      <p className="text-destructive text-xs">
+                        {form.formState.errors.productCategoryIds.message}
+                      </p>
+                    ) : null}
+                  </div>
+                  <FormField
+                    id="description"
+                    label="Opis (opcjonalnie)"
+                    error={form.formState.errors.description?.message}
+                  >
+                    <Textarea
+                      id="description"
+                      rows={2}
+                      maxLength={2_000}
+                      {...form.register('description')}
+                    />
+                  </FormField>
+                </FormSection>
+                <FormSection title="Cena">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <FormField
+                      id="grossPrice"
+                      label="Cena brutto (PLN)"
+                      error={form.formState.errors.grossPrice?.message}
+                    >
+                      <Input
+                        id="grossPrice"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        {...form.register('grossPrice', { valueAsNumber: true })}
+                      />
+                    </FormField>
+                    <FormField id="vat" label="Stawka VAT">
+                      <select
+                        id="vat"
+                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                        {...form.register('vat', { valueAsNumber: true })}
+                      >
+                        <option value={23}>23%</option>
+                        <option value={8}>8%</option>
+                        <option value={5}>5%</option>
+                        <option value={0}>0%</option>
+                      </select>
+                    </FormField>
+                    <FormField id="unitPrice" label="Cena netto (bazowa)">
+                      <output
+                        id="unitPrice"
+                        htmlFor="grossPrice vat"
+                        className="bg-muted/40 flex h-8 items-center rounded-lg px-2.5 text-sm font-medium tabular-nums"
+                      >
+                        {formatMoney(
+                          calculateNetPrice(Number(form.watch('grossPrice')) || 0, Number(form.watch('vat')) || 0),
+                        )}
+                      </output>
+                    </FormField>
+                  </div>
+                </FormSection>
+                <FormSection title="Logistyka">
+                  <div className="grid gap-3 sm:grid-cols-4">
+                    <FormField
+                      id="weightKg"
+                      label="Waga (kg)"
+                      error={form.formState.errors.weightKg?.message}
+                    >
+                      <Input
+                        id="weightKg"
+                        type="number"
+                        step="0.001"
+                        {...form.register('weightKg', { valueAsNumber: true })}
+                      />
+                    </FormField>
+                    {(
+                      [
+                        ['lengthCm', 'Długość (cm)'],
+                        ['widthCm', 'Szerokość (cm)'],
+                        ['heightCm', 'Wysokość (cm)'],
+                      ] as const
+                    ).map(([name, label]) => (
+                      <FormField
+                        key={name}
+                        id={name}
+                        label={label}
+                        error={form.formState.errors[name]?.message}
+                      >
+                        <Input
+                          id={name}
+                          type="number"
+                          min="0.01"
+                          max="10000"
+                          step="0.01"
+                          {...form.register(name, {
+                            setValueAs: (value) => (value === '' ? undefined : Number(value)),
+                          })}
+                        />
+                      </FormField>
+                    ))}
+                  </div>
+                </FormSection>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-2">
-                  <Label htmlFor="unitPrice">Cena (PLN)</Label>
-                  <Input
-                    id="unitPrice"
-                    type="number"
-                    step="0.01"
-                    {...form.register('unitPrice', { valueAsNumber: true })}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="weightKg">Waga (kg)</Label>
-                  <Input
-                    id="weightKg"
-                    type="number"
-                    step="0.001"
-                    {...form.register('weightKg', { valueAsNumber: true })}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-between rounded-sm border px-3 py-2">
-                <Label htmlFor="isActive">Aktywny w katalogu</Label>
+            </div>
+            <DialogFooter className="mx-0 mb-0 sm:items-center sm:justify-between sm:px-6">
+              <div className="flex items-center gap-2">
                 <Controller
                   control={form.control}
                   name="isActive"
@@ -607,15 +715,16 @@ export function ProductsPage() {
                     <Switch id="isActive" checked={field.value} onCheckedChange={field.onChange} />
                   )}
                 />
+                <Label htmlFor="isActive">Aktywny w katalogu</Label>
               </div>
-            </div>
-            <DialogFooter className="mx-0 mb-0">
-              <Button type="button" variant="outline" onClick={() => closeProductForm()}>
-                Anuluj
-              </Button>
-              <Button type="submit" disabled={savePending}>
-                {savePending ? 'Zapisywanie…' : isEditMode ? 'Zapisz zmiany' : 'Zapisz produkt'}
-              </Button>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <Button type="button" variant="outline" onClick={() => closeProductForm()}>
+                  Anuluj
+                </Button>
+                <Button type="submit" disabled={savePending}>
+                  {savePending ? 'Zapisywanie…' : isEditMode ? 'Zapisz zmiany' : 'Zapisz produkt'}
+                </Button>
+              </div>
             </DialogFooter>
           </form>
         </DialogContent>

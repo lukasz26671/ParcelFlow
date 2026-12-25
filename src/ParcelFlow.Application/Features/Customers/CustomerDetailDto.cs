@@ -13,4 +13,6 @@ public sealed record CustomerDetailDto(
     string? Country,
     bool IsActive,
     DateTimeOffset CreatedAtUtc,
-    int OrderCount);
+    int OrderCount,
+    string? Nip,
+    string? ContactPerson);

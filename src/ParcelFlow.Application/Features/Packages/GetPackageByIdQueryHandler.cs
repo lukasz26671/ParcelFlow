@@ -34,8 +34,8 @@ public sealed class GetPackageByIdQueryHandler(IParcelFlowDbContext db)
                 p.Items.Select(i => new PackageItemDto(
                     i.Id,
                     i.OrderItemId,
-                    i.OrderItem.Product.Sku,
-                    i.OrderItem.Product.Name,
+                    i.OrderItem.ProductSkuSnapshot,
+                    i.OrderItem.ProductNameSnapshot,
                     i.Quantity)).ToList()))
             .FirstOrDefaultAsync(cancellationToken);
 

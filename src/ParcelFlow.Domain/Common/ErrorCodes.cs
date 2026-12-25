@@ -27,6 +27,7 @@ public static class ErrorCodes
     public const string OrderNotFound = "order.not_found";
     public const string OrderPackNotAllowed = "order.pack_not_allowed";
     public const string OrderNumberConflict = "order.number_conflict";
+    public const string OrderInvoiceRequiresNip = "order.invoice_requires_nip";
     public const string OrderItemNotFound = "order_item.not_found";
     public const string OrderNotEditable = "order.not_editable";
     public const string OrderItemDuplicate = "order_item.duplicate_product";

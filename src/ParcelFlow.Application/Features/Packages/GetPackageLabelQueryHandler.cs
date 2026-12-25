@@ -25,7 +25,7 @@ public sealed class GetPackageLabelQueryHandler(
                 p.Status,
                 p.WeightKg,
                 OrderNumber = p.Order.OrderNumber,
-                CustomerName = p.Order.Customer.Name,
+                CustomerName = p.Order.CustomerNameSnapshot,
             })
             .FirstOrDefaultAsync(cancellationToken);
 

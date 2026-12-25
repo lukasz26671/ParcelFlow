@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using ParcelFlow.Domain.Entities.Shipments;
 using ParcelFlow.Domain.Ids;
 using ParcelFlow.Infrastructure.Persistence;
 
@@ -61,10 +62,21 @@ public sealed class ShipmentSliceTests : IClassFixture<WebApplicationFactory<Pro
     [Fact]
     public async Task Create_shipment_on_package_with_active_shipment_returns_conflict()
     {
+        var packageId = await CreateSortedPackageAsync();
+        await using (var db = _sql.CreateContext())
+        {
+            db.Shipments.Add(Shipment.Create(
+                $"TRK-{Guid.NewGuid():N}"[..16].ToUpperInvariant(),
+                PackageId.From(packageId),
+                DemoDataSeeder.CarrierId,
+                null));
+            await db.SaveChangesAsync();
+        }
+
         using var response = await _client.PostAsJsonAsync("/api/v1/shipments", new
         {
             trackingNumber = $"TRK-{Guid.NewGuid():N}"[..16].ToUpperInvariant(),
-            packageId = DemoDataSeeder.PackageId,
+            packageId,
             carrierId = DemoDataSeeder.CarrierId,
             sortingZoneId = (SortingZoneId?)null,
             employeeId = (EmployeeId?)null,

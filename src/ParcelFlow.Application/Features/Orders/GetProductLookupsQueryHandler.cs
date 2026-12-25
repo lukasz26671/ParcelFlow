@@ -16,9 +16,8 @@ public sealed class GetProductLookupsQueryHandler(IParcelFlowDbContext db)
 
         var products = await db.Products
             .AsNoTracking()
-            .Where(p => p.IsActive)
             .OrderBy(p => p.Sku)
-            .Select(p => new ProductLookupDto(p.Id, p.Sku, p.Name, p.UnitPrice, p.IsActive))
+            .Select(p => new ProductLookupDto(p.Id, p.Sku, p.Name, p.Barcode, p.UnitPrice, p.IsActive, p.Vat))
             .ToListAsync(cancellationToken);
 
         return products;

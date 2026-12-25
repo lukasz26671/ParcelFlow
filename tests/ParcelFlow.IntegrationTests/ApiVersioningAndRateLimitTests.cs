@@ -115,6 +115,7 @@ public sealed class ApiVersioningAndRateLimitTests : IClassFixture<WebApplicatio
             {
                 builder.UseSetting("RateLimiting:MutationPermitLimit", "1");
                 builder.UseSetting("RateLimiting:MutationWindowSeconds", "60");
+                builder.UseSetting("RateLimiting:QueueLimit", "0");
                 builder.UseSetting("RateLimiting:ApiPermitLimit", "1000");
             }
         }).CreateClient();

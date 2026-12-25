@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
 using Microsoft.AspNetCore.RateLimiting;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.Options;
 using ParcelFlow.Api.ErrorHandling;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Serialization;
+using ParcelFlow.Domain.Entities.Orders;
 
 namespace ParcelFlow.Api.Configuration;
 
@@ -59,6 +61,10 @@ public static class ApiServiceCollectionExtensions
         services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.Converters.Add(new StronglyTypedIdJsonConverterFactory());
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<OrderPriority>());
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DiscountType>());
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SaleType>());
+            options.SerializerOptions.Converters.Add(new VatJsonConverter());
         });
 
         services.AddOpenApi(ApiRouteConstants.OpenApiDocumentName, options =>

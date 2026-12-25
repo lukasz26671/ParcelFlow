@@ -1,3 +1,4 @@
+using ParcelFlow.Domain.Entities.Orders;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.Application.Features.Orders;
@@ -9,4 +10,8 @@ public sealed record OrderItemDto(
     string ProductName,
     int Quantity,
     decimal UnitPrice,
-    decimal LineTotal);
+    decimal LineTotal,
+    DiscountType? DiscountType,
+    decimal? DiscountValue,
+    decimal DiscountAmount,
+    int VatPercent);

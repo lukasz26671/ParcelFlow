@@ -25,6 +25,31 @@ public sealed class GetDashboardSummaryQueryHandler(IParcelFlowDbContext db)
             .Take(1)
             .DefaultIfEmpty();
 
+        var orderSubtotals = db.Orders.AsNoTracking().Select(order => new
+        {
+            Order = order,
+            order.DiscountType,
+            order.DiscountValue,
+            ItemsSubtotal = order.Items.Sum(item =>
+                item.UnitPrice * item.Quantity -
+                (item.DiscountType == DiscountType.FixedAmount
+                    ? (item.DiscountValue ?? 0m) < item.UnitPrice * item.Quantity
+                        ? item.DiscountValue ?? 0m
+                        : item.UnitPrice * item.Quantity
+                    : item.DiscountType == DiscountType.Percentage
+                        ? Math.Round(item.UnitPrice * item.Quantity * (item.DiscountValue ?? 0m) / 100m, 2)
+                        : 0m)),
+        });
+
+        var netOrderTotals = orderSubtotals.Select(order => order.ItemsSubtotal -
+            (order.DiscountType == DiscountType.FixedAmount
+                ? (order.DiscountValue ?? 0m) < order.ItemsSubtotal
+                    ? order.DiscountValue ?? 0m
+                    : order.ItemsSubtotal
+                : order.DiscountType == DiscountType.Percentage
+                    ? Math.Round(order.ItemsSubtotal * (order.DiscountValue ?? 0m) / 100m, 2)
+                    : 0m));
+
         var totals = await (
             from _ in seed
             select new DashboardTotals(
@@ -36,19 +61,26 @@ public sealed class GetDashboardSummaryQueryHandler(IParcelFlowDbContext db)
                 (from order in db.Orders
                  where order.Status == OrderStatus.Received || order.Status == OrderStatus.Packing
                  select order).Count(),
-                (from item in db.OrderItems select item.UnitPrice * item.Quantity).Sum()))
+                netOrderTotals.Sum()))
             .SingleAsync(cancellationToken);
 
         var recentOrders = await (
-            from order in db.Orders.AsNoTracking()
-            orderby order.OrderedAtUtc descending
+            from order in orderSubtotals
+            orderby order.Order.OrderedAtUtc descending
             select new DashboardRecentOrderDto(
-                order.Id,
-                order.OrderNumber,
-                order.Customer.Name,
-                order.Status.ToString(),
-                order.OrderedAtUtc,
-                (from item in order.Items select item.UnitPrice * item.Quantity).Sum()))
+                order.Order.Id,
+                order.Order.OrderNumber,
+                order.Order.CustomerNameSnapshot,
+                order.Order.Status.ToString(),
+                order.Order.OrderedAtUtc,
+                order.ItemsSubtotal -
+                (order.DiscountType == DiscountType.FixedAmount
+                    ? (order.DiscountValue ?? 0m) < order.ItemsSubtotal
+                        ? order.DiscountValue ?? 0m
+                        : order.ItemsSubtotal
+                    : order.DiscountType == DiscountType.Percentage
+                        ? Math.Round(order.ItemsSubtotal * (order.DiscountValue ?? 0m) / 100m, 2)
+                        : 0m)))
             .Take(5)
             .ToListAsync(cancellationToken);
 

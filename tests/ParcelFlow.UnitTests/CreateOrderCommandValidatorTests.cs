@@ -1,5 +1,6 @@
 using FluentValidation.TestHelper;
 using ParcelFlow.Application.Features.Orders;
+using ParcelFlow.Domain.Entities.Orders;
 using ParcelFlow.Domain.Ids;
 
 namespace ParcelFlow.UnitTests;
@@ -80,5 +81,24 @@ public sealed class CreateOrderCommandValidatorTests
         var result = await _validator.TestValidateAsync(command);
 
         result.ShouldHaveValidationErrorFor("items[0].quantity");
+    }
+
+    [Fact]
+    public async Task Invalid_priority_and_oversized_recipient_fields_fail()
+    {
+        var command = new CreateOrderCommand(
+            CustomerId.New(),
+            "ORD-TEST-5",
+            null,
+            [new CreateOrderItemDto(ProductId.New(), 1)],
+            (OrderPriority)99,
+            RecipientName: new string('R', 201),
+            DeliveryCountry: new string('C', 65));
+
+        var result = await _validator.TestValidateAsync(command);
+
+        result.ShouldHaveValidationErrorFor(x => x.Priority);
+        result.ShouldHaveValidationErrorFor(x => x.RecipientName);
+        result.ShouldHaveValidationErrorFor(x => x.DeliveryCountry);
     }
 }

@@ -5,6 +5,8 @@ export type CustomerListItem = {
   email: string | null
   city: string | null
   country: string | null
+  nip: string | null
+  contactPerson: string | null
   isActive: boolean
   createdAtUtc: string
   orderCount: number
@@ -20,6 +22,8 @@ export type CustomerDetail = {
   city: string | null
   postalCode: string | null
   country: string | null
+  nip: string | null
+  contactPerson: string | null
   isActive: boolean
   createdAtUtc: string
   orderCount: number
@@ -34,6 +38,8 @@ export type CreateCustomerPayload = {
   city?: string | null
   postalCode?: string | null
   country?: string | null
+  nip?: string | null
+  contactPerson?: string | null
   isActive: boolean
 }
 

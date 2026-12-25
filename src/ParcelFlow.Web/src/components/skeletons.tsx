@@ -21,15 +21,15 @@ export function TableListSkeleton({
 }) {
   const shape = variant ? {
     orders: ['number', 'wide', 'badge', 'date', 'money', 'action'],
-    customers: ['name', 'code', 'city', 'badge', 'number', 'action'],
-    products: ['name', 'code', 'tags', 'money', 'badge', 'action'],
+    customers: ['stacked', 'code', 'city', 'badge', 'number', 'action'],
+    products: ['stacked', 'tags', 'money', 'badge', 'action'],
     packages: ['number', 'wide', 'name', 'badge', 'date', 'action'],
     shipments: ['number', 'number', 'name', 'badge', 'action'],
     exceptions: ['number', 'wide', 'badge', 'date', 'action'],
     'packing-report': ['name', 'name', 'progress', 'number', 'number'],
     'sorting-report': ['name', 'badge'],
   }[variant] : null
-  const widths: Record<string, string> = { number: 'w-28', wide: 'w-40', name: 'w-32', code: 'w-20', city: 'w-24', date: 'w-32', money: 'w-24', badge: 'w-16', action: 'w-5', tags: 'w-24', progress: 'w-full' }
+  const widths: Record<string, string> = { stacked: 'w-24', number: 'w-28', wide: 'w-40', name: 'w-32', code: 'w-20', city: 'w-24', date: 'w-32', money: 'w-24', badge: 'w-16', action: 'w-5', tags: 'w-24', progress: 'w-full' }
   const count = shape?.length ?? columns
   return (
     <div className={cn('w-full', className)} aria-hidden>
@@ -45,7 +45,7 @@ export function TableListSkeleton({
         {Array.from({ length: rows }).map((_, row) => (
             <TableRow key={row}>
             {Array.from({ length: count }).map((_, col) => (
-                <TableCell key={col} className="px-4">{shape?.[col] === 'badge' ? <Bone className="h-5 w-16 rounded-full" /> : shape?.[col] === 'action' ? <Bone className="size-5 rounded-full" /> : shape?.[col] === 'tags' ? <span className="flex gap-1"><Bone className="h-5 w-12 rounded-full" /><Bone className="h-5 w-14 rounded-full" /></span> : shape?.[col] === 'progress' ? <Bone className="h-1.5 w-full" /> : <Bone className={cn('h-4', shape ? widths[shape[col]] : col === 0 ? 'w-28' : col === 1 ? 'w-36' : col === count - 1 ? 'w-16' : 'w-20')} />}</TableCell>
+                <TableCell key={col} className="px-4">{shape?.[col] === 'badge' ? <Bone className="h-5 w-16 rounded-full" /> : shape?.[col] === 'action' ? <Bone className="size-5 rounded-full" /> : shape?.[col] === 'tags' ? <span className="flex gap-1"><Bone className="h-5 w-12 rounded-full" /><Bone className="h-5 w-14 rounded-full" /></span> : shape?.[col] === 'stacked' ? <span className="grid gap-1.5"><Bone className="h-4 w-36" /><Bone className="h-3 w-24" /></span> : shape?.[col] === 'progress' ? <Bone className="h-1.5 w-full" /> : <Bone className={cn('h-4', shape ? widths[shape[col]] : col === 0 ? 'w-28' : col === 1 ? 'w-36' : col === count - 1 ? 'w-16' : 'w-20')} />}</TableCell>
             ))}
             </TableRow>
         ))}
@@ -58,7 +58,29 @@ export function TableListSkeleton({
 /** Side panel: title, badge, field grid, optional table block. */
 export function DetailPanelSkeleton({ className, variant = 'generic' }: { className?: string; variant?: 'generic' | 'order' | 'packing-order' | 'customer' | 'product' | 'package' | 'shipment' | 'exception' }) {
   if (variant === 'customer' || variant === 'product') {
-    return <div className={cn('grid gap-4 text-sm', className)} aria-hidden><div className="grid gap-1.5"><Bone className="h-6 w-40"/><Bone className="h-3 w-20"/></div><div className="grid grid-cols-2 gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="grid content-start gap-1.5"><Bone className="h-3 w-16"/>{variant === 'product' && i === 0 ? <div className="flex gap-1"><Bone className="h-5 w-12 rounded-full"/><Bone className="h-5 w-14 rounded-full"/></div> : <Bone className="h-4 w-28 max-w-full"/>}</div>)}</div><Bone className="h-5 w-16 rounded-full"/><Bone className="h-8 w-20"/></div>
+    return (
+      <div className={cn('grid gap-4', className)} aria-hidden>
+        <div className="flex items-start justify-between gap-3">
+          <div className="grid gap-2">
+            <Bone className="h-6 w-44" />
+            <div className="flex items-center gap-2"><Bone className="h-4 w-16" /><Bone className="h-5 w-16 rounded-full" /></div>
+          </div>
+          <Bone className="h-7 w-16" />
+        </div>
+        {variant === 'product' ? <Bone className="h-24 w-full rounded-xl" /> : null}
+        {Array.from({ length: variant === 'customer' ? 3 : 2 }).map((_, section) => (
+          <div key={section} className="border-border grid gap-2.5 border-t pt-3">
+            <Bone className="h-4 w-24" />
+            {Array.from({ length: 3 }).map((_, row) => (
+              <div key={row} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3">
+                <Bone className="h-4 w-20" />
+                <Bone className="h-4 w-36 max-w-full" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    )
   }
   if (variant === 'shipment') {
     return <div className={cn('grid gap-4 text-sm', className)} aria-hidden><div className="grid gap-2"><Bone className="h-7 w-40"/><div className="flex gap-2"><Bone className="h-5 w-16 rounded-full"/><Bone className="h-3 w-44"/></div></div><div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="grid gap-1.5"><Bone className="h-3 w-16"/><Bone className="h-4 w-28"/></div>)}</div><div className="grid gap-2"><Bone className="h-3 w-28"/>{Array.from({ length: 3 }).map((_, i) => <div key={i} className="grid gap-2 rounded-sm border p-3"><div className="flex justify-between"><Bone className="h-4 w-28"/><Bone className="h-3 w-28"/></div><Bone className="h-3 w-40"/></div>)}</div></div>
@@ -323,6 +345,28 @@ export function InlineStatusSkeleton({ className }: { className?: string }) {
     <div className={cn('flex items-center gap-2', className)} aria-hidden>
       <Bone className="size-2 rounded-full" />
       <Bone className="h-4 w-20" />
+    </div>
+  )
+}
+
+/** Sectioned dialog form: matches FormSection layout while a record loads. */
+export function FormSkeleton({ sections = 3 }: { sections?: number }) {
+  return (
+    <div className="divide-border divide-y" aria-hidden>
+      {Array.from({ length: sections }).map((_, section) => (
+        <div key={section} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+          <Bone className="h-4 w-20" />
+          <div className="grid gap-3">
+            {Array.from({ length: 2 }).map((_, row) => (
+              <div key={row} className="grid gap-3 sm:grid-cols-2">
+                {Array.from({ length: 2 }).map((_, field) => (
+                  <div key={field} className="grid gap-2"><Bone className="h-4 w-20" /><Bone className="h-8 w-full" /></div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

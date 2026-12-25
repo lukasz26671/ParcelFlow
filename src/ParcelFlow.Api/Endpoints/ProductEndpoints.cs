@@ -47,8 +47,14 @@ public sealed class ProductEndpoints : IEndpointMapper
                         body.Name,
                         body.ProductCategoryIds,
                         body.UnitPrice,
+                        body.Vat,
                         body.WeightKg,
-                        body.IsActive),
+                        body.IsActive,
+                        body.Description,
+                        body.Barcode,
+                        body.LengthCm,
+                        body.WidthCm,
+                        body.HeightCm),
                     cancellationToken),
                 created => Results.Created(ApiLocations.V1($"products/{created.Id}"), created)))
             .RequireAuthorization(Permissions.OrdersCreate)
@@ -69,8 +75,14 @@ public sealed class ProductEndpoints : IEndpointMapper
                         body.Name,
                         body.ProductCategoryIds,
                         body.UnitPrice,
+                        body.Vat,
                         body.WeightKg,
-                        body.IsActive),
+                        body.IsActive,
+                        body.Description,
+                        body.Barcode,
+                        body.LengthCm,
+                        body.WidthCm,
+                        body.HeightCm),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate)

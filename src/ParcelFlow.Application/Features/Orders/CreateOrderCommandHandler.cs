@@ -3,6 +3,7 @@ using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Common.Auditing;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Common.Numbering;
+using ParcelFlow.Application.Common.Validation;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
 using ParcelFlow.Domain.Entities.Orders;
@@ -38,6 +39,25 @@ public sealed class CreateOrderCommandHandler(
             return Error.BusinessRule(
                 $"Klient jest nieaktywny i nie może składać zamówień.",
                 ErrorCodes.CustomerInactive);
+        }
+
+        if (command.SaleType == SaleType.Invoice && string.IsNullOrWhiteSpace(customer.Nip))
+        {
+            return Error.BusinessRule(
+                "Faktura VAT wymaga NIP klienta. Uzupełnij NIP w kartotece albo wybierz inny sposób sprzedaży.",
+                ErrorCodes.OrderInvoiceRequiresNip);
+        }
+
+        var recipientPhoneValue = NormalizeOptional(command.RecipientPhone) ?? customer.Phone;
+        if (!PhoneNumberNormalizer.TryNormalize(
+                recipientPhoneValue,
+                NormalizeOptional(command.DeliveryCountry) ?? customer.Country,
+                out var recipientPhone))
+        {
+            return Error.Validation(new Dictionary<string, string[]>
+            {
+                ["recipientPhone"] = ["Numer telefonu odbiorcy jest nieprawidłowy."],
+            });
         }
 
         var productIds = command.Items.Select(i => i.ProductId).Distinct().ToArray();
@@ -82,12 +102,30 @@ public sealed class CreateOrderCommandHandler(
             customer.Id,
             orderNumber,
             now,
-            string.IsNullOrWhiteSpace(command.Notes) ? null : command.Notes.Trim());
+            string.IsNullOrWhiteSpace(command.Notes) ? null : command.Notes.Trim(),
+            priority: command.Priority,
+            requestedDeliveryDate: command.RequestedDeliveryDate,
+            recipientName: NormalizeOptional(command.RecipientName) ??
+                NormalizeOptional(customer.ContactPerson) ?? customer.Name,
+            recipientPhone: recipientPhone,
+            deliveryAddressLine1: NormalizeOptional(command.DeliveryAddressLine1) ?? customer.AddressLine1,
+            deliveryCity: NormalizeOptional(command.DeliveryCity) ?? customer.City,
+            deliveryPostalCode: NormalizeOptional(command.DeliveryPostalCode) ?? customer.PostalCode,
+            deliveryCountry: NormalizeOptional(command.DeliveryCountry) ?? customer.Country,
+            discountType: command.DiscountType,
+            discountValue: command.DiscountValue,
+            saleType: command.SaleType);
+        order.CaptureCustomerSnapshot(customer);
 
         foreach (var item in command.Items)
         {
             var product = products[item.ProductId];
-            orderItems.Add(OrderItem.Create(order.Id, product.Id, item.Quantity, product.UnitPrice));
+            orderItems.Add(OrderItem.Create(
+                order.Id,
+                product,
+                item.Quantity,
+                discountType: item.DiscountType,
+                discountValue: item.DiscountValue));
         }
 
         db.Orders.Add(order);
@@ -104,28 +142,62 @@ public sealed class CreateOrderCommandHandler(
 
         await notifier.NotifyChangedAsync(nameof(Order), order.Id.Value, nameof(AuditAction.Created), cancellationToken);
 
-        var total = orderItems.Sum(oi => oi.UnitPrice * oi.Quantity);
+        var subtotal = orderItems.Sum(oi => oi.NetPrice);
+        var orderDiscountAmount = order.CalculateDiscountAmount(subtotal);
+        var totals = OrderTotalsCalculator.Calculate(
+            orderItems.Select(oi => (oi.NetPrice, oi.VatPercent)),
+            orderDiscountAmount,
+            order.SaleType);
         return new OrderDetailDto(
             order.Id,
             order.OrderNumber,
             customer.Id,
-            customer.Name,
+            order.CustomerNameSnapshot,
+            order.CustomerCodeSnapshot,
+            order.CustomerEmailSnapshot,
+            order.CustomerPhoneSnapshot,
+            order.CustomerAddressLine1Snapshot,
+            order.CustomerCitySnapshot,
+            order.CustomerPostalCodeSnapshot,
+            order.CustomerCountrySnapshot,
+            order.CustomerNipSnapshot,
+            order.CustomerContactPersonSnapshot,
             order.OrderedAtUtc,
             order.Status.ToString(),
             order.Notes,
-            total,
+            subtotal - orderDiscountAmount,
             orderItems.Select(oi =>
             {
-                var product = products[oi.ProductId];
                 return new OrderItemDto(
                     oi.Id,
-                    product.Id,
-                    product.Sku,
-                    product.Name,
+                    oi.ProductId,
+                    oi.ProductSkuSnapshot,
+                    oi.ProductNameSnapshot,
                     oi.Quantity,
                     oi.UnitPrice,
-                    oi.UnitPrice * oi.Quantity);
+                    oi.NetPrice,
+                    oi.DiscountType,
+                    oi.DiscountValue,
+                    oi.DiscountAmount,
+                    oi.VatPercent);
             }).ToArray(),
-            Array.Empty<OrderRelatedPackageDto>());
+            Array.Empty<OrderRelatedPackageDto>(),
+            order.Priority.ToString(),
+            order.RequestedDeliveryDate,
+            order.DiscountType,
+            order.DiscountValue,
+            orderDiscountAmount,
+            order.RecipientName,
+            order.RecipientPhone,
+            order.DeliveryAddressLine1,
+            order.DeliveryCity,
+            order.DeliveryPostalCode,
+            order.DeliveryCountry,
+            order.SaleType,
+            totals.Vat,
+            totals.Gross);
     }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

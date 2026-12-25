@@ -1,4 +1,5 @@
 using FluentValidation;
+using ParcelFlow.Application.Common.Validation;
 
 namespace ParcelFlow.Application.Features.Customers;
 
@@ -26,10 +27,20 @@ public sealed class CreateCustomerCommandValidator : AbstractValidator<CreateCus
             .When(x => !string.IsNullOrWhiteSpace(x.Email))
             .WithMessage("Format e-maila jest nieprawidłowy.");
 
-        RuleFor(x => x.Phone).MaximumLength(64).When(x => x.Phone is not null);
+        RuleFor(x => x.Phone)
+            .MaximumLength(64)
+            .Must((command, phone) => PhoneNumberNormalizer.TryNormalize(phone, command.Country, out _))
+            .When(x => !string.IsNullOrWhiteSpace(x.Phone))
+            .WithMessage("Numer telefonu jest nieprawidłowy.");
         RuleFor(x => x.AddressLine1).MaximumLength(256).When(x => x.AddressLine1 is not null);
         RuleFor(x => x.City).MaximumLength(128).When(x => x.City is not null);
         RuleFor(x => x.PostalCode).MaximumLength(32).When(x => x.PostalCode is not null);
         RuleFor(x => x.Country).MaximumLength(64).When(x => x.Country is not null);
+        RuleFor(x => x.Nip)
+            .Must(value => PolishNipValidator.TryNormalize(value, out _))
+            .WithMessage("NIP musi składać się z 10 cyfr i mieć prawidłową sumę kontrolną.");
+        RuleFor(x => x.ContactPerson)
+            .MaximumLength(200)
+            .WithMessage("Osoba kontaktowa może mieć co najwyżej 200 znaków.");
     }
 }

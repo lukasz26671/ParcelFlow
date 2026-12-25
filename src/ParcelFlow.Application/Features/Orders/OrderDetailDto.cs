@@ -1,4 +1,6 @@
 using ParcelFlow.Domain.Ids;
+using ParcelFlow.Domain.Entities.Orders;
+
 namespace ParcelFlow.Application.Features.Orders;
 
 public sealed record OrderDetailDto(
@@ -6,9 +8,32 @@ public sealed record OrderDetailDto(
     string OrderNumber,
     CustomerId CustomerId,
     string CustomerName,
+    string CustomerCode,
+    string? CustomerEmail,
+    string? CustomerPhone,
+    string? CustomerAddressLine1,
+    string? CustomerCity,
+    string? CustomerPostalCode,
+    string? CustomerCountry,
+    string? CustomerNip,
+    string? CustomerContactPerson,
     DateTimeOffset OrderedAtUtc,
     string Status,
     string? Notes,
     decimal TotalAmount,
     IReadOnlyList<OrderItemDto> Items,
-    IReadOnlyList<OrderRelatedPackageDto> Packages);
+    IReadOnlyList<OrderRelatedPackageDto> Packages,
+    string Priority,
+    DateOnly? RequestedDeliveryDate,
+    DiscountType? DiscountType,
+    decimal? DiscountValue,
+    decimal DiscountAmount,
+    string? RecipientName,
+    string? RecipientPhone,
+    string? DeliveryAddressLine1,
+    string? DeliveryCity,
+    string? DeliveryPostalCode,
+    string? DeliveryCountry,
+    SaleType SaleType,
+    decimal VatAmount,
+    decimal GrossAmount);

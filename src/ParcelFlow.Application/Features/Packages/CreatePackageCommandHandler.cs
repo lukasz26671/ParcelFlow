@@ -26,7 +26,6 @@ public sealed class CreatePackageCommandHandler(
 
         var order = await db.Orders
             .Include(o => o.Items)
-            .ThenInclude(i => i.Product)
             .Include(o => o.Packages)
             .ThenInclude(p => p.Items)
             .FirstOrDefaultAsync(o => o.Id == command.OrderId, cancellationToken);
@@ -117,7 +116,7 @@ public sealed class CreatePackageCommandHandler(
             if (item.Quantity > orderItem.Quantity)
             {
                 return Error.BusinessRule(
-                    $"Ilość dla '{orderItem.Product.Sku}' przekracza zamówioną ilość ({orderItem.Quantity}).",
+                    $"Ilość dla '{orderItem.ProductSkuSnapshot}' przekracza zamówioną ilość ({orderItem.Quantity}).",
                     ErrorCodes.PackageItemQuantityExceedsOrder);
             }
         }
@@ -197,8 +196,8 @@ public sealed class CreatePackageCommandHandler(
                 return new PackageItemDto(
                     pi.Id,
                     pi.OrderItemId,
-                    orderItem.Product.Sku,
-                    orderItem.Product.Name,
+                    orderItem.ProductSkuSnapshot,
+                    orderItem.ProductNameSnapshot,
                     pi.Quantity);
             }).ToArray());
     }

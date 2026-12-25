@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ParcelFlow.Application.Abstractions;
 using ParcelFlow.Application.Common.Cqrs;
 using ParcelFlow.Application.Common.Numbering;
+using ParcelFlow.Application.Common.Validation;
 using ParcelFlow.Domain.Common;
 using ParcelFlow.Domain.Entities;
 using ParcelFlow.Domain.Ids;
@@ -41,13 +42,15 @@ public sealed class CreateCustomerCommandHandler(
             code,
             command.Name.Trim(),
             NormalizeOptional(command.Email),
-            NormalizeOptional(command.Phone),
+            NormalizePhone(command.Phone, command.Country),
             NormalizeOptional(command.AddressLine1),
             NormalizeOptional(command.City),
             NormalizeOptional(command.PostalCode),
             NormalizeOptional(command.Country),
             command.IsActive,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            nip: command.Nip,
+            contactPerson: command.ContactPerson);
 
         db.Customers.Add(customer);
         await db.SaveChangesAsync(cancellationToken);
@@ -73,9 +76,14 @@ public sealed class CreateCustomerCommandHandler(
             customer.Country,
             customer.IsActive,
             customer.CreatedAtUtc!.Value,
-            0);
+            0,
+            customer.Nip,
+            customer.ContactPerson);
     }
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? NormalizePhone(string? value, string? country) =>
+        PhoneNumberNormalizer.TryNormalize(value, country, out var normalized) ? normalized : null;
 }

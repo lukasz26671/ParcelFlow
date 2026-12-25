@@ -29,7 +29,9 @@ public sealed class GetCustomerByIdQueryHandler(IParcelFlowDbContext db)
                 c.Country,
                 c.IsActive,
                 c.CreatedAtUtc!.Value,
-                c.Orders.Count))
+                c.Orders.Count,
+                c.Nip,
+                c.ContactPerson))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (customer is null)

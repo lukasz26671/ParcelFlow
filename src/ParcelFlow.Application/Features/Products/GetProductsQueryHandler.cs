@@ -41,6 +41,7 @@ public sealed class GetProductsQueryHandler(IParcelFlowDbContext db)
             source = source.Where(p =>
                 p.Sku.Contains(search) ||
                 p.Name.Contains(search) ||
+                (p.Barcode != null && p.Barcode.Contains(search)) ||
                 p.CategoryLinks.Any(l => l.ProductCategory.Name.Contains(search)));
         }
 
@@ -74,7 +75,13 @@ public sealed class GetProductsQueryHandler(IParcelFlowDbContext db)
                     .ToList(),
                 p.UnitPrice,
                 p.WeightKg,
-                p.IsActive))
+                p.IsActive,
+                p.Description,
+                p.Barcode,
+                p.LengthCm,
+                p.WidthCm,
+                p.HeightCm,
+                p.Vat))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ProductListItemDto>(items, total, paging.SafePage, paging.SafePageSize);

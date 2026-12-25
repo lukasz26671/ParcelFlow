@@ -200,7 +200,7 @@ function SortingWorkstationBody() {
       ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
-        <Card className="gap-0 py-0 lg:sticky lg:top-20">
+        <Card className="gap-0 py-0 lg:sticky lg:top-20 lg:self-stretch">
           <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
             <CardTitle className="flex items-center justify-between gap-2">
               Kolejka paczek
@@ -267,8 +267,8 @@ function SortingWorkstationBody() {
           </CardContent>
         </Card>
 
-        <div className="grid min-w-0 content-start gap-4">
-          <Card>
+        <div className="grid min-w-0 content-start gap-4 lg:contents">
+          <Card className="lg:col-start-2">
             <CardHeader className="border-b [.border-b]:pb-3">
               <CardTitle>Przypisz do strefy</CardTitle>
               <CardDescription>Wybierz strefę docelową dla paczki i zatwierdź.</CardDescription>
@@ -357,7 +357,7 @@ function SortingWorkstationBody() {
             </CardContent>
           </Card>
 
-          <div className="grid items-start gap-4 xl:grid-cols-2">
+          <div className="grid items-start gap-4 lg:col-span-2 lg:grid-cols-2 lg:items-stretch">
             <Card>
               <CardHeader className="border-b [.border-b]:pb-3">
                 <CardTitle>Linie przenośnika</CardTitle>

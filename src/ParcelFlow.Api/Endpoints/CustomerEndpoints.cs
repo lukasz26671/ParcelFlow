@@ -62,7 +62,9 @@ public sealed class CustomerEndpoints : IEndpointMapper
                         body.City,
                         body.PostalCode,
                         body.Country,
-                        body.IsActive),
+                        body.IsActive,
+                        body.Nip,
+                        body.ContactPerson),
                     cancellationToken),
                 created => Results.Created(ApiLocations.V1($"customers/{created.Id}"), created)))
             .RequireAuthorization(Permissions.OrdersCreate)
@@ -87,7 +89,9 @@ public sealed class CustomerEndpoints : IEndpointMapper
                         body.City,
                         body.PostalCode,
                         body.Country,
-                        body.IsActive),
+                        body.IsActive,
+                        body.Nip,
+                        body.ContactPerson),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate)

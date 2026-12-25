@@ -18,6 +18,8 @@ public sealed class Customer : AuditableEntity
     public string? City { get; private set; }
     public string? PostalCode { get; private set; }
     public string? Country { get; private set; }
+    public string? Nip { get; private set; }
+    public string? ContactPerson { get; private set; }
     public bool IsActive { get; private set; } = true;
 
     public ICollection<Order> Orders { get; private set; } = new List<Order>();
@@ -33,7 +35,9 @@ public sealed class Customer : AuditableEntity
         string? country,
         bool isActive,
         DateTimeOffset createdAtUtc,
-        CustomerId? id = null) =>
+        CustomerId? id = null,
+        string? nip = null,
+        string? contactPerson = null) =>
         new()
         {
             Id = id ?? CustomerId.New(),
@@ -45,6 +49,8 @@ public sealed class Customer : AuditableEntity
             City = city,
             PostalCode = postalCode,
             Country = country,
+            Nip = NormalizeNip(nip),
+            ContactPerson = NormalizeOptional(contactPerson),
             IsActive = isActive,
             CreatedAtUtc = createdAtUtc,
         };
@@ -57,7 +63,9 @@ public sealed class Customer : AuditableEntity
         string? addressLine1 = null,
         string? city = null,
         string? postalCode = null,
-        string? country = null)
+        string? country = null,
+        string? nip = null,
+        string? contactPerson = null)
     {
         Code = code;
         Name = name;
@@ -67,7 +75,17 @@ public sealed class Customer : AuditableEntity
         City = city;
         PostalCode = postalCode;
         Country = country;
+        Nip = NormalizeNip(nip);
+        ContactPerson = NormalizeOptional(contactPerson);
     }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? NormalizeNip(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? null
+            : new string(value.Where(character => character != '-' && !char.IsWhiteSpace(character)).ToArray());
 
     public void SetActive(bool isActive) => IsActive = isActive;
 
@@ -82,7 +100,9 @@ public sealed class Customer : AuditableEntity
             source.AddressLine1,
             source.City,
             source.PostalCode,
-            source.Country);
+            source.Country,
+            source.Nip,
+            source.ContactPerson);
         SetActive(source.IsActive);
     }
 }

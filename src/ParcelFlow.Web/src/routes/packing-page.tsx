@@ -279,7 +279,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
   const detail = detailQuery.data
 
   return (
-    <div className={cn('grid gap-5', workstation && 'flex-1')}>
+    <div className={cn('grid gap-5', workstation && 'flex-1 content-start')}>
       {!workstation ? (
         <PageHeader
           title="Stanowisko pakowania"
@@ -329,7 +329,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
         className={cn(
           'grid gap-5',
           workstation
-            ? 'xl:grid-cols-[minmax(14rem,0.9fr)_minmax(0,1.3fr)_minmax(16rem,1fr)]'
+            ? 'lg:grid-cols-[minmax(14rem,0.7fr)_minmax(0,1.3fr)] xl:grid-cols-[minmax(14rem,0.9fr)_minmax(0,1.3fr)_minmax(16rem,1fr)]'
             : 'xl:grid-cols-[minmax(16rem,0.85fr)_minmax(0,1.4fr)_minmax(16rem,0.9fr)]',
         )}
       >
@@ -451,7 +451,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={cn(workstation && 'lg:col-span-2 xl:col-span-1')}>
           <CardHeader className="border-b [.border-b]:pb-3">
             <CardTitle>Pakowanie</CardTitle>
             <CardDescription>Stanowisko, typ, operator - potem etykieta.</CardDescription>
@@ -464,7 +464,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
               </Alert>
             ) : null}
 
-            <form className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)}>
+            <form className={cn('grid gap-4', workstation && 'sm:grid-cols-2 xl:grid-cols-1')} onSubmit={form.handleSubmit(onSubmit)}>
               <div className="grid gap-2">
                 <Label>Stanowisko</Label>
                 <Controller
@@ -535,7 +535,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
                 />
               </div>
               {detail && !canPackOrder(detail.status) ? (
-                <Alert>
+                <Alert className={cn(workstation && 'sm:col-span-2 xl:col-span-1')}>
                   <AlertTitle>Pakowanie niedostępne</AlertTitle>
                   <AlertDescription>{packOrderBlockedReason(detail.status)}</AlertDescription>
                 </Alert>
@@ -543,7 +543,7 @@ export function PackingPage({ mode = 'office' }: PackingPageProps) {
               <Button
                 type="submit"
                 disabled={!detail || !canPackOrder(detail.status) || createMutation.isPending}
-                className={cn('w-full', workstation && 'h-12 text-base')}
+                className={cn('w-full', workstation && 'h-12 text-base sm:col-span-2 xl:col-span-1')}
               >
                 {createMutation.isPending ? 'Pakowanie…' : 'Utwórz paczkę'}
               </Button>

@@ -87,9 +87,49 @@ public sealed class OrderEndpoints : IEndpointMapper
                         body.CustomerId,
                         body.OrderNumber,
                         body.Notes,
-                        body.Items ?? Array.Empty<CreateOrderItemDto>()),
+                        body.Items ?? Array.Empty<CreateOrderItemDto>(),
+                        body.Priority,
+                        body.RequestedDeliveryDate,
+                        body.RecipientName,
+                        body.RecipientPhone,
+                        body.DeliveryAddressLine1,
+                        body.DeliveryCity,
+                        body.DeliveryPostalCode,
+                        body.DeliveryCountry,
+                        body.DiscountType,
+                        body.DiscountValue,
+                        body.SaleType),
                     cancellationToken),
                 created => Results.Created(ApiLocations.V1($"orders/{created.Id}"), created)))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
+
+        group.MapPut("/{orderId:guid}", async (
+            OrderId orderId,
+            UpdateOrderRequest body,
+            ICommandDispatcher commands,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+            ProblemDetailsMapper.Respond(
+                context,
+                await commands.Send(
+                    new UpdateOrderCommand(
+                        orderId,
+                        body.Notes,
+                        body.Priority,
+                        body.RequestedDeliveryDate,
+                        body.RecipientName,
+                        body.RecipientPhone,
+                        body.DeliveryAddressLine1,
+                        body.DeliveryCity,
+                        body.DeliveryPostalCode,
+                        body.DeliveryCountry,
+                        body.DiscountType,
+                        body.DiscountValue,
+                        body.SaleType,
+                        body.Items),
+                    cancellationToken),
+                Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate)
             .RequireRateLimiting(RateLimitPolicyNames.Mutations);
 
@@ -102,7 +142,12 @@ public sealed class OrderEndpoints : IEndpointMapper
             ProblemDetailsMapper.Respond(
                 context,
                 await commands.Send(
-                    new AddOrderItemCommand(orderId, body.ProductId, body.Quantity),
+                    new AddOrderItemCommand(
+                        orderId,
+                        body.ProductId,
+                        body.Quantity,
+                        body.DiscountType,
+                        body.DiscountValue),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate)
@@ -119,6 +164,21 @@ public sealed class OrderEndpoints : IEndpointMapper
                 context,
                 await commands.Send(
                     new UpdateOrderItemCommand(orderId, itemId, body.Quantity),
+                    cancellationToken),
+                Results.Ok))
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .RequireRateLimiting(RateLimitPolicyNames.Mutations);
+
+        group.MapPost("/{orderId:guid}/items/{itemId:guid}/refresh-price", async (
+            OrderId orderId,
+            OrderItemId itemId,
+            ICommandDispatcher commands,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+            ProblemDetailsMapper.Respond(
+                context,
+                await commands.Send(
+                    new RefreshOrderItemPriceCommand(orderId, itemId),
                     cancellationToken),
                 Results.Ok))
             .RequireAuthorization(Permissions.OrdersCreate)

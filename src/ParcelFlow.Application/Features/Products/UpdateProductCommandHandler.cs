@@ -53,7 +53,17 @@ public sealed class UpdateProductCommandHandler(
                 ErrorCodes.ProductSkuConflict);
         }
 
-        product.UpdateDetails(sku, command.Name.Trim(), command.UnitPrice, command.WeightKg);
+        product.UpdateDetails(
+            sku,
+            command.Name.Trim(),
+            command.UnitPrice,
+            command.Vat,
+            command.WeightKg,
+            command.Description,
+            command.Barcode,
+            command.LengthCm,
+            command.WidthCm,
+            command.HeightCm);
         product.SetCategories(categoryIds);
         product.SetActive(command.IsActive);
 
@@ -73,7 +83,13 @@ public sealed class UpdateProductCommandHandler(
             product.Name,
             ProductDetailMapper.ToCategoryDtos(categories),
             product.UnitPrice,
+            product.Vat,
             product.WeightKg,
-            product.IsActive);
+            product.IsActive,
+            product.Description,
+            product.Barcode,
+            product.LengthCm,
+            product.WidthCm,
+            product.HeightCm);
     }
 }

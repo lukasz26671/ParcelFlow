@@ -16,7 +16,7 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219122746_ProductMultipleCategories";
+    public override string LastMigrationId => "20261225190721_AddSaleTypeAndItemVat";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -67,14 +67,30 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("Barcode")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
                 b.Property<DateTimeOffset?>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
 
                 b.Property<Guid?>("CreatedById")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<decimal?>("HeightCm")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
+
+                b.Property<decimal?>("LengthCm")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -96,9 +112,19 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("UpdatedById")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<int>("Vat")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int")
+                    .HasDefaultValue(0)
+                    .HasColumnName("VatPercent");
+
                 b.Property<decimal>("WeightKg")
                     .HasPrecision(10, 3)
                     .HasColumnType("decimal(10,3)");
+
+                b.Property<decimal?>("WidthCm")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
 
                 b.HasKey("Id");
 
@@ -188,6 +214,10 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("nvarchar(32)");
 
+                b.Property<string>("ContactPerson")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
                 b.Property<string>("Country")
                     .HasMaxLength(64)
                     .HasColumnType("nvarchar(64)");
@@ -209,6 +239,10 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Nip")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("Phone")
                     .HasMaxLength(64)
@@ -646,6 +680,72 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("CustomerId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("CustomerAddressLine1Snapshot")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("CustomerCitySnapshot")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<string>("CustomerCodeSnapshot")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("CustomerContactPersonSnapshot")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("CustomerCountrySnapshot")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("CustomerEmailSnapshot")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("CustomerNameSnapshot")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("CustomerNipSnapshot")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<string>("CustomerPhoneSnapshot")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("CustomerPostalCodeSnapshot")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("DeliveryAddressLine1")
+                    .HasMaxLength(520)
+                    .HasColumnType("nvarchar(520)");
+
+                b.Property<string>("DeliveryCity")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<string>("DeliveryCountry")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("DeliveryPostalCode")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("DiscountType")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<decimal?>("DiscountValue")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<string>("Notes")
                     .HasMaxLength(1024)
                     .HasColumnType("nvarchar(1024)");
@@ -658,11 +758,36 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("OrderedAtUtc")
                     .HasColumnType("datetimeoffset");
 
+                b.Property<string>("Priority")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)")
+                    .HasDefaultValue("Normal");
+
+                b.Property<string>("RecipientName")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("RecipientPhone")
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<DateOnly?>("RequestedDeliveryDate")
+                    .HasColumnType("date");
+
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
                     .IsRequired()
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("rowversion");
+
+                b.Property<string>("SaleType")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)")
+                    .HasDefaultValue("Receipt");
 
                 b.Property<int>("Status")
                     .HasColumnType("int")
@@ -685,7 +810,10 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UpdatedById");
 
-                b.ToTable("Orders");
+                b.ToTable("Orders", t =>
+                    {
+                        t.HasCheckConstraint("CK_Orders_DiscountConfiguration", "([DiscountType] IS NULL AND [DiscountValue] IS NULL) OR ([DiscountType] IS NOT NULL AND [DiscountType] = N'FixedAmount' AND [DiscountValue] IS NOT NULL AND [DiscountValue] >= 0) OR ([DiscountType] IS NOT NULL AND [DiscountType] = N'Percentage' AND [DiscountValue] IS NOT NULL AND [DiscountValue] BETWEEN 0 AND 100)");
+                    });
             });
 
         modelBuilder.Entity("ParcelFlow.Domain.Entities.Orders.OrderItem", b =>
@@ -693,11 +821,29 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("DiscountType")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<decimal?>("DiscountValue")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<Guid>("OrderId")
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("ProductId")
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ProductNameSnapshot")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("ProductSkuSnapshot")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
 
                 b.Property<int>("Quantity")
                     .HasColumnType("int");
@@ -705,6 +851,9 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("UnitPrice")
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("VatPercent")
+                    .HasColumnType("int");
 
                 b.HasKey("Id");
 
@@ -715,6 +864,8 @@ partial class ParcelFlowDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("OrderItems", t =>
                     {
+                        t.HasCheckConstraint("CK_OrderItems_DiscountConfiguration", "([DiscountType] IS NULL AND [DiscountValue] IS NULL) OR ([DiscountType] IS NOT NULL AND [DiscountType] = N'FixedAmount' AND [DiscountValue] IS NOT NULL AND [DiscountValue] >= 0) OR ([DiscountType] IS NOT NULL AND [DiscountType] = N'Percentage' AND [DiscountValue] IS NOT NULL AND [DiscountValue] BETWEEN 0 AND 100)");
+
                         t.HasCheckConstraint("CK_OrderItems_QuantityPositive", "[Quantity] > 0");
                     });
             });

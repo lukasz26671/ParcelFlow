@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import {useMemo, useState} from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronsUpDown, Monitor, Moon, Settings, Sun, UserRound, UsersRound } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -27,9 +27,19 @@ function initials(name: string) {
     .toUpperCase()
 }
 
-export function UserMenu() {
+export type UserMenuProps = {
+    fullWidth: boolean,
+    dark: boolean,
+}
+
+export function UserMenu( props: UserMenuProps = {fullWidth: false, dark: false}) {
   const { session, demoPersonas, personaKey, switchPersona } = useSession()
   const [theme, setTheme] = useState<ThemePreference>(() => loadPreferences().theme)
+
+  const buttonStyling = useMemo(() => {
+      const base = `${(!props.dark) ? 'hover:bg-muted' : 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'} focus-visible:ring-ring flex items-center gap-2 rounded-lg px-1.5 py-1 outline-none focus-visible:ring-2`;
+      return props?.fullWidth ? `${base} w-[100%]` : base;
+  }, [props.fullWidth, props.dark]);
 
   if (!session?.displayName) return null
 
@@ -44,7 +54,7 @@ export function UserMenu() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="hover:bg-muted focus-visible:ring-ring flex items-center gap-2 rounded-lg px-1.5 py-1 outline-none focus-visible:ring-2"
+          className={buttonStyling}
           aria-label="Menu użytkownika"
         >
           <Avatar className="size-7">
@@ -52,7 +62,7 @@ export function UserMenu() {
               {initials(session.displayName)}
             </AvatarFallback>
           </Avatar>
-          <div className="hidden text-left leading-tight md:block">
+          <div className="hidden text-left leading-tight md:block grow">
             <p className="max-w-[10rem] truncate text-xs font-medium">{session.displayName}</p>
             {session.jobTitle ? (
               <p className="text-muted-foreground max-w-[10rem] truncate text-[11px]">

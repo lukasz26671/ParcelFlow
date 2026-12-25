@@ -100,6 +100,7 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
             "Router Wi-Fi 6 AX1800",
             [CategoryId, CategoryAccessoriesId],
             249.99m,
+            Vat.Standard,
             0.850m,
             id: ProductId);
 
@@ -110,8 +111,9 @@ public sealed class DemoDataSeeder(ParcelFlowDbContext dbContext, ILogger<DemoDa
             "Dostawa do magazynu centralnego",
             OrderStatus.Packed,
             OrderId);
+        order.CaptureCustomerSnapshot(customer);
 
-        var orderItem = OrderItem.Create(OrderId, ProductId, 2, 249.99m, OrderItemId);
+        var orderItem = OrderItem.Create(OrderId, product, 2, OrderItemId);
 
         var station = PackingStation.Create("ST-1", "Stanowisko 1", EmployeeId, id: PackingStationId);
 

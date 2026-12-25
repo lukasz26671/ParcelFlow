@@ -32,13 +32,19 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
     public async Task Create_product_persists_row()
     {
         var sku = $"SKU-{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+        var barcode = $"BC-{Guid.NewGuid():N}"[..16].ToUpperInvariant();
         var payload = new
         {
             sku,
             name = "Phase 10 Switch",
+            description = "  Compact parcel item  ",
+            barcode = $" {barcode} ",
             productCategoryIds = new[] { DemoDataSeeder.CategoryId },
             unitPrice = 199.50m,
             weightKg = 0.75m,
+            lengthCm = 12.5m,
+            widthCm = 7.25m,
+            heightCm = 4m,
             isActive = true,
         };
 
@@ -47,9 +53,29 @@ public sealed class ProductSliceTests : IClassFixture<WebApplicationFactory<Prog
 
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         Assert.Equal(sku, created.GetProperty("sku").GetString());
+        Assert.Equal("Compact parcel item", created.GetProperty("description").GetString());
+        Assert.Equal(barcode, created.GetProperty("barcode").GetString());
+        Assert.Equal(12.5m, created.GetProperty("lengthCm").GetDecimal());
+        Assert.Equal(7.25m, created.GetProperty("widthCm").GetDecimal());
+        Assert.Equal(4m, created.GetProperty("heightCm").GetDecimal());
+
+        using var listResponse = await _client.GetAsync($"/api/v1/products?search={Uri.EscapeDataString(barcode)}");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var productList = await listResponse.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
+        var productListItem = productList.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("sku").GetString() == sku);
+        Assert.Equal("Compact parcel item", productListItem.GetProperty("description").GetString());
+        Assert.Equal(barcode, productListItem.GetProperty("barcode").GetString());
+        Assert.Equal(12.5m, productListItem.GetProperty("lengthCm").GetDecimal());
 
         await using var db = _sql.CreateContext();
-        Assert.True(db.Products.Any(p => p.Sku == sku));
+        var product = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+            db.Products, p => p.Sku == sku);
+        Assert.Equal("Compact parcel item", product.Description);
+        Assert.Equal(barcode, product.Barcode);
+        Assert.Equal(12.5m, product.LengthCm);
+        Assert.Equal(7.25m, product.WidthCm);
+        Assert.Equal(4m, product.HeightCm);
     }
 
     [Fact]

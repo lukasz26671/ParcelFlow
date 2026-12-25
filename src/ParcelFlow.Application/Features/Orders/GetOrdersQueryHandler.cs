@@ -44,46 +44,74 @@ public sealed class GetOrdersQueryHandler(IParcelFlowDbContext db)
         {
             source = source.Where(o =>
                 o.OrderNumber.Contains(search) ||
-                o.Customer.Name.Contains(search) ||
+                o.CustomerNameSnapshot.Contains(search) ||
                 (o.Notes != null && o.Notes.Contains(search)));
         }
 
-        source = (query.SortBy?.ToLowerInvariant()) switch
+        var withSubtotals = source.Select(order => new
+        {
+            Order = order,
+            ItemsSubtotal = order.Items.Sum(item =>
+                item.UnitPrice * item.Quantity -
+                (item.DiscountType == DiscountType.FixedAmount
+                    ? (item.DiscountValue ?? 0m) < item.UnitPrice * item.Quantity
+                        ? item.DiscountValue ?? 0m
+                        : item.UnitPrice * item.Quantity
+                    : item.DiscountType == DiscountType.Percentage
+                        ? Math.Round(item.UnitPrice * item.Quantity * (item.DiscountValue ?? 0m) / 100m, 2)
+                        : 0m)),
+        });
+
+        var withTotals = withSubtotals.Select(x => new
+        {
+            x.Order,
+            TotalAmount = x.ItemsSubtotal -
+                (x.Order.DiscountType == DiscountType.FixedAmount
+                    ? (x.Order.DiscountValue ?? 0m) < x.ItemsSubtotal
+                        ? x.Order.DiscountValue ?? 0m
+                        : x.ItemsSubtotal
+                    : x.Order.DiscountType == DiscountType.Percentage
+                        ? Math.Round(x.ItemsSubtotal * (x.Order.DiscountValue ?? 0m) / 100m, 2)
+                        : 0m),
+            ItemCount = x.Order.Items.Count,
+        });
+
+        withTotals = (query.SortBy?.ToLowerInvariant()) switch
         {
             "ordernumber" => paging.Descending
-                ? source.OrderByDescending(o => o.OrderNumber)
-                : source.OrderBy(o => o.OrderNumber),
+                ? withTotals.OrderByDescending(o => o.Order.OrderNumber)
+                : withTotals.OrderBy(o => o.Order.OrderNumber),
 
             "customername" => paging.Descending
-                ? source.OrderByDescending(o => o.Customer.Name)
-                : source.OrderBy(o => o.Customer.Name),
+                ? withTotals.OrderByDescending(o => o.Order.CustomerNameSnapshot)
+                : withTotals.OrderBy(o => o.Order.CustomerNameSnapshot),
 
             "status" => paging.Descending
-                ? source.OrderByDescending(o => o.Status)
-                : source.OrderBy(o => o.Status),
+                ? withTotals.OrderByDescending(o => o.Order.Status)
+                : withTotals.OrderBy(o => o.Order.Status),
 
             "totalamount" => paging.Descending
-                ? source.OrderByDescending(o => o.Items.Sum(i => i.UnitPrice * i.Quantity))
-                : source.OrderBy(o => o.Items.Sum(i => i.UnitPrice * i.Quantity)),
+                ? withTotals.OrderByDescending(o => o.TotalAmount)
+                : withTotals.OrderBy(o => o.TotalAmount),
 
             _ => paging.Descending
-                ? source.OrderByDescending(o => o.OrderedAtUtc)
-                : source.OrderBy(o => o.OrderedAtUtc),
+                ? withTotals.OrderByDescending(o => o.Order.OrderedAtUtc)
+                : withTotals.OrderBy(o => o.Order.OrderedAtUtc),
         };
 
         var total = await source.CountAsync(cancellationToken);
-        var items = await source
+        var items = await withTotals
             .Skip((paging.SafePage - 1) * paging.SafePageSize)
             .Take(paging.SafePageSize)
             .Select(o => new OrderListItemDto(
-                o.Id,
-                o.OrderNumber,
-                o.CustomerId,
-                o.Customer.Name,
-                o.OrderedAtUtc,
-                o.Status.ToString(),
-                o.Items.Sum(i => i.UnitPrice * i.Quantity),
-                o.Items.Count))
+                o.Order.Id,
+                o.Order.OrderNumber,
+                o.Order.CustomerId,
+                o.Order.CustomerNameSnapshot,
+                o.Order.OrderedAtUtc,
+                o.Order.Status.ToString(),
+                o.TotalAmount,
+                o.ItemCount))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<OrderListItemDto>(items, total, paging.SafePage, paging.SafePageSize);

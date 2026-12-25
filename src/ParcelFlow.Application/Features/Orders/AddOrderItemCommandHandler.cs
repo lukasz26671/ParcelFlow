@@ -46,7 +46,12 @@ public sealed class AddOrderItemCommandHandler(
                 ErrorCodes.OrderItemDuplicate);
         }
 
-        db.OrderItems.Add(OrderItem.Create(order.Id, product.Id, command.Quantity, product.UnitPrice));
+        db.OrderItems.Add(OrderItem.Create(
+            order.Id,
+            product,
+            command.Quantity,
+            discountType: command.DiscountType,
+            discountValue: command.DiscountValue));
         await db.SaveChangesAsync(cancellationToken);
 
         await audit.WriteAsync(

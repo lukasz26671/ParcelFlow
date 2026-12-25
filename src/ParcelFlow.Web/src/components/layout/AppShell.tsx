@@ -202,10 +202,8 @@ export function AppShell() {
 
         <SidebarFooter className="border-sidebar-border border-t px-3 py-3 group-data-[collapsible=icon]:hidden">
           <div className="space-y-1">
-            <p className="text-sidebar-foreground truncate text-xs font-medium">
-              {session?.displayName ?? '-'}
-            </p>
-            <p className="text-sidebar-foreground/45 truncate text-[11px]">
+              <UserMenu fullWidth={true} dark={true} />
+              <p className="text-sidebar-foreground/45 truncate text-[11px]">
               {session?.jobTitle ?? 'Sesja'} · v{APP_VERSION}
             </p>
           </div>
@@ -245,7 +243,7 @@ export function AppShell() {
             Szukaj
             <kbd className="bg-muted rounded px-1.5 py-0.5 font-mono text-[10px]">Ctrl+K</kbd>
           </Button>
-          <UserMenu />
+          <UserMenu fullWidth={false} dark={false} />
         </header>
 
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col p-4 md:p-6">
